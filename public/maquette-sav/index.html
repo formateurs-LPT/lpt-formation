@@ -1710,6 +1710,19 @@ button.pr:active { transform: scale(.99); }
 .ac-wc.ko .ac-seg { display: none; }
 .ac-wc.ko .ac-etape { background: #fff; color: #a92e16; border-radius: 8px; padding: 3px 8px; width: fit-content; }
 .w-sms { display: block; margin-top: 2px; font-size: 11.5px; color: #1d7a4b; font-weight: 600; }
+
+/* Référentiels LPT (30/11) */
+.frise .st-code { display: block; font-size: 10.5px; color: #9aa0b4; font-family: ui-monospace, Menlo, monospace; }
+.frise li.alerte .st-nom { color: #a92e16; }
+.ce-codes { margin: 2px 0 0; font-size: 11px; color: #7a8095; font-family: ui-monospace, Menlo, monospace; }
+.pr-etat.transit { background: #efeaff; color: #5b3fd6; }
+.pr-alerte { display: grid; gap: 2px; padding: 8px 10px; border-radius: 10px; background: #fdece8; color: #a92e16; font-size: 12px; }
+.pr-alerte span { color: #6a3a2e; }
+.pr-choix { margin: 0 2px; font-size: 12.5px; font-weight: 600; color: #8a5200; }
+.pr-bloc.multi button.pr[aria-pressed="true"] { box-shadow: inset 0 0 0 2px #1a3dd1; background: #eef1fd; }
+.a-action[disabled] { opacity: .45; cursor: not-allowed; }
+.tag.lpt { background: #eef1f8; color: #5d6480; font-family: ui-monospace, Menlo, monospace; font-weight: 600; text-transform: none; letter-spacing: 0; }
+.rem-code { font-size: 11px !important; color: #7a8095 !important; font-family: ui-monospace, Menlo, monospace; }
 </style>
 
 <nav class="legende" aria-label="Écrans de la maquette">
@@ -2171,22 +2184,26 @@ button.pr:active { transform: scale(.99); }
                 <section class="sect" data-groupe="type">
                   <div class="sect-tete"><label for="recoType">Type de verre</label><span class="etiquette"></span></div>
                   <select id="recoType" data-cle="type">
-                    <option>Unifocal VL</option>
-                    <option>Unifocal VP</option>
-                    <option>Progressif</option>
-                    <option>Proximité</option>
+                    <option value="Unifocal VL">Unifocal VL · unifocalFar</option>
+                    <option value="Unifocal VP">Unifocal VP · unifocalNear</option>
+                    <option value="Progressif">Progressif · progressivePlus / progressive</option>
+                    <option value="Proximité">Proximité · interview (à confirmer)</option>
                   </select>
                 </section>
 
                 <section class="sect" data-groupe="traitement">
                   <div class="sect-tete"><label for="recoTraitement">Traitement</label><span class="etiquette"></span></div>
                   <select id="recoTraitement" data-cle="traitement">
-                    <option>Basic</option>
-                    <option>Premium</option>
-                    <option>Digital Protect Pro</option>
-                    <option>Transition</option>
-                    <option>Polarisé</option>
-                    <option>UV Protect</option>
+                    <option value="Basic">Basic · basic</option>
+                    <option value="Premium">Premium · premium</option>
+                    <option value="Dioblue">Dioblue · dioblue</option>
+                    <option value="Dioblue Plus">Dioblue Plus · dioblueplus</option>
+                    <option value="Suprême Dioblue Plus">Suprême Dioblue Plus · supremedioblueplus</option>
+                    <option value="Sunsensors gris">Sunsensors gris · sunsensors</option>
+                    <option value="Suprême Sunsensors gris">Suprême Sunsensors gris · supremesunsensors</option>
+                    <option value="Solaire gris">Solaire gris · solar</option>
+                    <option value="Polarisé gris">Polarisé gris · polarized</option>
+                    <option value="Clariteens">Clariteens · clariteens</option>
                   </select>
                 </section>
 
@@ -2318,7 +2335,7 @@ button.pr:active { transform: scale(.99); }
   </div>
 </div>
 
-<p class="aide" id="aide">Version améliorée : « Chercher un dossier » ouvre la recherche, puis la fiche et le tunnel de vérification. Commandes de démo : 0000000 (1=1), sa wallet 0000001, 0000004 (unifocal VP), 0000005 (proximité) ; les valeurs sont des exemples.</p>
+<p class="aide" id="aide">Version améliorée : « Chercher un dossier » ouvre la recherche, puis la fiche et le tunnel de vérification. Commandes de démo : 0000000 (1=1), sa wallet 0000001, 0000004 (unifocal VP), 0000005 (proximité). Scénarios de test : 0000006 (SMS sans « équipement prêt »), 0000007 (prête sans SMS), 0000008 et 0000009 (1re paire retirée, wallet en fabrication), 0000010 (en transfert), 0000011 (deux montures), 0000012 (alerte retard) ; les valeurs sont des exemples.</p>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
@@ -2521,23 +2538,120 @@ button.pr:active { transform: scale(.99); }
     sphOG: '-2,25', cylOG: '-0,75', axeOG: '85', addOG: '+2,00'
   };
   var ORDO_DEMO = { date: '02/10/2026', prescripteur: 'Ophtalmologiste (exemple)', mention: 'Verres progressifs. Vision de loin et de près.' };
+  // ===== Référentiels LPT =====
+  // Codes réels relevés dans la base LPT (BigQuery lpt_analytics.orders_extract / disputes_extract, 01/09 → 29/11/2026,
+  // réponse de l'assistant d'Alexandre du 30/11). Le libellé affiché est lisible ; le code est celui de la base.
+  // « famille » = famille de verre utilisée par les calculs de la maquette (transposition, addition, dégression).
+  var REF_TYPES = {
+    unifocalFar: { famille: 'Unifocal VL', lib: 'Unifocal vision de loin' },
+    unifocalNear: { famille: 'Unifocal VP', lib: 'Unifocal vision de près' },
+    unifocal: { famille: 'Unifocal VL', lib: 'Unifocal (à confirmer)' },
+    progressivePlus: { famille: 'Progressif', lib: 'Progressif Plus' },
+    progressive: { famille: 'Progressif', lib: 'Progressif' },
+    interview: { famille: 'Proximité', lib: 'Proximité (code « interview », à confirmer)' },
+    plan: { famille: 'Unifocal VL', lib: 'Plan, sans correction (à confirmer)' }
+  };
+  var REF_PRODUITS = { basic: 'Basic', premium: 'Premium', dioblue: 'Dioblue', dioblueplus: 'Dioblue Plus', supremedioblueplus: 'Suprême Dioblue Plus',
+    sunsensors: 'Sunsensors', supremesunsensors: 'Suprême Sunsensors', solar: 'Solaire', polarized: 'Polarisé', clariteens: 'Clariteens' };
+  var REF_INDICES = ['1.5', '1.56', '1.59', '1.6', '1.67', '1.74'];
+  var REF_TEINTES = { white: 'incolore', grey: 'gris', brown: 'brun', blue: 'bleu', green: 'vert', red: 'rouge', orange: 'orange', yellow: 'jaune', 'dark-blue': 'bleu foncé',
+    'light-blue': 'bleu clair', 'sky-blue': 'bleu ciel', 'gradient-grey': 'dégradé gris', 'gradient-brown': 'dégradé brun', 'gradient-blue': 'dégradé bleu',
+    'mirror-blue': 'miroir bleu', 'mirror-silver': 'miroir argent', 'mirror-pink': 'miroir rose' };
+  // Statuts de commande : code LPT → [libellé dans la base, libellé affiché, catégorie]
+  // Catégories : paye, fab (fabrication), pret (équipement prêt au magasin), sms, retrait, transit, alerte, annule, rembours, autre
+  var REF_STATUTS = {
+    store_order_started: ['Store - Order started', 'Commande commencée', 'autre'],
+    store_order_frame_selected: ['Store - Frame selected', 'Monture choisie', 'autre'],
+    store_order_lenses_selected: ['Store - Lenses selected', 'Verres choisis', 'autre'],
+    store_order_prescription_saved: ['Store - Prescription saved', 'Ordonnance enregistrée', 'autre'],
+    store_quote_validated: ['Magasin - Devis validé', 'Devis validé', 'autre'],
+    store_quote_validated_TP: ['Shop - Quote validated TP', 'Devis validé (tiers payant)', 'autre'],
+    store_order_paid: ['Magasin - Commande Payée', 'Commande payée', 'paye'],
+    order_under_prescription_review: ['Store - Order paid waiting for review', 'Payée, ordonnance en vérification', 'paye'],
+    store_order_manual: ['Order - Manual', 'Commande manuelle', 'autre'],
+    store_multi_payment_denied: ['Shop - Multi Payment Denied', 'Paiement multiple refusé', 'alerte'],
+    store_client_supported: ['Magasin - Prise en charge', 'Prise en charge magasin', 'autre'],
+    workshop_order_supported: ['Atelier - Prise en charge', 'Atelier : prise en charge', 'fab'],
+    factory_lenses_ready_to_order: ['Rep. Tchèque - Verres prêts à être commandés', 'Verres prêts à être commandés (Rép. tchèque)', 'fab'],
+    factory_right_lens_ready_to_order: ['Rep. Tchèque - Verre droit prêt à être commandé', 'Verre droit prêt à être commandé', 'fab'],
+    factory_left_lens_ready_to_order: ['Rep. Tchèque - Verre gauche prêt à être commandé', 'Verre gauche prêt à être commandé', 'fab'],
+    factory_lenses_under_process: ['Rep. Tchèque - Verres en fabrication', 'Verres en fabrication (Rép. tchèque)', 'fab'],
+    factory_xml_error: ['Factory - XML Error', 'Erreur de transmission à l\'usine', 'alerte'],
+    workshop_upgrade_lenses: ['Workshop - Up Verres', 'Atelier : verres surclassés', 'fab'],
+    workshop_waiting_order: ['Workshop - Waiting order', 'Atelier : en attente de commande', 'fab'],
+    workshop_frame_outlet: ['Workshop - Frame outlet', 'Atelier : sortie monture', 'fab'],
+    workshop_barge_printed: ['Atelier - Impression péniche', 'Atelier : impression péniche', 'fab'],
+    workshop_barge_under_verification: ['Atelier - Vérification péniche', 'Atelier : vérification péniche', 'fab'],
+    workshop_lenses_crafting: ['Atelier - Montage', 'Atelier : montage', 'fab'],
+    workshop_mounted: ['Workshop - Mounted', 'Atelier : monté', 'fab'],
+    workshop_adjustment_lenses: ['Atelier - Ajustement verres', 'Atelier : ajustement des verres', 'fab'],
+    workshop_quality_control: ['Atelier - Vérification Lunettes', 'Atelier : vérification des lunettes', 'fab'],
+    workshop_cleaning: ['Atelier - Nettoyage', 'Atelier : nettoyage', 'fab'],
+    workshop_send_up: ['Workshop - Send up', 'Atelier : envoi au magasin', 'fab'],
+    workshop_shipping: ['Atelier - Envoi Chronopost', 'Atelier : envoi Chronopost', 'transit'],
+    center_order_shipping: ['Centre - Envoi Chronopost', 'Centre : envoi Chronopost', 'transit'],
+    center_order_shipped: ['Centre - Lunettes Envoyées', 'Centre : lunettes envoyées', 'transit'],
+    center_order_received: ['Center - Order received', 'Centre : commande reçue', 'transit'],
+    store_equipment_ready: ['Shop - Equipment ready', 'Équipement prêt au magasin', 'pret'],
+    store_text_message_sent: ['Magasin - Sms envoyé', 'SMS « commande prête » envoyé', 'sms'],
+    store_order_picked_up: ['Magasin - Retiré par le client', 'Retiré par le client', 'retrait'],
+    order_delivered_to_client: ['Order - delivered to client', 'Livré au client', 'retrait'],
+    store_order_delayed: ['Alerte - retard commande', 'Alerte : retard de la commande', 'alerte'],
+    store_error_disputes: ['Order - Disputes / Error', 'Litige ou erreur sur la commande', 'alerte'],
+    store_lenses_out_of_stock: ['Verres LPT - Rupture de stock', 'Verres en rupture de stock', 'alerte'],
+    store_lens_right_out_of_stock: ['Store - Lens right out of stock', 'Verre droit en rupture', 'alerte'],
+    store_lens_left_out_of_stock: ['Store - Lens left out of stock', 'Verre gauche en rupture', 'alerte'],
+    store_frame_out_of_stock: ['Monture - Rupture de stock', 'Monture en rupture de stock', 'alerte'],
+    workshop_lens_error: ['Atelier - Problème Verre', 'Atelier : problème de verre', 'alerte'],
+    workshop_lenses_error: ['Atelier - Problème Verres', 'Atelier : problème de verres', 'alerte'],
+    workshop_frame_error: ['Atelier - Problème Monture', 'Atelier : problème de monture', 'alerte'],
+    workshop_both_centering_error: ['Atelier - Erreur Centreuse VD/ VG', 'Atelier : erreur de centrage VD / VG', 'alerte'],
+    workshop_right_centering_error: ['Atelier - Erreur Centreuse VD', 'Atelier : erreur de centrage VD', 'alerte'],
+    workshop_lens_treatment_error: ['Atelier - Erreur Traitement', 'Atelier : erreur de traitement', 'alerte'],
+    workshop_both_lens_power_error: ['Atelier - Erreur Correction', 'Atelier : erreur de correction', 'alerte'],
+    workshop_mounting_error: ['Atelier - Casse Montage', 'Atelier : casse au montage', 'alerte'],
+    workshop_left_lens_broken: ['Atelier - Casse Verre Gauche', 'Atelier : verre gauche cassé', 'alerte'],
+    workshop_right_lens_broken: ['Atelier - Casse Verre Droit', 'Atelier : verre droit cassé', 'alerte'],
+    workshop_both_lenses_broken: ['Workshop - Both lens broken', 'Atelier : deux verres cassés', 'alerte'],
+    workshop_right_lens_scratch: ['Atelier - Rayure VD', 'Atelier : verre droit rayé', 'alerte'],
+    store_order_canceled: ['Commande Abandonnée', 'Commande abandonnée', 'annule'],
+    account_refund_asked: ['Comptabilité - Demande de remboursement en cours de validation', 'Remboursement demandé, en validation', 'rembours'],
+    account_refund_partial: ['Accountancy - Partial refund asked', 'Remboursement partiel demandé', 'rembours'],
+    account_refund_granted: ['Comptabilité - Remboursement accepté', 'Remboursement accepté (paiement non confirmé)', 'rembours']
+  };
+  function libStatut(code) { return REF_STATUTS[code] ? REF_STATUTS[code][1] : 'Statut inconnu (' + code + ') : à vérifier'; }
+  function catStatut(code) { return REF_STATUTS[code] ? REF_STATUTS[code][2] : 'inconnu'; }
+  function libType(c) { return c.lens && REF_TYPES[c.lens.type] ? REF_TYPES[c.lens.type].lib : c.type; }
+  function libProduit(c) {
+    var p = c.lens && REF_PRODUITS[c.lens.product] ? REF_PRODUITS[c.lens.product] : c.traitement;
+    var t = c.lens && c.lens.tint && c.lens.tint !== 'white' ? ' ' + (REF_TEINTES[c.lens.tint] || c.lens.tint) : '';
+    return p + t;
+  }
+  // Correction de démonstration sans erreur (ordonnance ORDO_CORR_DEMO transposée en cylindre positif)
+  var CORR_OK = {
+    sphOD: '-2,25', cylOD: '+0,50', axeOD: '180', addOD: '+2,00',
+    sphOG: '-3,00', cylOG: '+0,75', axeOG: '175', addOG: '+2,00'
+  };
+
   var COMMANDES = {
     '0000000': {
       client: 'Camille Durand', achat: '10/10/2026', magasin: '64_BAYONNE',
-      type: 'Progressif', traitement: 'Digital Protect Pro', indice: '1.6', fabrication: 'externe',
+      type: 'Progressif', traitement: 'Dioblue Plus', indice: '1.6', fabrication: 'externe',
+      lens: { type: 'progressivePlus', product: 'dioblueplus', indice: '1.6', tint: 'white' },
       offre: '1=1', role: 'premiere', lien: '0000001',
       monture: 'Mattia SLPT015-EFO · écaille · 54□20', photo: 'SLPT015-EFO',
       corr: Object.assign({ ecartOD: '31,5', ecartOG: '32,0', hautOD: '20', hautOG: '20' }, CORR_DEMO),
-      statuts: [['Commande payée', '10/10/2026 · 11:20', true], ['Verres commandés', '10/10/2026 · 11:24', true], ['SMS envoyé', '17/10/2026 · 14:05', true], ['Retirée par le client', '18/10/2026 · 10:30', true]],
+      statuts: [['store_order_paid', '10/10/2026 · 11:20', true], ['factory_lenses_ready_to_order', '10/10/2026 · 11:24', true], ['factory_lenses_under_process', '11/10/2026 · 08:40', true], ['workshop_lenses_crafting', '16/10/2026 · 10:05', true], ['workshop_quality_control', '16/10/2026 · 15:30', true], ['store_equipment_ready', '17/10/2026 · 13:50', true], ['store_text_message_sent', '17/10/2026 · 14:05', true], ['store_order_picked_up', '18/10/2026 · 10:30', true]],
       ordo: ORDO_DEMO, ordoCorr: ORDO_CORR_DEMO
     },
     '0000001': {
       client: 'Camille Durand', achat: '10/10/2026', magasin: '64_BAYONNE',
-      type: 'Progressif', traitement: 'Transition', indice: '1.6', fabrication: '',
+      type: 'Progressif', traitement: 'Sunsensors gris', indice: '1.6', fabrication: '',
+      lens: { type: 'progressivePlus', product: 'sunsensors', indice: '1.6', tint: 'grey' },
       offre: '1=1', role: 'wallet', lien: '0000000',
       monture: 'SLPT016-EBB · écaille bleue', photo: 'SLPT016-EBB',
       corr: Object.assign({ ecartOD: '31,5', ecartOG: '32,0', hautOD: '22', hautOG: '22' }, CORR_DEMO),
-      statuts: [['Commande payée', '10/10/2026 · 11:20', true], ['Verres commandés', '10/10/2026 · 11:24', true], ['SMS envoyé', '17/10/2026 · 14:05', true], ['Retirée par le client', '', false]],
+      statuts: [['store_order_paid', '10/10/2026 · 11:20', true], ['factory_lenses_ready_to_order', '10/10/2026 · 11:24', true], ['factory_lenses_under_process', '11/10/2026 · 08:40', true], ['workshop_lenses_crafting', '16/10/2026 · 10:20', true], ['workshop_quality_control', '16/10/2026 · 15:45', true], ['store_equipment_ready', '17/10/2026 · 13:52', true], ['store_text_message_sent', '17/10/2026 · 14:05', true], ['store_order_picked_up', '', false]],
       ordo: ORDO_DEMO, ordoCorr: ORDO_CORR_DEMO
     }
   };
@@ -2546,21 +2660,64 @@ button.pr:active { transform: scale(.99); }
   COMMANDES['0000004'] = {
     client: 'Lucas Martin', achat: '05/11/2026', magasin: '64_BAYONNE',
     type: 'Unifocal VP', traitement: 'Basic', indice: '1.6', fabrication: '10min', offre: '',
+    lens: { type: 'unifocalNear', product: 'basic', indice: '1.6', tint: 'white' },
     monture: 'Mattia SLPT015-EFO · écaille · 54□20', photo: 'SLPT015-EFO',
     corr: { sphOD: '-1,50', cylOD: '+0,50', axeOD: '180', addOD: '', sphOG: '-1,25', cylOG: '', axeOG: '', addOG: '', ecartOD: '31,0', ecartOG: '31,0', hautOD: '', hautOG: '' },
-    statuts: [['Commande payée', '05/11/2026 · 15:02', true], ['Verres commandés', '05/11/2026 · 15:04', true], ['SMS envoyé', '05/11/2026 · 15:20', true], ['Retirée par le client', '05/11/2026 · 15:40', true]],
+    statuts: [['store_order_paid', '05/11/2026 · 15:02', true], ['workshop_order_supported', '05/11/2026 · 15:04', true], ['workshop_lenses_crafting', '05/11/2026 · 15:08', true], ['workshop_quality_control', '05/11/2026 · 15:15', true], ['store_equipment_ready', '05/11/2026 · 15:18', true], ['store_text_message_sent', '05/11/2026 · 15:20', true], ['store_order_picked_up', '05/11/2026 · 15:40', true]],
     ordo: { date: '28/10/2026', prescripteur: 'Ophtalmologiste (exemple)', mention: 'Verres unifocaux pour la vision de près.' },
     ordoCorr: { sphOD: '-1,00', cylOD: '-0,50', axeOD: '90', addOD: '+2,50', sphOG: '-1,25', cylOG: '', axeOG: '', addOG: '+2,50' }
   };
   COMMANDES['0000005'] = {
     client: 'Inès Robert', achat: '07/11/2026', magasin: '64_BAYONNE',
-    type: 'Proximité', traitement: 'Digital Protect Pro', indice: '1.6', fabrication: 'externe', offre: '',
+    type: 'Proximité', traitement: 'Dioblue Plus', indice: '1.6', fabrication: 'externe', offre: '',
+    lens: { type: 'interview', product: 'dioblueplus', indice: '1.6', tint: 'white' },
     monture: 'SLPT016-EBB · écaille bleue', photo: 'SLPT016-EBB',
     corr: { sphOD: '+1,50', cylOD: '', axeOD: '', addOD: '', sphOG: '+1,25', cylOG: '', axeOG: '', addOG: '', ecartOD: '30,5', ecartOG: '30,5', hautOD: '18', hautOG: '18' },
-    statuts: [['Commande payée', '07/11/2026 · 10:12', true], ['Verres commandés', '07/11/2026 · 10:15', true], ['SMS envoyé', '14/11/2026 · 09:30', true], ['Retirée par le client', '15/11/2026 · 11:05', true]],
+    statuts: [['store_order_paid', '07/11/2026 · 10:12', true], ['factory_lenses_ready_to_order', '07/11/2026 · 10:15', true], ['factory_lenses_under_process', '08/11/2026 · 09:00', true], ['workshop_lenses_crafting', '13/11/2026 · 11:30', true], ['workshop_quality_control', '13/11/2026 · 16:10', true], ['store_equipment_ready', '14/11/2026 · 09:20', true], ['store_text_message_sent', '14/11/2026 · 09:30', true], ['store_order_picked_up', '15/11/2026 · 11:05', true]],
     ordo: { date: '30/10/2026', prescripteur: 'Ophtalmologiste (exemple)', mention: 'Vision de près.' },
     ordoCorr: { sphOD: '+1,50', cylOD: '', axeOD: '', addOD: '', sphOG: '+1,75', cylOG: '', axeOG: '', addOG: '' }
   };
+  // ===== Commandes des scénarios de test (réponse de l'assistant d'Alexandre, 30/11) =====
+  function commandeDemo(o) {
+    return Object.assign({
+      achat: '20/11/2026', magasin: '64_BAYONNE', offre: '', fabrication: 'externe',
+      type: 'Progressif', traitement: 'Dioblue Plus', indice: '1.6',
+      lens: { type: 'progressivePlus', product: 'dioblueplus', indice: '1.6', tint: 'white' },
+      monture: 'Mattia SLPT015-EFO · écaille · 54□20', photo: 'SLPT015-EFO',
+      corr: Object.assign({ ecartOD: '31,5', ecartOG: '32,0', hautOD: '20', hautOG: '20' }, CORR_OK),
+      ordo: ORDO_DEMO, ordoCorr: ORDO_CORR_DEMO
+    }, o);
+  }
+  var FAB_EXT = [['store_order_paid', '20/11/2026 · 10:02', true], ['factory_lenses_ready_to_order', '20/11/2026 · 10:05', true], ['factory_lenses_under_process', '21/11/2026 · 08:40', true]];
+  // Scénario 1 : SMS enregistré sans « équipement prêt » → disponibilité à vérifier
+  COMMANDES['0000006'] = commandeDemo({ client: 'Emma Girard', scenario: 'SMS envoyé sans « équipement prêt » : disponibilité à vérifier',
+    statuts: FAB_EXT.concat([['store_text_message_sent', '27/11/2026 · 09:15', true], ['store_order_picked_up', '', false]]) });
+  // Scénario 2 : « équipement prêt » confirmé au magasin, SMS pas encore parti → prête quand même
+  COMMANDES['0000007'] = commandeDemo({ client: 'Louis Fabre', achat: '30/11/2026', fabrication: '10min', type: 'Unifocal VL', traitement: 'Basic', indice: '1.5',
+    lens: { type: 'unifocalFar', product: 'basic', indice: '1.5', tint: 'white' }, scenario: 'Équipement prêt, SMS pas encore envoyé : prête au magasin',
+    statuts: [['store_order_paid', '30/11/2026 · 09:02', true], ['workshop_order_supported', '30/11/2026 · 09:04', true], ['workshop_lenses_crafting', '30/11/2026 · 09:08', true],
+      ['workshop_quality_control', '30/11/2026 · 09:15', true], ['store_equipment_ready', '30/11/2026 · 09:17', true], ['store_text_message_sent', '', false], ['store_order_picked_up', '', false]] });
+  // Scénario 3 : 1re paire retirée, wallet encore en fabrication → deux états distincts
+  COMMANDES['0000008'] = commandeDemo({ client: 'Chloé Bernard', offre: '1=1', role: 'premiere', lien: '0000009', fabrication: '10min', scenario: '1re paire retirée, wallet en fabrication',
+    statuts: [['store_order_paid', '20/11/2026 · 14:10', true], ['workshop_order_supported', '20/11/2026 · 14:12', true], ['workshop_lenses_crafting', '20/11/2026 · 14:20', true],
+      ['workshop_quality_control', '20/11/2026 · 14:28', true], ['store_equipment_ready', '20/11/2026 · 14:30', true], ['store_text_message_sent', '20/11/2026 · 14:31', true], ['store_order_picked_up', '20/11/2026 · 15:05', true]] });
+  COMMANDES['0000009'] = commandeDemo({ client: 'Chloé Bernard', offre: '1=1', role: 'wallet', lien: '0000008', traitement: 'Solaire gris',
+    lens: { type: 'progressivePlus', product: 'solar', indice: '1.6', tint: 'grey' }, monture: 'SLPT016-EBB · écaille bleue', photo: 'SLPT016-EBB', scenario: 'Wallet en fabrication, 1re paire déjà retirée',
+    statuts: FAB_EXT.concat([['store_equipment_ready', '', false], ['store_order_picked_up', '', false]]) });
+  // Scénario 4 : lunettes envoyées par le centre → en transfert, pas « au magasin »
+  COMMANDES['0000010'] = commandeDemo({ client: 'Paul Roussel', scenario: 'Lunettes envoyées par le centre : en transfert',
+    statuts: FAB_EXT.concat([['workshop_lenses_crafting', '26/11/2026 · 10:00', true], ['workshop_quality_control', '26/11/2026 · 15:20', true], ['center_order_shipped', '28/11/2026 · 17:40', true], ['store_equipment_ready', '', false]]) });
+  // Scénario 5 : commande avec deux montures → une carte par paire, il faut choisir la paire concernée
+  COMMANDES['0000011'] = commandeDemo({ client: 'Sofia Martin', monture: '2 montures dans la même commande', scenario: 'Commande multi-montures',
+    statuts: [['store_order_paid', '18/11/2026 · 11:00', true], ['store_order_picked_up', '19/11/2026 · 17:10', true]],
+    paires: [
+      { nom: 'Paire 1', monture: 'Mattia SLPT015-EFO · écaille · 54□20', statuts: [['store_order_paid', '18/11/2026 · 11:00', true], ['workshop_order_supported', '18/11/2026 · 11:02', true], ['store_equipment_ready', '19/11/2026 · 16:00', true], ['store_text_message_sent', '19/11/2026 · 16:02', true], ['store_order_picked_up', '19/11/2026 · 17:10', true]] },
+      { nom: 'Paire 2', monture: 'SLPT016-EBB · écaille bleue', statuts: [['store_order_paid', '18/11/2026 · 11:00', true], ['factory_lenses_ready_to_order', '18/11/2026 · 11:03', true], ['factory_lenses_under_process', '19/11/2026 · 09:00', true], ['store_equipment_ready', '', false]] }
+    ] });
+  // Scénario 6 : alerte retard sans preuve → responsable à attribuer et prochain point
+  COMMANDES['0000012'] = commandeDemo({ client: 'Yanis Morel', scenario: 'Alerte retard : responsable et prochain point',
+    statuts: FAB_EXT.concat([['store_order_delayed', '28/11/2026 · 08:00', true], ['store_equipment_ready', '', false]]) });
+
   var champCmd = document.getElementById('numCommande');
   var aideCmd = document.getElementById('aideCmd');
   var cmdActive = null;
@@ -2589,7 +2746,7 @@ button.pr:active { transform: scale(.99); }
   // Délai SAV : compté depuis le retrait, sinon 48 h après le « SMS envoyé »
   function garantieHtml(c) {
     var fait = function (nom) { return c.statuts.filter(function (st) { return st[0] === nom && st[2]; })[0]; };
-    var ret = fait('Retirée par le client'), sms = fait('SMS envoyé');
+    var ret = fait('store_order_picked_up'), sms = fait('store_text_message_sent');
     var debut, depuis;
     if (ret) { debut = dateDe(ret); depuis = 'le retrait du ' + jj(debut); }
     else if (sms) { debut = new Date(dateDe(sms).getTime() + 48 * 3600e3); depuis = 'le SMS envoyé + 48 h, soit le ' + jj(debut); }
@@ -2613,11 +2770,11 @@ button.pr:active { transform: scale(.99); }
     var dernier = faits[faits.length - 1];
     return '<details class="statut-mini"><summary>' +
         '<span class="points">' + c.statuts.map(function (st) { return '<i class="' + (st[2] ? 'fait' : '') + '"></i>'; }).join('') + '</span>' +
-        '<span class="sm-nom">' + (dernier ? esc(dernier[0]) : 'Aucun statut') + '</span>' +
+        '<span class="sm-nom">' + (dernier ? esc(libStatut(dernier[0])) : 'Aucun statut') + '</span>' +
         '<span class="st-date">' + (dernier ? court(dernier[1]) : '') + '</span>' +
       '</summary><ol class="frise">' +
       c.statuts.map(function (st) {
-        return '<li class="' + (st[2] ? 'fait' : 'attente') + '"><span class="pt"></span><span class="st-nom">' + esc(st[0]) + '</span><span class="st-date">' + (st[2] ? court(st[1]) : 'En attente') + '</span></li>';
+        return '<li class="' + (st[2] ? 'fait' : 'attente') + (catStatut(st[0]) === 'alerte' ? ' alerte' : '') + '"><span class="pt"></span><span class="st-nom">' + esc(libStatut(st[0])) + '<small class="st-code">' + esc(st[0]) + '</small></span><span class="st-date">' + (st[2] ? court(st[1]) : 'En attente') + '</span></li>';
       }).join('') + '</ol></details>';
   }
 
@@ -2628,47 +2785,81 @@ button.pr:active { transform: scale(.99); }
         '<td class="m">' + k['ecart' + cote] + '</td><td class="m">' + k['haut' + cote] + '</td></tr>';
     };
     return '<div class="centrage2">' +
-      '<p class="ce-ligne"><b>' + esc(c.type) + '</b> · aminci ' + c.indice + ' · ' + esc(c.traitement) + ' · fabrication ' + esc(laboDe(c)) + '</p>' +
+      '<p class="ce-ligne"><b>' + esc(libType(c)) + '</b> · indice ' + c.indice + ' · ' + esc(libProduit(c)) + ' · fabrication ' + esc(laboDe(c)) + '</p>' +
+      (c.lens ? '<p class="ce-codes">Codes LPT : ' + esc([c.lens.type, c.lens.product, c.lens.indice, c.lens.tint].join(' · ')) + '</p>' : '') +
       '<div class="t-defil"><table class="t-corr"><thead><tr><th></th><th>Sph</th><th>Cyl</th><th>Axe</th><th>Add</th><th class="m">Écart</th><th class="m">Haut.</th></tr></thead>' +
       '<tbody>' + ligne('OD') + ligne('OG') + '</tbody></table></div>' +
       '<p class="binoc">Écart et hauteur en mm · écart binoculaire ' + fmtMm(num(k.ecartOD) + num(k.ecartOG)) + ' mm</p></div>';
   }
 
   // Cahier des charges Turbigo (N1) : chaque paire a son propre état (lieu, dernière étape confirmée, prochaine étape)
+  function etatStatuts(statuts, c) {
+    var faits = statuts.filter(function (st) { return st[2]; }), der = faits[faits.length - 1];
+    var a = function (cat) { return faits.filter(function (st) { return catStatut(st[0]) === cat; }).pop(); };
+    var pret = a('pret'), sms = a('sms'), retrait = a('retrait'), transit = a('transit'), annule = a('annule'), alerte = a('alerte');
+    var inconnu = faits.filter(function (st) { return !REF_STATUTS[st[0]]; })[0];
+    var mag = (c.magasin || '').replace(/^\d+_/, ''); mag = mag.charAt(0) + mag.slice(1).toLowerCase();
+    var smsTxt = sms ? 'envoyé le ' + court(sms[1]) : 'pas encore envoyé';
+    var e = { sms: smsTxt, der: der ? libStatut(der[0]) + ' · ' + court(der[1]) : 'aucune étape confirmée' };
+    if (inconnu) return Object.assign(e, { etat: ['verif', 'Statut inconnu : à vérifier'], lieu: 'à vérifier', suiv: 'vérifier le statut « ' + inconnu[0] + ' »' });
+    if (!der) return Object.assign(e, { etat: ['verif', 'Vérification en cours'], lieu: 'à vérifier', suiv: 'le service vérifie la commande' });
+    if (annule) return Object.assign(e, { etat: ['verif', 'Commande abandonnée'], lieu: '—', suiv: 'aucune' });
+    if (retrait) return Object.assign(e, { etat: ['ok', 'Remise au client'], lieu: 'chez le client', suiv: 'aucune, paire remise', sms: sms ? smsTxt : '—' });
+    if (pret) return Object.assign(e, { etat: ['dispo', 'Prête au magasin'], lieu: 'magasin de ' + mag + ' (confirmé : équipement prêt)', suiv: 'retrait par le client' });
+    if (sms) return Object.assign(e, { etat: ['verif', 'Disponibilité à vérifier'], lieu: 'à vérifier : SMS envoyé, mais aucun « équipement prêt » enregistré', suiv: 'confirmer la présence de la paire au magasin' });
+    if (transit && transit[0] !== 'center_order_received') return Object.assign(e, { etat: ['transit', 'En transfert'], lieu: 'en transit vers le magasin de ' + mag, suiv: 'réception au magasin, puis « équipement prêt »' });
+    var lieuFab = c.fabrication === '10min' ? 'atelier du magasin' : c.fabrication === 'externe' ? 'verres en fabrication hors magasin' : 'atelier à confirmer';
+    e = Object.assign(e, { etat: ['fab', 'En fabrication'], lieu: lieuFab, suiv: '« équipement prêt » au magasin' });
+    if (alerte) e.alerte = { lib: libStatut(alerte[0]), le: court(alerte[1]), quand: plusJ(new Date(), 1) };
+    return e;
+  }
   function etatPaire(n) {
     var c = COMMANDES[n]; if (!c) return null;
-    var faits = c.statuts.filter(function (st) { return st[2]; }), der = faits[faits.length - 1], suiv = c.statuts.filter(function (st) { return !st[2]; })[0];
-    var sms = faits.filter(function (st) { return /SMS/.test(st[0]); })[0];
-    var remise = !!(der && /Retir/.test(der[0])), dispo = !remise && !!sms;
-    var mag = (c.magasin || '').replace(/^\d+_/, ''); mag = mag.charAt(0) + mag.slice(1).toLowerCase();
-    if (!der) return { n: n, etat: ['verif', 'Vérification en cours'], lieu: 'à vérifier', der: 'aucune étape confirmée', suiv: 'le service vérifie la commande', sms: '—' };
-    return {
-      n: n,
-      etat: remise ? ['ok', 'Remise au client'] : dispo ? ['dispo', 'Prête au magasin'] : ['fab', 'En fabrication'],
-      lieu: remise ? 'chez le client' : dispo ? 'magasin de ' + mag : c.fabrication === '10min' ? 'atelier du magasin' : 'laboratoire',
-      der: (/SMS/.test(der[0]) ? 'Prête au magasin' : der[0]) + ' · ' + court(der[1]),
-      suiv: suiv ? (/Retir/.test(suiv[0]) ? 'retrait par le client' : suiv[0].toLowerCase()) : 'aucune, paire remise',
-      sms: sms ? 'livré le ' + court(sms[1]) : remise ? '—' : 'pas encore, la paire n\'est pas prête'
-    };
+    return Object.assign({ n: n }, etatStatuts(c.statuts, c));
+  }
+  function carteEtatHtml(e, nom, num, attrs, voir) {
+    var tag = attrs ? 'button type="button" ' + attrs : 'div';
+    return '<' + tag + ' class="pr"><div class="pr-h"><b>' + esc(nom) + (num ? '<span>' + num + '</span>' : '') + '</b><span class="pr-etat ' + e.etat[0] + '">' + e.etat[1] + '</span></div>' +
+      '<dl><dt>Lieu</dt><dd>' + esc(e.lieu) + '</dd><dt>Dernière étape</dt><dd>' + esc(e.der) + '</dd><dt>Ensuite</dt><dd>' + esc(e.suiv) + '</dd>' +
+      '<dt>SMS « prête »</dt><dd>' + esc(e.sms) + '</dd></dl>' +
+      (e.alerte ? '<div class="pr-alerte"><b>' + esc(e.alerte.lib) + '</b> le ' + esc(e.alerte.le) + '<span>Responsable : à attribuer · prochain point : ' + jjh(e.alerte.quand) + '</span></div>' : '') +
+      (voir ? '<span class="pr-voir">' + voir + '</span>' : '') + '</' + (attrs ? 'button' : 'div') + '>';
+  }
+  function resumeEtats(etats) {
+    if (etats.length < 2) return '';
+    var nb = {}; etats.forEach(function (e) { nb[e.etat[0]] = (nb[e.etat[0]] || 0) + 1; });
+    var lib = { dispo: 'prête', fab: 'en fabrication', ok: 'remise', transit: 'en transfert', verif: 'à vérifier' };
+    return Object.keys(lib).filter(function (k) { return nb[k]; }).map(function (k) { return nb[k] + ' ' + lib[k] + (nb[k] > 1 && k !== 'fab' && k !== 'transit' && k !== 'verif' ? 's' : ''); }).join(' · ') + ' sur ' + etats.length;
   }
   function pairesHtml(nCmd, c) {
+    var src = '<p class="pr-src">Sources : statuts LPT de la commande (Store, atelier, usine). « Prête » n\'est affiché qu\'avec l\'événement « équipement prêt » ; un SMS seul ne suffit pas. Sans information, « à vérifier », jamais une date inventée.</p>';
+    if (c.paires) {
+      var es = c.paires.map(function (p) { return etatStatuts(p.statuts, c); });
+      return '<div class="pr-bloc multi"><div class="pr-tete"><b>Commande multi-montures</b><small>' + resumeEtats(es) + '</small></div>' +
+        '<p class="pr-choix">Cette commande contient ' + c.paires.length + ' paires : touchez celle qui est concernée par le SAV.</p>' +
+        c.paires.map(function (p, i) { return carteEtatHtml(es[i], p.nom, '', 'data-choix-paire="' + i + '" aria-pressed="false"', esc(p.monture)); }).join('') + src + '</div>';
+    }
     var liste = [nCmd];
     if (c.offre === '1=1' && c.lien) liste = c.role === 'wallet' ? [c.lien, nCmd] : [nCmd, c.lien];
     var etats = liste.map(etatPaire).filter(Boolean);
-    var nb = { ok: 0, dispo: 0, fab: 0, verif: 0 }; etats.forEach(function (e) { nb[e.etat[0]]++; });
-    var resume = etats.length > 1 ? [nb.dispo ? nb.dispo + ' prête' + (nb.dispo > 1 ? 's' : '') : '', nb.fab ? nb.fab + ' en fabrication' : '', nb.ok ? nb.ok + ' remise' + (nb.ok > 1 ? 's' : '') : '', nb.verif ? nb.verif + ' à vérifier' : ''].filter(Boolean).join(' · ') + ' sur ' + etats.length : '';
-    return '<div class="pr-bloc"><div class="pr-tete"><b>' + (etats.length > 1 ? 'Où en est chaque paire' : 'Où en est la paire') + '</b><small>' + resume + '</small></div>' +
+    return '<div class="pr-bloc"><div class="pr-tete"><b>' + (etats.length > 1 ? 'Où en est chaque paire' : 'Où en est la paire') + '</b><small>' + resumeEtats(etats) + '</small></div>' +
       etats.map(function (e) {
         var cc = COMMANDES[e.n], nom = cc.offre === '1=1' ? (cc.role === 'wallet' ? 'Wallet' : '1re paire') : 'Paire';
         var autre = e.n !== nCmd;
-        return '<' + (autre ? 'button type="button" data-ouvrir="' + e.n + '"' : 'div') + ' class="pr"><div class="pr-h"><b>' + nom + '<span>' + e.n + '</span></b><span class="pr-etat ' + e.etat[0] + '">' + e.etat[1] + '</span></div>' +
-          '<dl><dt>Lieu</dt><dd>' + esc(e.lieu) + '</dd><dt>Dernière étape</dt><dd>' + esc(e.der) + '</dd><dt>Ensuite</dt><dd>' + esc(e.suiv) + '</dd>' +
-          '<dt>SMS « prête »</dt><dd>' + esc(e.sms) + '</dd></dl>' + (autre ? '<span class="pr-voir">Ouvrir cette paire ›</span>' : '') + '</' + (autre ? 'button' : 'div') + '>';
-      }).join('') +
-      '<p class="pr-src">Sources : commande (Store), suivi labo, retrait magasin. Si une information manque, la paire affiche « vérification en cours », jamais une date inventée.</p></div>';
+        return carteEtatHtml(e, nom, e.n, autre ? 'data-ouvrir="' + e.n + '"' : '', autre ? 'Ouvrir cette paire ›' : '');
+      }).join('') + src + '</div>';
   }
 
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-choix-paire]'); if (!b) return;
+    var c = COMMANDES[cmdActive]; if (!c || !c.paires) return;
+    etat.paireChoisie = +b.dataset.choixPaire;
+    document.querySelectorAll('[data-choix-paire]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+    ['ouvrirFlow', 'direMateriel'].forEach(function (id) { var x = document.getElementById(id); if (x) x.disabled = false; });
+    bulle(c.paires[etat.paireChoisie].nom + ' choisie : le SAV portera sur cette paire');
+  });
   function ficheHtml(nCmd, c) {
+    etat.paireChoisie = null;
     var onglets = '';
     if (c.offre === '1=1' && c.lien) {
       var premiere = c.role === 'wallet' ? c.lien : nCmd, wallet = c.role === 'wallet' ? nCmd : c.lien;
@@ -2680,15 +2871,15 @@ button.pr:active { transform: scale(.99); }
     return onglets +
       '<div class="a-hero"><div class="a-hero-fond"><img class="a-hero-img" src="' + PHOTOS[c.photo] + '" alt="' + esc(c.monture) + '"></div>' +
         '<div class="a-hero-txt"><h4>' + esc(c.client) + '</h4><p>' + esc(c.monture) + '</p>' +
-        '<div class="a-chips">' + chipPaire + '<span class="a-chip">' + esc(c.type) + ' ' + esc(c.indice) + '</span><span class="a-chip">' + esc(c.traitement) + '</span></div></div></div>' +
+        '<div class="a-chips">' + chipPaire + '<span class="a-chip">' + esc(libType(c)) + ' ' + esc(c.indice) + '</span><span class="a-chip">' + esc(libProduit(c)) + '</span></div></div></div>' +
       garantieAHtml(c) +
       pairesHtml(nCmd, c) +
       dejaHtml(nCmd) +
       '<div class="a-titre-sect">Que se passe-t-il ?</div>' +
       '<div class="a-actions">' +
-        '<button type="button" class="a-action prim" id="ouvrirFlow"><span class="ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="7" cy="13" r="4"/><circle cx="17" cy="13" r="4"/><path d="M11 13h2M3 11l1-4M21 11l-1-4"/></svg></span>' +
+        '<button type="button" class="a-action prim" id="ouvrirFlow"' + (c.paires ? ' disabled' : '') + '><span class="ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="7" cy="13" r="4"/><circle cx="17" cy="13" r="4"/><path d="M11 13h2M3 11l1-4M21 11l-1-4"/></svg></span>' +
           '<span><b>Le client voit mal</b><span id="flowSous">Vérifier en 5 étapes</span></span><span aria-hidden="true">›</span></button>' +
-        '<button type="button" class="a-action" id="direMateriel"><span class="ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12h5l2-3 2 6 2-3h5"/></svg></span>' +
+        '<button type="button" class="a-action" id="direMateriel"' + (c.paires ? ' disabled' : '') + '><span class="ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12h5l2-3 2 6 2-3h5"/></svg></span>' +
           '<span><b>Monture ou verres cassés, à changer</b><span>RAZ monture ou verres : casse, chauffe, rayure, erreur monture</span></span><span aria-hidden="true">›</span></button>' +
       '</div>' +
       '<details class="a-det"><summary>Détails de la commande<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></summary><div class="a-det-in">' + centrageHtml(c) + '</div></details>' +
@@ -2762,6 +2953,7 @@ button.pr:active { transform: scale(.99); }
       'wallet-appel': [MOI, 'Appeler le client', a.appelLe || a.depuis],
       'wallet-non': [MOI, 'Faire revenir le client pour un contrôle', plusJ(a.depuis, 1)]
     }[a.statut];
+    if (!base && ['accord', 'valide', 'wallet-ok'].indexOf(a.statut) < 0) return { qui: 'À attribuer', absent: false, action: 'Vérifier le statut du dossier (« ' + a.statut + ' » inconnu)', quand: plusJ(new Date(), 0), retard: false };
     if (!base) return { clos: true, preuve: a.preuve || (a.statut === 'valide' ? 'RAZ validée par Supervision le ' + jjh(a.depuis)
       : a.statut === 'accord' ? 'accord automatique le ' + jjh(a.depuis) + ', commande repartie en fabrication'
       : a.statut === 'wallet-ok' ? 'paire partie en fabrication le ' + jjh(a.depuis) : 'dossier terminé le ' + jjh(a.depuis)) };
@@ -2893,7 +3085,8 @@ button.pr:active { transform: scale(.99); }
     var ca = COMMANDES[a].corr, cb = COMMANDES[b].corr;
     return ['sph', 'cyl', 'axe', 'add'].every(function (p) { return ['OD', 'OG'].every(function (o) { return num(ca[p + o]) === num(cb[p + o]); }); });
   }
-  function dejaFabriquee(cmd) { return COMMANDES[cmd].statuts.some(function (st) { return st[0] === 'Verres commandés' && st[2]; }); }
+  // Fabrication lancée = un statut de fabrication (atelier ou usine) est confirmé
+  function dejaFabriquee(cmd) { return COMMANDES[cmd].statuts.some(function (st) { return st[2] && catStatut(st[0]) === 'fab'; }); }
   function delaiSms(cmd) { return COMMANDES[cmd].fabrication === '10min' ? 0 : 48; }
   function walletImpact(ids, ch) {
     var autre = autrePaire(cmdActive);
@@ -3065,7 +3258,7 @@ button.pr:active { transform: scale(.99); }
   var GRILLE_AUTO = { 'casse-monture-ajust': 1, 'verres-casses-ajust': 1, 'verres-chauffe-ajust': 1, 'verres-rayes-ajust': 1, 'casse-monture-client': 1, 'defaut-monture': 1, 'inad-monture': 1, 'saisie-monture': 1, 'trait-labo': 1, 'saisie-corr': 1, 'pdm': 1, 'mauvais-verres': 1, 'mal-axe': 1, 'examen': 1, 'ordonnance': 1, 'saisie-trait': 1, 'defaut-trait': 1, 'inad-prog': 1 };
   function delaiInfo(c) {
     var fait = function (nom) { return c.statuts.filter(function (st) { return st[0] === nom && st[2]; })[0]; };
-    var ret = fait('Retirée par le client'), sms = fait('SMS envoyé'), debut;
+    var ret = fait('store_order_picked_up'), sms = fait('store_text_message_sent'), debut;
     if (ret) debut = dateDe(ret);
     else if (sms) debut = new Date(dateDe(sms).getTime() + 48 * 3600e3);
     else return null;
@@ -3077,6 +3270,7 @@ button.pr:active { transform: scale(.99); }
     r.ids.forEach(function (id) { if (!GRILLE_AUTO[id]) raisons.push('Motif hors grille automatique : ' + MOTIF[id].nom); });
     var g = delaiInfo(c);
     if (g && g.jours > 100) raisons.push('Hors délai de 100 jours (J+' + g.jours + ')');
+    if (!g) raisons.push('Délai de garantie inconnu : ni retrait ni SMS enregistré sur la commande');
     var exist = attente.filter(function (a) { return a.cmd === cmdActive && EN_COURS.indexOf(a.statut) < 0; })[0];
     if (exist) raisons.push('Un dossier existe déjà sur cette commande (' + exist.id + ', « ' + LIB_STATUT[exist.statut] + ' » le ' + jj(exist.depuis) + ') : contrôle anti-doublon');
     return {
@@ -3085,7 +3279,7 @@ button.pr:active { transform: scale(.99); }
         ? 'RAZ monture, corrections validées par le client : monture remplacée' + (r.el.verres ? ', verres refaits à l\'identique' : ', verres conservés')
         : 'Correction, hauteur, écart ou traitement : gratuit pendant 100 jours (Règles SAV confirmées)',
       controles: [
-        ['Délai', g ? 'J+' + g.jours + ' sur 100 jours' : 'pas encore commencé', !g || g.jours <= 100],
+        ['Délai', g ? 'J+' + g.jours + ' sur 100 jours' : 'inconnu (ni retrait ni SMS)', !!g && g.jours <= 100],
         ['Contrôle optique', etat.type === 'vision' ? 'tunnel de vérification complet' : 'constat en magasin', true],
         ['Preuves', r.preuves.length ? r.preuves.length + ' photo(s) fournie(s)' : 'aucune requise', true],
         ['Doublon', exist ? 'dossier existant ' + exist.id : 'aucun dossier sur cette commande', !exist]
@@ -3836,7 +4030,7 @@ button.pr:active { transform: scale(.99); }
         '<p>' + esc(detail || '') + '</p>' + suiviLigneHtml(a) + '<div class="ac-meta"><span>' + a.id + '</span><span>commande ' + a.cmd + '</span>' + (a.paire ? '<span>' + a.paire + '</span>' : '') + '<span>' + jjh(a.depuis) + '</span></div>' +
         '<div class="ac-act"><span data-acdos="' + a.id + '">' + (EN_COURS.indexOf(a.statut) >= 0 ? 'Reprendre' : 'Ouvrir le dossier') + '</span></div></div>';
     }
-    var DEMO_REM = [['Tom Leroy', '89,00 € · demande du 24/11', 'SAV-002093', '2 j'], ['Jade Fournier', '50,00 € · demande du 25/11', 'SAV-002099', 'hier']];
+    var DEMO_REM = [['Tom Leroy', '89,00 € · demande du 24/11', 'SAV-002093', 'account_refund_asked'], ['Jade Fournier', '50,00 € · demande du 25/11', 'SAV-002099', 'account_refund_granted']];
     function pageCompteur(f) {
       var bandeau = function (fond, gros, petit) { return '<div class="ac-bandeau" style="background:' + fond + '"><span class="ac-gros">' + gros + '</span><small>' + petit + '</small></div>'; };
       if (f === 'urg') {
@@ -3847,7 +4041,7 @@ button.pr:active { transform: scale(.99); }
         ouvrirPage('Dérogation', 'En attente de Supervision', bandeau('linear-gradient(150deg,#6b52e8,#4a33c4)', d.length + ' RAZ', 'délai habituel de réponse : environ 15 minutes') + d.map(carteDos).join(''));
       } else {
         ouvrirPage('Remboursements', 'Demandes en attente', bandeau('linear-gradient(150deg,#159ab4,#0a7c94)', '139,00 €', '2 demandes en attente · exemples') +
-          DEMO_REM.map(function (r, k) { return '<div class="ac-pcarte" style="animation-delay:' + (0.08 + k * 0.06) + 's"><div class="h"><b>' + r[0] + '</b><span class="pill p-examen">Depuis ' + r[3] + '</span></div><p>' + r[1] + '</p><div class="ac-meta"><span>' + r[2] + '</span></div><div class="ac-act"><span data-acdemo>Voir le dossier</span></div></div>'; }).join(''));
+          DEMO_REM.map(function (r, k) { return '<div class="ac-pcarte" style="animation-delay:' + (0.08 + k * 0.06) + 's"><div class="h"><b>' + r[0] + '</b><span class="pill ' + (r[3] === 'account_refund_granted' ? 'p-wallet' : 'p-examen') + '">' + (r[3] === 'account_refund_granted' ? 'Accepté · paiement non confirmé' : 'Demandé · en validation') + '</span></div><p>' + r[1] + '</p><p class="rem-code">Statut LPT : ' + r[3] + (r[3] === 'account_refund_granted' ? ' · « remboursé » ne s\'affichera qu\'avec la preuve de paiement' : '') + '</p><div class="ac-meta"><span>' + r[2] + '</span></div><div class="ac-act"><span data-acdemo>Voir le dossier</span></div></div>'; }).join(''));
       }
     }
     document.querySelectorAll('.ac-tuile[data-acf]').forEach(function (b) { b.addEventListener('click', function () { pageCompteur(b.dataset.acf); }); });
@@ -3939,34 +4133,34 @@ button.pr:active { transform: scale(.99); }
 
   // Matrice des motifs de RAZ (document de Quentin)
   var MOTIFS = [
-    { id: 'saisie-corr', vision: true, nom: 'Erreur saisie correction', mod: ['correction'], el: 'verres' },
-    { id: 'pdm', vision: true, nom: 'Erreur prise de mesure', mod: ['pdm'], el: 'verres' },
-    { id: 'saisie-trait', nom: 'Erreur saisie traitement / teinte (vendeur)', mod: ['traitement', 'type'], el: 'verres', note: 'Saisie traitement : le labo a fabriqué conformément à la commande (ex. solaire brun saisi au lieu de gris, solaire au lieu de Transition). Aucune photo nécessaire.' },
-    { id: 'trait-labo', vision: true, nom: 'Mauvais traitement / teinte (labo)', mod: [], el: 'verres', preuve: 'Photo du verre' },
-    { id: 'mauvais-verres', vision: true, nom: 'Mauvais verres montés', mod: [], el: 'verres', preuve: 'Photo du fronto' },
-    { id: 'casse-ajust', nom: 'Casse durant l\'ajustement', mod: [], el: 'choix', choixLib: 'Qu\'est-ce qui est cassé ?' },
-    { id: 'inad-monture', monture: true, essai: true, nom: 'Inadaptation monture', mod: ['monture'], el: 'equipement', preuve: 'Photo de la monture portée par le client', note: 'Inadaptation monture : verres corrects, monture mal choisie pour la morphologie. Trop petite (pression aux tempes, au nez, derrière les oreilles), trop grande (glisse malgré les ajustages), nez mal adapté, gêne visuelle due au contour.' },
-    { id: 'sav-client', nom: 'SAV client – casse/rayure', mod: [], el: 'choix', payant: true },
-    { id: 'ordonnance', vision: true, nom: 'Erreur ordonnance', mod: ['correction'], el: 'verres', note: 'Erreur ordonnance : acceptée systématiquement dans le délai de 100 jours.' },
-    { id: 'trop-tailles', nom: 'Verres trop taillés', mod: [], el: 'verres', preuve: 'Photo des verres', note: 'Verres trop taillés : les verres ne tiennent pas dans la monture. Défaut de montage qui aurait dû être arrêté au contrôle qualité.' },
-    { id: 'perdue', nom: 'Commande perdue', mod: [], el: 'equipement', note: 'Commande perdue : le SAV peut être mis en instance le temps de vérifier la perte (mail aux autres magasins et à Beauchamps).' },
-    { id: 'defaut-trait', nom: 'Défaut de traitement', mod: [], el: 'verres', preuve: 'Photo du verre écaillé', note: 'Défaut de traitement : très rare, écaillage anormal du verre ou du traitement, indépendant de l\'usage du client.' },
-    { id: 'mal-axe', vision: true, nom: 'Verre mal axé', mod: [], el: 'verres', preuve: 'Photo du fronto' },
-    { id: 'examen', vision: true, nom: 'Erreur examen de vue', mod: ['correction'], el: 'verres' },
-    { id: 'discours', nom: 'Mauvais discours vendeur', mod: ['correction', 'traitement', 'type', 'monture'], el: 'choix', note: 'Mauvais discours vendeur : possible de changer le traitement (ex. : Sola à la place de solaire) ou la monture (ex. : monture beaucoup trop grande).' },
-    { id: 'inad-prog', vision: true, nom: 'Inadaptation progressif', mod: ['type'], el: 'verres', note: 'Inadaptation progressif : garantie d\'adaptation 100 jours sur les verres progressifs.' },
-    { id: 'casse-monture-ajust', monture: true, essai: true, nom: 'Monture cassée pendant l\'ajustement (magasin)', mod: [], el: 'monture', note: 'Casse pendant l\'ajustement : responsabilité du magasin, la même monture est recommandée gratuitement (même modèle, même couleur, pas de changement possible), verres conservés.' },
-    { id: 'verres-casses-ajust', monture: true, nom: 'Verres cassés pendant l\'ajustement (magasin)', mod: [], el: 'verres', note: 'Verres cassés pendant l\'ajustement : responsabilité du magasin, verres refaits à l\'identique gratuitement, même monture conservée.' },
-    { id: 'verres-chauffe-ajust', monture: true, nom: 'Verres abîmés à la chauffe pendant l\'ajustement (magasin)', mod: [], el: 'verres', note: 'Verres morts à la chauffe (traitement craquelé ou verre déformé) : responsabilité du magasin, verres refaits à l\'identique gratuitement.' },
-    { id: 'verres-rayes-ajust', monture: true, nom: 'Verres rayés pendant l\'ajustement (magasin)', mod: [], el: 'verres', note: 'Verres rayés pendant l\'ajustement : responsabilité du magasin, verres refaits à l\'identique gratuitement.' },
-    { id: 'casse-monture-client', monture: true, essai: true, nom: 'Monture cassée par le client', mod: [], el: 'monture', prix: 'Prix réel, 30 € maximum (1re année)', note: 'Monture cassée seule, 1re année : prix réel, 30 € maximum, même modèle de monture. Après la 1re année : devis au tarif normal.' },
-    { id: 'defaut-monture', monture: true, essai: true, nom: 'Défaut de monture (charnière, soudure, vis…)', mod: ['monture'], el: 'monture', preuve: 'Photo du défaut de la monture' },
-    { id: 'saisie-monture', monture: true, nom: 'Sélection monture (vendeur)', mod: ['monture'], el: 'choix', choixLib: 'Quelle erreur de référence ?', essai: true,
+    { id: 'saisie-corr', lpt: 'correctionSpecification', vision: true, nom: 'Erreur saisie correction', mod: ['correction'], el: 'verres' },
+    { id: 'pdm', lpt: 'gapsHeights*', vision: true, nom: 'Erreur prise de mesure', mod: ['pdm'], el: 'verres' },
+    { id: 'saisie-trait', lpt: 'productSelection', nom: 'Erreur saisie traitement / teinte (vendeur)', mod: ['traitement', 'type'], el: 'verres', note: 'Saisie traitement : le labo a fabriqué conformément à la commande (ex. solaire brun saisi au lieu de gris, Solaire au lieu de Sunsensors). Aucune photo nécessaire.' },
+    { id: 'trait-labo', lpt: '', vision: true, nom: 'Mauvais traitement / teinte (labo)', mod: [], el: 'verres', preuve: 'Photo du verre' },
+    { id: 'mauvais-verres', lpt: 'wrongLensMounted*', vision: true, nom: 'Mauvais verres montés', mod: [], el: 'verres', preuve: 'Photo du fronto' },
+    { id: 'casse-ajust', lpt: 'adjustmentBreaking', nom: 'Casse durant l\'ajustement', mod: [], el: 'choix', choixLib: 'Qu\'est-ce qui est cassé ?' },
+    { id: 'inad-monture', lpt: 'customersFrameMaladjustment', monture: true, essai: true, nom: 'Inadaptation monture', mod: ['monture'], el: 'equipement', preuve: 'Photo de la monture portée par le client', note: 'Inadaptation monture : verres corrects, monture mal choisie pour la morphologie. Trop petite (pression aux tempes, au nez, derrière les oreilles), trop grande (glisse malgré les ajustages), nez mal adapté, gêne visuelle due au contour.' },
+    { id: 'sav-client', lpt: 'customersBreakageOrScratchLenses', nom: 'SAV client – casse/rayure', mod: [], el: 'choix', payant: true },
+    { id: 'ordonnance', lpt: 'prescription', vision: true, nom: 'Erreur ordonnance', mod: ['correction'], el: 'verres', note: 'Erreur ordonnance : acceptée systématiquement dans le délai de 100 jours.' },
+    { id: 'trop-tailles', lpt: 'badlyCutLensExternal', nom: 'Verres trop taillés', mod: [], el: 'verres', preuve: 'Photo des verres', note: 'Verres trop taillés : les verres ne tiennent pas dans la monture. Défaut de montage qui aurait dû être arrêté au contrôle qualité.' },
+    { id: 'perdue', lpt: 'orderLost', nom: 'Commande perdue', mod: [], el: 'equipement', note: 'Commande perdue : le SAV peut être mis en instance le temps de vérifier la perte (mail aux autres magasins et à Beauchamps).' },
+    { id: 'defaut-trait', lpt: 'treatmentDefect', nom: 'Défaut de traitement', mod: [], el: 'verres', preuve: 'Photo du verre écaillé', note: 'Défaut de traitement : très rare, écaillage anormal du verre ou du traitement, indépendant de l\'usage du client.' },
+    { id: 'mal-axe', lpt: 'wrongLensCentering*', vision: true, nom: 'Verre mal axé', mod: [], el: 'verres', preuve: 'Photo du fronto' },
+    { id: 'examen', lpt: 'eyeExam', vision: true, nom: 'Erreur examen de vue', mod: ['correction'], el: 'verres' },
+    { id: 'discours', lpt: 'badSpeech', nom: 'Mauvais discours vendeur', mod: ['correction', 'traitement', 'type', 'monture'], el: 'choix', note: 'Mauvais discours vendeur : possible de changer le traitement (ex. : Sola à la place de solaire) ou la monture (ex. : monture beaucoup trop grande).' },
+    { id: 'inad-prog', lpt: 'customersMaladjustment', vision: true, nom: 'Inadaptation progressif', mod: ['type'], el: 'verres', note: 'Inadaptation progressif : garantie d\'adaptation 100 jours sur les verres progressifs.' },
+    { id: 'casse-monture-ajust', lpt: 'adjustmentBreaking', monture: true, essai: true, nom: 'Monture cassée pendant l\'ajustement (magasin)', mod: [], el: 'monture', note: 'Casse pendant l\'ajustement : responsabilité du magasin, la même monture est recommandée gratuitement (même modèle, même couleur, pas de changement possible), verres conservés.' },
+    { id: 'verres-casses-ajust', lpt: 'adjustmentBreaking', monture: true, nom: 'Verres cassés pendant l\'ajustement (magasin)', mod: [], el: 'verres', note: 'Verres cassés pendant l\'ajustement : responsabilité du magasin, verres refaits à l\'identique gratuitement, même monture conservée.' },
+    { id: 'verres-chauffe-ajust', lpt: '', monture: true, nom: 'Verres abîmés à la chauffe pendant l\'ajustement (magasin)', mod: [], el: 'verres', note: 'Verres morts à la chauffe (traitement craquelé ou verre déformé) : responsabilité du magasin, verres refaits à l\'identique gratuitement.' },
+    { id: 'verres-rayes-ajust', lpt: '', monture: true, nom: 'Verres rayés pendant l\'ajustement (magasin)', mod: [], el: 'verres', note: 'Verres rayés pendant l\'ajustement : responsabilité du magasin, verres refaits à l\'identique gratuitement.' },
+    { id: 'casse-monture-client', lpt: 'customersBreakageFrames', monture: true, essai: true, nom: 'Monture cassée par le client', mod: [], el: 'monture', prix: 'Prix réel, 30 € maximum (1re année)', note: 'Monture cassée seule, 1re année : prix réel, 30 € maximum, même modèle de monture. Après la 1re année : devis au tarif normal.' },
+    { id: 'defaut-monture', lpt: 'frameDefect', monture: true, essai: true, nom: 'Défaut de monture (charnière, soudure, vis…)', mod: ['monture'], el: 'monture', preuve: 'Photo du défaut de la monture' },
+    { id: 'saisie-monture', lpt: 'frameSelection', monture: true, nom: 'Sélection monture (vendeur)', mod: ['monture'], el: 'choix', choixLib: 'Quelle erreur de référence ?', essai: true,
       choix: [['Erreur de taille (ex. LPT003 au lieu de LPT003L)', 2], ['Erreur de couleur (ex. BB au lieu de EFO)', 1]],
       note: 'Sélection monture : erreur de taille = refaire la paire complète (les verres ne vont pas sur la nouvelle taille) ; erreur de couleur = remplacer la monture seule, les verres sont conservés.' },
-    { id: 'avis', nom: 'Changement d\'avis client', mod: ['traitement', 'type', 'monture'], el: 'choix', validation: true },
-    { id: 'defauts', nom: 'Défauts avérés (monture, verre)', mod: [], el: 'choix', preuve: 'Photo du défaut' },
-    { id: 'payant', nom: 'SAV payant', mod: [], el: 'choix', payant: true, note: 'SAV payant, casse ou rayure pendant la première année : 50 € l\'équipement complet unifocal, 100 € le progressif (même modèle de monture) ; monture seule au prix réel, 30 € maximum.' }
+    { id: 'avis', lpt: 'customersChangedMind', nom: 'Changement d\'avis client', mod: ['traitement', 'type', 'monture'], el: 'choix', validation: true },
+    { id: 'defauts', lpt: '', nom: 'Défauts avérés (monture, verre)', mod: [], el: 'choix', preuve: 'Photo du défaut' },
+    { id: 'payant', lpt: '', nom: 'SAV payant', mod: [], el: 'choix', payant: true, note: 'SAV payant, casse ou rayure pendant la première année : 50 € l\'équipement complet unifocal, 100 € le progressif (même modèle de monture) ; monture seule au prix réel, 30 € maximum.' }
   ];
   var MOTIF = {};
   MOTIFS.forEach(function (m) { MOTIF[m.id] = m; });
@@ -3976,7 +4170,7 @@ button.pr:active { transform: scale(.99); }
     sphOD: '-2,25', cylOD: '+0,50', axeOD: '180', addOD: '+2,00',
     sphOG: '-2,75', cylOG: '+0,75', axeOG: '175', addOG: '+2,00',
     ecartOD: '31,5', hautOD: '20', ecartOG: '32,0', hautOG: '20',
-    type: 'Progressif', traitement: 'Digital Protect Pro', monture: 'Mattia SLPT015-EFO · écaille · 54□20'
+    type: 'Progressif', traitement: 'Dioblue Plus', monture: 'Mattia SLPT015-EFO · écaille · 54□20'
   };
   var LIBELLES = {
     sphOD: 'Sphère OD', cylOD: 'Cylindre OD', axeOD: 'Axe OD', addOD: 'Addition OD',
@@ -4000,6 +4194,12 @@ button.pr:active { transform: scale(.99); }
     if (b) b.textContent = sel.options[index].text;
   }
 
+  // Code motif LPT d'un motif de la maquette pour une commande : « * » = variante External / NotExternal selon la fabrication
+  function codeMotifLpt(id, cmd) {
+    var m = MOTIF[id], c = COMMANDES[cmd] || {};
+    if (!m || !m.lpt) return '';
+    return m.lpt.indexOf('*') < 0 ? m.lpt : m.lpt.replace('*', c.fabrication === 'externe' ? 'External' : 'NotExternal');
+  }
   function sousTitre(m) {
     var mods = m.mod.length ? m.mod.map(function (x) { return NOM_CHAMP[x]; }).join(', ') : 'À l\'identique';
     var el = m.choix ? 'taille → paire complète · couleur → monture seule' : m.el === 'choix' ? 'selon ce qui est concerné' : CHOIX_EL[ELEMENTS.indexOf(m.el)].toLowerCase();
@@ -4054,6 +4254,7 @@ button.pr:active { transform: scale(.99); }
     if (m.preuve) tags += '<span class="tag">Photo</span>';
     if (m.validation) tags += '<span class="tag">Validation</span>';
     if (m.payant) tags += '<span class="tag">Payant</span>';
+    tags += '<span class="tag lpt" title="Code motif dans la base LPT (rapprochement à valider)">' + (m.lpt ? 'LPT · ' + esc(m.lpt.replace('*', ' (externe / interne)')) : 'LPT · pas de code') + '</span>';
     li.innerHTML =
       '<label class="motif-ligne" for="motif-' + m.id + '">' +
         '<input type="checkbox" id="motif-' + m.id + '">' +
@@ -4251,7 +4452,8 @@ button.pr:active { transform: scale(.99); }
     if (!c || !c.fabrication) return 'non renseignée';
     if (c.fabrication === '10min') return 'labo du magasin (10 minutes)';
     if (c.fabrication === 'prog') return 'Labo progressif Paris (Suprême / Express)';
-    return 'Beauchamps';
+    if (c.fabrication === 'externe') return 'Beauchamps';
+    return 'atelier à confirmer';
   }
   // Origine de la paire : connue par la commande, sinon demandée au vendeur
   function origineInconnue() { var c = COMMANDES[cmdActive]; return !!c && !c.fabrication; }
@@ -4737,10 +4939,10 @@ button.pr:active { transform: scale(.99); }
 
   // ----- Modifier la commande -----
   var champsReco = document.querySelectorAll('#modaleRecommande [data-cle]');
-  function valeurDe(f) { return f.tagName === 'SELECT' ? f.options[f.selectedIndex].text : f.value.trim(); }
+  function valeurDe(f) { return f.tagName === 'SELECT' ? f.options[f.selectedIndex].value : f.value.trim(); }
   function poser(f, v) {
     if (f.tagName === 'SELECT') {
-      for (var i = 0; i < f.options.length; i++) if (f.options[i].text === v) choisir(f, i);
+      for (var i = 0; i < f.options.length; i++) if (f.options[i].value === v) choisir(f, i);
     } else f.value = v;
   }
   function modifs() {
