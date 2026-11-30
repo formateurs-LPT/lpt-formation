@@ -1668,6 +1668,48 @@ details.regles .contenu { padding: 0 14px 16px; font-size: 13px; line-height: 1.
 .fr-dalle { position: absolute; left: 29.27%; top: 7.12%; width: 47.4%; height: 30.15%; pointer-events: none; }
 .fr-dalle .fr-svg { width: 100%; height: 100%; border-radius: 2px; }
 .fr-dalle .fr-cbtn rect { fill: transparent; stroke: none; }
+
+/* Cahier des charges Turbigo (30/11) : responsable + prochain point (N7), état par paire (N1), statut des SMS (N2) */
+.sv-ligne, .att-txt .sv-ligne { display: block; font-size: 12px; color: #3b4157; line-height: 1.4; }
+.sv-ligne b { color: #10132a; font-weight: 700; }
+.sv-quand, .att-txt .sv-quand { display: inline-flex; align-items: center; gap: 6px; width: fit-content; font-size: 11.5px; font-weight: 700; color: #1a3dd1; background: #eef1fd; border-radius: 999px; padding: 3px 9px; margin-top: 3px; }
+.sv-quand::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.sv-quand.retard, .att-txt .sv-quand.retard { color: #a92e16; background: #fdece8; }
+.sv-bloc { margin-top: 12px; padding: 14px 16px; display: grid; gap: 10px; }
+.sv-bloc.retard { box-shadow: inset 4px 0 0 #c4391d, 0 1px 2px rgba(16,19,42,.05); }
+.sv-lib { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #6a7089; }
+.sv-bloc dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 7px 14px; font-size: 13.5px; }
+.sv-bloc dt { color: #6a7089; }
+.sv-bloc dd { margin: 0; font-weight: 600; color: #10132a; }
+.sv-bloc dd.retard { color: #a92e16; }
+.sv-bloc em { font-style: normal; font-size: 11px; font-weight: 800; color: #a92e16; background: #fdece8; border-radius: 999px; padding: 2px 8px; margin-left: 6px; }
+.sv-bloc p { margin: 0; font-size: 13px; line-height: 1.45; color: #3b4157; }
+.sv-btn { height: 44px; border: 0; border-radius: 12px; background: #1a3dd1; color: #fff; font: 700 14px var(--font-ui); cursor: pointer; }
+.sv-btn.sec { background: #f0f2f8; color: #10132a; }
+.pr-bloc { background: #fff; border-radius: 20px; padding: 14px; display: grid; gap: 8px; }
+.pr-tete { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 0 2px; }
+.pr-tete b { font-size: 14.5px; color: #10132a; }
+.pr-tete small { font-size: 11.5px; font-weight: 700; color: #6a7089; }
+.pr { display: grid; gap: 7px; padding: 12px; border-radius: 14px; background: #f6f7fa; border: 0; text-align: left; font: inherit; color: inherit; width: 100%; box-sizing: border-box; }
+button.pr { cursor: pointer; }
+button.pr:active { transform: scale(.99); }
+.pr-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.pr-h b { font-size: 14px; color: #10132a; }
+.pr-h b span { font-weight: 500; color: #6a7089; font-size: 12px; margin-left: 4px; }
+.pr-etat { font-size: 11.5px; font-weight: 700; border-radius: 999px; padding: 3px 9px; white-space: nowrap; }
+.pr-etat.ok { background: #e2f2e8; color: #1d7a4b; }
+.pr-etat.dispo { background: #eef1fd; color: #1a3dd1; }
+.pr-etat.fab { background: #fbf1df; color: #8a5200; }
+.pr-etat.verif { background: #fdece8; color: #a92e16; }
+.pr dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 12.5px; }
+.pr dt { color: #6a7089; }
+.pr dd { margin: 0; color: #10132a; font-weight: 600; }
+.pr dd.ko { color: #a92e16; }
+.pr-voir { font-size: 12px; font-weight: 700; color: #1a3dd1; }
+.pr-src { margin: 0 2px; font-size: 11px; line-height: 1.4; color: #7a8095; }
+.ac-wc.ko .ac-seg { display: none; }
+.ac-wc.ko .ac-etape { background: #fff; color: #a92e16; border-radius: 8px; padding: 3px 8px; width: fit-content; }
+.w-sms { display: block; margin-top: 2px; font-size: 11.5px; color: #1d7a4b; font-weight: 600; }
 </style>
 
 <nav class="legende" aria-label="Écrans de la maquette">
@@ -2592,6 +2634,40 @@ details.regles .contenu { padding: 0 14px 16px; font-size: 13px; line-height: 1.
       '<p class="binoc">Écart et hauteur en mm · écart binoculaire ' + fmtMm(num(k.ecartOD) + num(k.ecartOG)) + ' mm</p></div>';
   }
 
+  // Cahier des charges Turbigo (N1) : chaque paire a son propre état (lieu, dernière étape confirmée, prochaine étape)
+  function etatPaire(n) {
+    var c = COMMANDES[n]; if (!c) return null;
+    var faits = c.statuts.filter(function (st) { return st[2]; }), der = faits[faits.length - 1], suiv = c.statuts.filter(function (st) { return !st[2]; })[0];
+    var sms = faits.filter(function (st) { return /SMS/.test(st[0]); })[0];
+    var remise = !!(der && /Retir/.test(der[0])), dispo = !remise && !!sms;
+    var mag = (c.magasin || '').replace(/^\d+_/, ''); mag = mag.charAt(0) + mag.slice(1).toLowerCase();
+    if (!der) return { n: n, etat: ['verif', 'Vérification en cours'], lieu: 'à vérifier', der: 'aucune étape confirmée', suiv: 'le service vérifie la commande', sms: '—' };
+    return {
+      n: n,
+      etat: remise ? ['ok', 'Remise au client'] : dispo ? ['dispo', 'Prête au magasin'] : ['fab', 'En fabrication'],
+      lieu: remise ? 'chez le client' : dispo ? 'magasin de ' + mag : c.fabrication === '10min' ? 'atelier du magasin' : 'laboratoire',
+      der: (/SMS/.test(der[0]) ? 'Prête au magasin' : der[0]) + ' · ' + court(der[1]),
+      suiv: suiv ? (/Retir/.test(suiv[0]) ? 'retrait par le client' : suiv[0].toLowerCase()) : 'aucune, paire remise',
+      sms: sms ? 'livré le ' + court(sms[1]) : remise ? '—' : 'pas encore, la paire n\'est pas prête'
+    };
+  }
+  function pairesHtml(nCmd, c) {
+    var liste = [nCmd];
+    if (c.offre === '1=1' && c.lien) liste = c.role === 'wallet' ? [c.lien, nCmd] : [nCmd, c.lien];
+    var etats = liste.map(etatPaire).filter(Boolean);
+    var nb = { ok: 0, dispo: 0, fab: 0, verif: 0 }; etats.forEach(function (e) { nb[e.etat[0]]++; });
+    var resume = etats.length > 1 ? [nb.dispo ? nb.dispo + ' prête' + (nb.dispo > 1 ? 's' : '') : '', nb.fab ? nb.fab + ' en fabrication' : '', nb.ok ? nb.ok + ' remise' + (nb.ok > 1 ? 's' : '') : '', nb.verif ? nb.verif + ' à vérifier' : ''].filter(Boolean).join(' · ') + ' sur ' + etats.length : '';
+    return '<div class="pr-bloc"><div class="pr-tete"><b>' + (etats.length > 1 ? 'Où en est chaque paire' : 'Où en est la paire') + '</b><small>' + resume + '</small></div>' +
+      etats.map(function (e) {
+        var cc = COMMANDES[e.n], nom = cc.offre === '1=1' ? (cc.role === 'wallet' ? 'Wallet' : '1re paire') : 'Paire';
+        var autre = e.n !== nCmd;
+        return '<' + (autre ? 'button type="button" data-ouvrir="' + e.n + '"' : 'div') + ' class="pr"><div class="pr-h"><b>' + nom + '<span>' + e.n + '</span></b><span class="pr-etat ' + e.etat[0] + '">' + e.etat[1] + '</span></div>' +
+          '<dl><dt>Lieu</dt><dd>' + esc(e.lieu) + '</dd><dt>Dernière étape</dt><dd>' + esc(e.der) + '</dd><dt>Ensuite</dt><dd>' + esc(e.suiv) + '</dd>' +
+          '<dt>SMS « prête »</dt><dd>' + esc(e.sms) + '</dd></dl>' + (autre ? '<span class="pr-voir">Ouvrir cette paire ›</span>' : '') + '</' + (autre ? 'button' : 'div') + '>';
+      }).join('') +
+      '<p class="pr-src">Sources : commande (Store), suivi labo, retrait magasin. Si une information manque, la paire affiche « vérification en cours », jamais une date inventée.</p></div>';
+  }
+
   function ficheHtml(nCmd, c) {
     var onglets = '';
     if (c.offre === '1=1' && c.lien) {
@@ -2606,6 +2682,7 @@ details.regles .contenu { padding: 0 14px 16px; font-size: 13px; line-height: 1.
         '<div class="a-hero-txt"><h4>' + esc(c.client) + '</h4><p>' + esc(c.monture) + '</p>' +
         '<div class="a-chips">' + chipPaire + '<span class="a-chip">' + esc(c.type) + ' ' + esc(c.indice) + '</span><span class="a-chip">' + esc(c.traitement) + '</span></div></div></div>' +
       garantieAHtml(c) +
+      pairesHtml(nCmd, c) +
       dejaHtml(nCmd) +
       '<div class="a-titre-sect">Que se passe-t-il ?</div>' +
       '<div class="a-actions">' +
@@ -2662,13 +2739,51 @@ details.regles .contenu { padding: 0 14px 16px; font-size: 13px; line-height: 1.
     { id: 'SAV-002098', cmd: '0000001', client: 'Camille Durand', paire: 'Wallet', statut: 'valide', depuis: new Date(2026, 10, 20, 14, 12),
       motifs: ['Mauvais verres montés'], texte: 'Verres refaits à l\'identique, sans frais pour le client.',
       histo: [[new Date(2026, 10, 20, 13, 58), 'Dossier soumis par le magasin'], [new Date(2026, 10, 20, 14, 12), 'RAZ validée par Supervision']] },
-    { id: 'SAV-002104', cmd: '0000002', client: 'Sarah Lemoine', paire: '1re paire', statut: 'manquant', depuis: new Date(2026, 10, 24, 16, 40),
+    { id: 'SAV-002104', cmd: '0000002', client: 'Sarah Lemoine', paire: '1re paire', statut: 'manquant', resp: 'Julien R.', absent: true, depuis: new Date(2026, 10, 24, 16, 40),
       motifs: ['Erreur saisie correction'], texte: 'Le scan de l\'ordonnance joint est illisible : Supervision ne peut pas vérifier la saisie.', manque: ['Nouveau scan lisible de l\'ordonnance'], action: 'Scanner l\'ordonnance et envoyer',
       histo: [[new Date(2026, 10, 24, 16, 21), 'Dossier soumis par le magasin'], [new Date(2026, 10, 24, 16, 40), 'Supervision demande : scan de l\'ordonnance lisible']] },
-    { id: 'SAV-002107', cmd: '0000003', client: 'Nathan Petit', paire: '1re paire', statut: 'supervision', depuis: new Date(2026, 10, 25, 10, 5),
+    { id: 'SAV-002107', cmd: '0000003', client: 'Nathan Petit', paire: '1re paire', statut: 'supervision', depuis: new Date(Date.now() - 6 * 6e4),
       motifs: ['Changement d\'avis client'], texte: 'Motif hors grille automatique : un agent décide.', raisons: ['Motif hors grille automatique : Changement d\'avis client'],
-      histo: [[new Date(2026, 10, 25, 10, 5), 'Dossier soumis par le magasin'], [new Date(2026, 10, 25, 10, 5), 'Transmis à Supervision']] }
+      histo: [[new Date(Date.now() - 6 * 6e4), 'Dossier soumis par le magasin'], [new Date(Date.now() - 6 * 6e4), 'Transmis à Supervision']] }
   ];
+
+  // Cahier des charges Turbigo (N7) : chaque dossier ouvert a un responsable, une prochaine action
+  // et une date de prochain point ; un dossier clôturé garde sa preuve et peut être rouvert.
+  var MOI = 'Kevin D.';
+  function plusJ(d, j) { var x = new Date(d.getTime() + j * 864e5); x.setHours(10, 0, 0, 0); return x; }
+  function suiviDe(a) {
+    var base = {
+      brouillon: [MOI, 'Terminer les vérifications', plusJ(a.depuis, 1)],
+      manquant: [MOI, a.action || 'Fournir le complément demandé', plusJ(a.depuis, 1)],
+      examen: ['Opticien LPT Store', 'Faire l\'examen de vue', plusJ(a.depuis, 2)],
+      supervision: ['Supervision', 'Décider de la dérogation', new Date(a.depuis.getTime() + 15 * 6e4)],
+      wallet: ['Envoi automatique', a.etape === 'fab' ? 'Attendre le retrait de la paire refaite' : a.etape === 'sms' ? 'Rappel SMS si pas de réponse' : 'Appel du magasin si pas de réponse',
+        a.etape === 'sms' && a.smsLe ? new Date(a.smsLe.getTime() + RELANCE_JOURS * 864e5) : a.etape === 'rappel' && a.rappelLe ? new Date(a.rappelLe.getTime() + RELANCE_JOURS * 864e5) : null],
+      'wallet-appel': [MOI, 'Appeler le client', a.appelLe || a.depuis],
+      'wallet-non': [MOI, 'Faire revenir le client pour un contrôle', plusJ(a.depuis, 1)]
+    }[a.statut];
+    if (!base) return { clos: true, preuve: a.preuve || (a.statut === 'valide' ? 'RAZ validée par Supervision le ' + jjh(a.depuis)
+      : a.statut === 'accord' ? 'accord automatique le ' + jjh(a.depuis) + ', commande repartie en fabrication'
+      : a.statut === 'wallet-ok' ? 'paire partie en fabrication le ' + jjh(a.depuis) : 'dossier terminé le ' + jjh(a.depuis)) };
+    var quand = base[2];
+    return { qui: a.resp || base[0], absent: !!a.absent, action: base[1], quand: quand, retard: !!(quand && quand < new Date()) };
+  }
+  function suiviLigneHtml(a) {
+    var s = suiviDe(a);
+    if (s.clos) return '';
+    return '<span class="sv-ligne"><b>' + esc(s.qui) + (s.absent ? ' (absent)' : '') + '</b> · ' + esc(s.action) + '</span>' +
+      (s.quand ? '<span class="sv-quand' + (s.retard ? ' retard' : '') + '">' + (s.retard ? 'Prochain point dépassé · ' : 'Prochain point · ') + jjh(s.quand) + '</span>' : '');
+  }
+  function suiviBlocHtml(a) {
+    var s = suiviDe(a);
+    if (s.clos) return '<div class="carte-p sv-bloc"><span class="sv-lib">Clôture</span><p><b>Preuve :</b> ' + esc(s.preuve) + '.</p>' +
+      '<button type="button" class="sv-btn sec" data-rouvrir="' + a.id + '">Rouvrir le dossier</button></div>';
+    return '<div class="carte-p sv-bloc' + (s.retard ? ' retard' : '') + '"><span class="sv-lib">Qui s\'en occupe</span><dl>' +
+      '<dt>Responsable</dt><dd>' + esc(s.qui) + (s.absent ? '<em>absent</em>' : '') + '</dd>' +
+      '<dt>Prochaine action</dt><dd>' + esc(s.action) + '</dd>' +
+      '<dt>Prochain point</dt><dd' + (s.retard ? ' class="retard"' : '') + '>' + (s.quand ? jjh(s.quand) + (s.retard ? ' · dépassé' : '') : 'au retrait de la paire refaite') + '</dd></dl>' +
+      (s.absent ? '<button type="button" class="sv-btn" data-relais="' + a.id + '">Reprendre ce dossier à mon nom</button>' : '') + '</div>';
+  }
 
   function aTraiter(a) { return a.statut === 'brouillon' || a.statut === 'manquant' || a.statut === 'wallet-appel' || a.statut === 'wallet-non' || (a.statut === 'examen' && a.lpt === 'resultat'); }
 
@@ -2704,7 +2819,7 @@ details.regles .contenu { padding: 0 14px 16px; font-size: 13px; line-height: 1.
         '<b>' + esc(a.client) + '</b>' +
         '<span>' + a.id + ' · commande ' + a.cmd + (a.paire ? ' · ' + a.paire : '') + '</span>' +
         (detail ? '<span class="att-detail">' + esc(detail) + '</span>' : '') +
-        lptLigne(a) +
+        lptLigne(a) + suiviLigneHtml(a) +
         '<span class="att-date">' + jjh(a.depuis) + '</span></div>' +
         '<button type="button" ' + (reprendre ? 'data-reprendre="' + a.id + '">Reprendre' : 'data-dossier="' + a.id + '" class="secondaire">Ouvrir') + '</button></li>';
     }).join('');
@@ -2848,8 +2963,8 @@ details.regles .contenu { padding: 0 14px 16px; font-size: 13px; line-height: 1.
     };
     var html = '<ol class="w-suivi">' +
       li(0, 'Retrait de la paire refaite (' + a.cmdLie + ')', a.retraitLe ? 'le ' + jjh(a.retraitLe) : 'le SMS partira ' + (a.delai ? '48 h après' : 'au moment du retrait')) +
-      li(1, 'SMS au client : « Vos nouvelles corrections vous conviennent-elles ? »', a.smsLe ? 'envoyé le ' + jjh(a.smsLe) : '') +
-      li(2, 'Rappel automatique si pas de réponse', a.rappelLe ? 'envoyé le ' + jjh(a.rappelLe) : RELANCE_JOURS + ' jours après le premier SMS') +
+      li(1, 'SMS au client : « Vos nouvelles corrections vous conviennent-elles ? »', a.smsLe ? 'envoyé le ' + jjh(a.smsLe) + '<span class="w-sms">Livré sur le téléphone du client (statut opérateur)</span>' : '') +
+      li(2, 'Rappel automatique si pas de réponse', a.rappelLe ? 'envoyé le ' + jjh(a.rappelLe) + '<span class="w-sms">Livré sur le téléphone du client (statut opérateur)</span>' : RELANCE_JOURS + ' jours après le premier SMS') +
       li(3, 'Appel du magasin si toujours pas de réponse', a.appelLe ? 'depuis le ' + jjh(a.appelLe) : RELANCE_JOURS + ' jours après le rappel') +
       li(4, a.statut === 'wallet-non' ? 'Le client a répondu Non : wallet bloquée' : 'Réponse Oui : la ' + a.paire.toLowerCase() + ' part en fabrication', a.reponseLe ? 'le ' + jjh(a.reponseLe) : '', a.statut === 'wallet-non') +
       '</ol>';
@@ -3032,6 +3147,7 @@ details.regles .contenu { padding: 0 14px 16px; font-size: 13px; line-height: 1.
       lptLigne(a) +
       (/^wallet/.test(a.statut) && a.etape !== undefined || a.statut === 'wallet-ok' && a.retraitLe ? walletSuiviHtml(a) : '') +
       '<span class="dos-date">Mis à jour le ' + jjh(a.depuis) + '</span></div>' +
+      suiviBlocHtml(a) +
       (reprendre ? '<button type="button" class="btn-recherche" data-reprendre="' + a.id + '">Reprendre le dossier</button>' : '') +
       '<h5 class="sect-lib">Historique</h5><ol class="histo carte-p">' + a.histo.map(function (h) {
         return '<li><span>' + jjh(h[0]) + '</span><b>' + esc(h[1]) + '</b></li>';
@@ -3043,6 +3159,13 @@ details.regles .contenu { padding: 0 14px 16px; font-size: 13px; line-height: 1.
     if (actionWallet(e)) return;
     var r = e.target.closest('[data-reprendre]');
     if (r) { reprendreAttente(r.dataset.reprendre); return; }
+    var rl = e.target.closest('[data-relais]'), ro = e.target.closest('[data-rouvrir]');
+    if (rl || ro) {
+      var d = attente.filter(function (x) { return x.id === (rl || ro).dataset[rl ? 'relais' : 'rouvrir']; })[0], t = new Date();
+      if (rl) { d.histo.push([t, 'Dossier repris par ' + MOI + ' (' + d.resp + ' absent)']); d.resp = MOI; d.absent = false; bulle('Dossier repris à votre nom'); }
+      else { d.statut = 'supervision'; d.depuis = t; d.texte = 'Dossier rouvert par le magasin : Supervision réexamine.'; d.raisons = ['Réouverture demandée par le magasin']; d.histo.push([t, 'Dossier rouvert par ' + MOI]); bulle('Dossier rouvert : transmis à Supervision'); }
+      renderAttente(); window.remplir_dossier(); return;
+    }
     if (e.target.closest('#dosComplement')) {
       var a = attente.filter(function (x) { return x.id === etat.dossierOuvert; })[0];
       var maintenant = new Date();
@@ -3657,23 +3780,24 @@ details.regles .contenu { padding: 0 14px 16px; font-size: 13px; line-height: 1.
 
     // ----- Wallets en attente du client (après retrait de la paire refaite) -----
     var DEMO_WAL = [
-      { n: 'Hugo Bernard', cmd: '0000012', tel: '0621436587', v: 'unif', vl: 'Unifocal', j: 'J+5', off: 20, seg: 2, a: 'Appel dans 1 jour', rang: 1 },
-      { n: 'Noah Blanc', cmd: '0000027', tel: '0755129034', v: 'prox', vl: 'Proximité', j: 'J+2', off: 60, seg: 1, a: 'Rappel auto dans 1 jour', rang: 2 },
-      { n: 'Léa Moreau', cmd: '0000018', tel: '0698765432', v: 'prog', vl: 'Progressif', j: '31 h', off: 110, seg: 0, a: 'SMS dans 31 h (48 h après retrait)', rang: 9 }
+      { n: 'Hugo Bernard', cmd: '0000012', tel: '0621436587', v: 'unif', vl: 'Unifocal', j: 'J+5', off: 20, seg: 2, a: 'SMS et rappel livrés · appel dans 1 jour', rang: 1 },
+      { n: 'Inès Robert', cmd: '0000031', tel: '0611223344', v: 'prox', vl: 'Proximité', j: 'J+1', off: 80, seg: 1, a: 'SMS non délivré · numéro à vérifier', rang: 0.2, ko: 'SMS non délivré : vérifiez le numéro' },
+      { n: 'Noah Blanc', cmd: '0000027', tel: '0755129034', v: 'prox', vl: 'Proximité', j: 'J+2', off: 60, seg: 1, a: 'SMS livré · rappel auto dans 1 jour', rang: 2 },
+      { n: 'Léa Moreau', cmd: '0000018', tel: '0698765432', v: 'prog', vl: 'Progressif', j: '31 h', off: 110, seg: 0, a: 'SMS prévu dans 31 h (48 h après retrait)', rang: 9 }
     ];
     function typeVerre(cmd) { var t = (COMMANDES[cmd] || {}).type || ''; return /^Progressif/.test(t) ? ['prog', 'Progressif'] : /^Proximit/.test(t) ? ['prox', 'Proximité'] : ['unif', t || 'Unifocal']; }
     function walletsVivantes() {
       return attente.filter(function (a) { return a.statut === 'wallet' && (a.etape === 'sms' || a.etape === 'rappel'); }).map(function (a) {
         var tv = typeVerre(a.cmd), rappel = a.etape === 'rappel';
         return { id: a.id, n: a.client, cmd: a.cmd, tel: '0612345678', v: tv[0], vl: tv[1], j: rappel ? 'J+3' : 'J+0', off: rappel ? 40 : 100, seg: rappel ? 2 : 1,
-          a: rappel ? 'Rappel envoyé · appel dans 3 jours' : 'SMS envoyé · rappel auto dans 3 jours', rang: rappel ? 0.5 : 3 };
+          a: rappel ? 'Rappel livré · appel dans 3 jours' : 'SMS livré · rappel auto dans 3 jours', rang: rappel ? 0.5 : 3 };
       });
     }
     var sl = document.getElementById('acSlider'), pts = document.getElementById('acPoints'), boite = document.getElementById('acWal'), raf = 0;
     function sansAccent(t) { return t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
     function carteW(w) {
       var seg = ''; for (var k = 0; k < 3; k++) seg += '<i class="' + (k < w.seg ? 'f' : '') + '"></i>';
-      return '<button type="button" class="ac-wc ' + w.v + '"' + (w.id ? ' data-acwal="' + w.id + '"' : ' data-acdemo') + '><b>' + esc(w.n) + '</b><small>' + w.cmd + ' · ' + w.vl + '</small>' +
+      return '<button type="button" class="ac-wc ' + w.v + (w.ko ? ' ko' : '') + '"' + (w.id ? ' data-acwal="' + w.id + '"' : ' data-acdemo="' + esc(w.ko || '') + '"') + '><b>' + esc(w.n) + '</b><small>' + w.cmd + ' · ' + w.vl + '</small>' +
         '<svg width="38" height="38" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="5"/><circle cx="24" cy="24" r="19" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray="119.4" stroke-dashoffset="' + w.off + '" transform="rotate(-90 24 24)"/><text x="24" y="28.5" text-anchor="middle" fill="#fff" font-size="' + (w.j.length > 3 ? 10.5 : 12) + '" font-weight="800" font-family="Manrope">' + w.j + '</text></svg>' +
         '<span class="ac-etape"><span class="ac-seg">' + seg + '</span>' + w.a + '</span></button>';
     }
@@ -3699,7 +3823,7 @@ details.regles .contenu { padding: 0 14px 16px; font-size: 13px; line-height: 1.
     sl.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(majSl); }, { passive: true });
     sl.addEventListener('click', function (e) {
       var w = e.target.closest('[data-acwal]'); if (w) { ouvrirDossier(w.dataset.acwal); return; }
-      if (e.target.closest('[data-acdemo]')) bulle('Exemple de démonstration');
+      var dm = e.target.closest('[data-acdemo]'); if (dm) bulle(dm.dataset.acdemo || 'Exemple de démonstration');
     });
     document.getElementById('acWalRech').addEventListener('input', rendreWal);
     document.getElementById('acWalTout').addEventListener('click', function () { var l = boite.classList.toggle('liste'); this.textContent = l ? 'Réduire' : 'Tout voir'; rendreWal(); });
@@ -3709,7 +3833,7 @@ details.regles .contenu { padding: 0 14px 16px; font-size: 13px; line-height: 1.
       var pil = { brouillon: 'p-brouillon', manquant: 'p-manquant', 'wallet-appel': 'p-wallet-appel', 'wallet-non': 'p-wallet-non', examen: 'p-examen', supervision: 'p-supervision' }[a.statut] || 'p-' + a.statut;
       var detail = a.statut === 'manquant' ? 'À fournir : ' + (a.manque || []).join(', ') : a.texte || (a.motifs || []).join(' + ');
       return '<div class="ac-pcarte" style="animation-delay:' + (0.08 + k * 0.06) + 's"><div class="h"><b>' + esc(a.client) + '</b><span class="pill ' + pil + '">' + LIB_STATUT[a.statut] + '</span></div>' +
-        '<p>' + esc(detail || '') + '</p><div class="ac-meta"><span>' + a.id + '</span><span>commande ' + a.cmd + '</span>' + (a.paire ? '<span>' + a.paire + '</span>' : '') + '<span>' + jjh(a.depuis) + '</span></div>' +
+        '<p>' + esc(detail || '') + '</p>' + suiviLigneHtml(a) + '<div class="ac-meta"><span>' + a.id + '</span><span>commande ' + a.cmd + '</span>' + (a.paire ? '<span>' + a.paire + '</span>' : '') + '<span>' + jjh(a.depuis) + '</span></div>' +
         '<div class="ac-act"><span data-acdos="' + a.id + '">' + (EN_COURS.indexOf(a.statut) >= 0 ? 'Reprendre' : 'Ouvrir le dossier') + '</span></div></div>';
     }
     var DEMO_REM = [['Tom Leroy', '89,00 € · demande du 24/11', 'SAV-002093', '2 j'], ['Jade Fournier', '50,00 € · demande du 25/11', 'SAV-002099', 'hier']];
@@ -5533,4 +5657,5 @@ details.regles .contenu { padding: 0 14px 16px; font-size: 13px; line-height: 1.
   window.fr3dGrosPlan = function (cp) { ouvrirGrosPlan(); stopAuto(); if (cp != null) { etat.cplus = cp; etat.aff = { D: cible('D'), G: cible('G') }; dessiner(etat.aff); majTextes(); } };
 })();
 </script>
+
 </body></html>
