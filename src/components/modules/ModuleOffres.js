@@ -6,7 +6,8 @@ import { useIsMobile } from '@/lib/useIsMobile'
 import { fetchTrainerQuizAnswers } from '@/lib/participantNames'
 import { useAutoRevealCorrection, NotAnsweredList } from '@/lib/useAutoRevealCorrection'
 import { countVotesPerOption } from '@/lib/quizVotes'
-import { OFFRES_QUIZ, LPT_CARE_OFFERS, LPT_CARE_INTRO, LPT_CARE_COMMON, LPT_CARE_COFIDIS_NOTE } from '@/lib/modulesData'
+import { OFFRES_QUIZ, PACK_2_PAIRES_CARACTERISTIQUES, PRIX_PACK_2_PAIRES } from '@/lib/modulesData'
+import { TablePrixIndices, AminciVue, AminciIntro, AminciADire, LptCareVue } from '@/components/modules/OffresBelgique'
 import { NextPagePreview } from '@/lib/trainerPreview'
 
 import { QUIZ_OPTION_COLORS as OPTION_COLORS } from '@/lib/constants'
@@ -296,6 +297,9 @@ function CoursPackPlan({ onNext, onPrev, onBack }) {
   )
 }
 
+// Belgique (30/11) : le 1=1 devient le « Pack 2 paires ».
+const NOM_OFFRE = (isBelgique) => isBelgique ? 'Pack 2 paires' : 'Parcours 1=1'
+
 const ITEMS_11 = [
   { text: '1 paire achetée', sub: null },
   { text: 'Deuxième paire offerte', sub: 'de même qualité que la première' },
@@ -344,7 +348,22 @@ function BoutonTraitements({ apercu }) {
   )
 }
 
-export function CoursUnifocal11({ onPrev, onNext, onBack, apercu }) {
+// Bouton « Aminci » (Belgique, page 2/4) : même style que « Traitements de
+// verres » ; ouvre la page Aminci, affichée aussi sur la TV. (30/11)
+function BoutonAminci({ onClick }) {
+  return (
+    <button onClick={onClick} title="Expliquer le verre aminci (affiché sur la TV)" style={{
+      display: 'flex', alignItems: 'center', gap: 8, padding: '8px 16px', borderRadius: 10,
+      fontSize: 13, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit',
+      background: 'rgba(201,162,39,0.15)', color: '#c9a227', border: '1px solid #c9a227',
+    }}>
+      <span style={{ fontSize: 15 }}>🔍</span>
+      Aminci
+    </button>
+  )
+}
+
+export function CoursUnifocal11({ onPrev, onNext, onBack, apercu, isBelgique, onAminci }) {
   const COLOR = '#c9a227'
   const isMobile = useIsMobile()
   return (
@@ -359,6 +378,7 @@ export function CoursUnifocal11({ onPrev, onNext, onBack, apercu }) {
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <BoutonTraitements apercu={apercu} />
+          {isBelgique && onAminci && <BoutonAminci onClick={onAminci} />}
           <button onClick={onBack}
             style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.15)', color: 'rgba(255,255,255,0.55)', padding: '7px 16px', borderRadius: 10, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}
             onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,80,80,0.18)'; e.currentTarget.style.color = '#ff6b6b' }}
@@ -368,27 +388,32 @@ export function CoursUnifocal11({ onPrev, onNext, onBack, apercu }) {
         </div>
         <div style={{ flex: 1, display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: isMobile ? 20 : 40, alignItems: 'center' }}>
           <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-            <VerreAnime color={COLOR} size={360} />
+            <VerreAnime color={COLOR} size={isBelgique ? 300 : 360} />
           </div>
           <div>
-            <div style={{ fontSize: 11, fontWeight: 700, color: COLOR, textTransform: 'uppercase', letterSpacing: 2, marginBottom: 6 }}>Parcours 1=1 · Verre unifocal</div>
-            <div style={{ fontSize: 28, fontWeight: 900, color: '#fff', lineHeight: 1.15, marginBottom: 24 }}>
-              Le verre unifocal<br /><span style={{ color: COLOR }}>dans l'offre 1=1</span>
+            <div style={{ fontSize: 11, fontWeight: 700, color: COLOR, textTransform: 'uppercase', letterSpacing: 2, marginBottom: 6 }}>{NOM_OFFRE(isBelgique)} · Verre unifocal</div>
+            <div style={{ fontSize: 28, fontWeight: 900, color: '#fff', lineHeight: 1.15, marginBottom: isBelgique ? 16 : 24 }}>
+              Le verre unifocal<br /><span style={{ color: COLOR }}>{isBelgique ? 'dans le Pack 2 paires' : "dans l'offre 1=1"}</span>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: isBelgique ? 7 : 10 }}>
               {ITEMS_UNIFOCAL_11.map((item, i) => (
-                <div key={i} style={{ background: 'rgba(255,255,255,0.04)', border: `1px solid rgba(255,255,255,0.1)`, borderLeft: `3px solid ${COLOR}`, borderRadius: 14, padding: '14px 20px' }}>
-                  <div style={{ fontSize: 15, fontWeight: 700, color: '#fff' }}>{item.text}</div>
+                <div key={i} style={{ background: 'rgba(255,255,255,0.04)', border: `1px solid rgba(255,255,255,0.1)`, borderLeft: `3px solid ${COLOR}`, borderRadius: 14, padding: isBelgique ? '9px 16px' : '14px 20px' }}>
+                  <div style={{ fontSize: isBelgique ? 14 : 15, fontWeight: 700, color: '#fff' }}>{item.text}</div>
                   {item.sub && <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', marginTop: 3 }}>{item.sub}</div>}
                 </div>
               ))}
             </div>
+            {isBelgique && (
+              <div style={{ marginTop: 14 }}>
+                <TablePrixIndices colonnes={[{ titre: 'Prix Pack 2 paires unifocal', prix: PRIX_PACK_2_PAIRES.unifocal }]} />
+              </div>
+            )}
           </div>
         </div>
         <div style={{ flexShrink: 0 }}>
-          <NextPagePreview nextPage={{ type: 'offres-progressif-11', label: 'Verre progressif 1=1', color: '#c9a227' }} />
+          <NextPagePreview nextPage={{ type: 'offres-progressif-11', label: isBelgique ? 'Verre progressif Pack 2 paires' : 'Verre progressif 1=1', color: '#c9a227' }} />
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 8 }}>
-            <button onClick={onPrev} style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.15)', color: '#fff', padding: '13px 28px', borderRadius: 12, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>← 1=1</button>
+            <button onClick={onPrev} style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.15)', color: '#fff', padding: '13px 28px', borderRadius: 12, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>{isBelgique ? '← Pack 2 paires' : '← 1=1'}</button>
             <button onClick={onNext} style={{ background: `linear-gradient(135deg, ${COLOR}, #b8871a)`, border: 'none', color: '#fff', padding: '13px 36px', borderRadius: 12, fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: `0 6px 24px ${COLOR}45` }}>Verre progressif →</button>
           </div>
         </div>
@@ -462,10 +487,15 @@ export function CoursProgressif11({ onPrev, onNext, onBack, isBelgique, apercu }
             <VerreProgAnime color={COLOR} size={360} />
           </div>
           <div>
-            <div style={{ fontSize: 11, fontWeight: 700, color: COLOR, textTransform: 'uppercase', letterSpacing: 2, marginBottom: 6 }}>Parcours 1=1 · Verre progressif</div>
+            <div style={{ fontSize: 11, fontWeight: 700, color: COLOR, textTransform: 'uppercase', letterSpacing: 2, marginBottom: 6 }}>{NOM_OFFRE(isBelgique)} · Verre progressif</div>
             <div style={{ fontSize: 28, fontWeight: 900, color: '#fff', lineHeight: 1.15, marginBottom: 20 }}>
-              Le verre progressif<br /><span style={{ color: COLOR }}>dans l'offre 1=1</span>
+              Le verre progressif<br /><span style={{ color: COLOR }}>{isBelgique ? 'dans le Pack 2 paires' : "dans l'offre 1=1"}</span>
             </div>
+            {isBelgique && (
+              <div style={{ marginBottom: 14, opacity: revealed ? 0.35 : 1, transition: 'opacity .3s' }}>
+                <TablePrixIndices colonnes={[{ titre: 'Prix Pack 2 paires progressif', prix: PRIX_PACK_2_PAIRES.progressif }]} />
+              </div>
+            )}
             {/* Ce que comprend l'offre — toujours affiché sur diffuseur tant que
                 non révélé ; ici côté formateur c'est juste dimmed une fois
                 révélé pour indiquer que ce n'est plus ce qui est à l'écran. */}
@@ -506,7 +536,7 @@ export function CoursProgressif11({ onPrev, onNext, onBack, isBelgique, apercu }
         </div>
         <div style={{ flexShrink: 0 }}>
           {isBelgique
-            ? <NextPagePreview nextPage={{ type: 'offres-lpt-care', label: 'LPT Care — abonnement', color: '#22c55e' }} />
+            ? <NextPagePreview nextPage={{ type: 'offres-lpt-care', label: 'LPT Care', color: '#22c55e' }} />
             : <NextPagePreview nextPage={{ type: 'offres-classique', label: 'Parcours Classique', color: '#00abe9' }} />
           }
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 8 }}>
@@ -522,56 +552,28 @@ export function CoursProgressif11({ onPrev, onNext, onBack, isBelgique, apercu }
   )
 }
 
-// ── Page LPT Care (formateur) — abonnement Belgique ──────────────
-function LptCareCircle({ offer, selected, onClick, compact }) {
-  const isSelected = selected === offer.key
-  const size = compact ? 58 : 96
-  return (
-    <button
-      onClick={onClick}
-      style={{
-        display: 'flex', flexDirection: 'column', alignItems: 'center', gap: compact ? 6 : 10,
-        background: 'transparent', border: 'none', cursor: 'pointer', fontFamily: 'inherit',
-        opacity: selected && !isSelected ? 0.5 : 1, transition: 'opacity .25s',
-      }}
-    >
-      <div style={{
-        width: size, height: size, borderRadius: '50%',
-        background: isSelected ? offer.color : `${offer.color}22`,
-        border: `${compact ? 2 : 3}px solid ${offer.color}`,
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        boxShadow: isSelected ? `0 0 32px ${offer.color}70` : 'none',
-        transform: isSelected ? 'scale(1.06)' : 'scale(1)',
-        transition: 'all .25s',
-      }}>
-        <span style={{ fontSize: compact ? 11 : 15, fontWeight: 900, color: isSelected ? '#fff' : offer.color, letterSpacing: 0.5, transition: 'font-size .25s' }}>{offer.label}</span>
-      </div>
-      <div style={{ fontSize: compact ? 11 : 13, fontWeight: 700, color: '#fff', transition: 'font-size .25s' }}>{offer.price}</div>
-    </button>
-  )
-}
-
+// ── Page LPT Care (formateur) — offre Belgique ───────────────────
+// Depuis le 30/11 : une seule offre (fin de Start / Flex / One et de Cofidis).
+// Deux vues jamais affichées ensemble : caractéristiques + prix, puis
+// « Révéler » → conditions et paiement. La TV suit (offres_care_revele).
 function CoursLptCare({ onPrev, onNext, onBack }) {
   const isMobile = useIsMobile()
-  const [selected, setSelected] = useState(null)
+  const [revele, setRevele] = useState(false)
 
   useEffect(() => {
-    setSharedState({ offres_care_selected: null }).catch(() => {})
-    return () => { setSharedState({ offres_care_selected: null }).catch(() => {}) }
+    setSharedState({ offres_care_revele: false }).catch(() => {})
+    return () => { setSharedState({ offres_care_revele: false }).catch(() => {}) }
   }, [])
 
-  const selectOffer = async (key) => {
-    const next = selected === key ? null : key
-    setSelected(next)
-    await setSharedState({ offres_care_selected: next }).catch(() => {})
+  const basculer = () => {
+    const suivant = !revele
+    setRevele(suivant)
+    setSharedState({ offres_care_revele: suivant }).catch(() => {})
   }
-
-  const offer = LPT_CARE_OFFERS.find(o => o.key === selected)
-  const compact = !!offer
 
   return (
     <div style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #03112a 0%, #04220f 100%)', display: 'flex', flexDirection: 'column', padding: isMobile ? '16px 14px 14px' : '24px 40px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: compact ? 12 : 24, flexShrink: 0, transition: 'margin .25s' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18, flexShrink: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <Image src="/assets/logo-lpt-blanc.png" alt="LPT" width={80} height={30} style={{ objectFit: 'contain' }} />
           <div style={{ width: 1, height: 20, background: 'rgba(255,255,255,0.15)' }} />
@@ -584,94 +586,20 @@ function CoursLptCare({ onPrev, onNext, onBack }) {
         >✕ Quitter</button>
       </div>
 
-      {!compact && (
-        <div style={{ textAlign: 'center', marginBottom: 20, flexShrink: 0 }}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: '#4ade80', textTransform: 'uppercase', letterSpacing: 2, marginBottom: 6 }}>Nouveauté Belgique</div>
-          <div style={{ fontSize: 26, fontWeight: 900, color: '#fff', marginBottom: 6 }}>LPT Care — Les 3 offres d&apos;abonnement</div>
-          <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.45)', maxWidth: 560, margin: '0 auto', lineHeight: 1.5 }}>
-            Trois formules, un seul principe : ne plus jamais être sans lunettes. Cliquez sur une offre pour l&apos;afficher au groupe.
-          </p>
-        </div>
-      )}
-
-      {!compact && (
-        <div style={{
-          display: 'flex', alignItems: 'center', gap: 14, maxWidth: 640, margin: '0 auto 24px', flexShrink: 0,
-          background: 'rgba(251,191,36,0.08)', border: '1px solid rgba(251,191,36,0.3)', borderRadius: 14, padding: '12px 18px',
-        }}>
-          <span style={{ fontSize: 20, flexShrink: 0 }}>📍</span>
-          <div>
-            <div style={{ fontSize: 12, fontWeight: 800, color: '#fbbf24', marginBottom: 2 }}>{LPT_CARE_INTRO.title}</div>
-            <div style={{ fontSize: 12.5, color: 'rgba(255,255,255,0.6)', lineHeight: 1.5 }}>{LPT_CARE_INTRO.text}</div>
-          </div>
-        </div>
-      )}
-
-      {/* Cercles */}
-      <div style={{ display: 'flex', justifyContent: 'center', gap: compact ? 20 : (isMobile ? 24 : 56), marginBottom: compact ? 16 : 28, flexShrink: 0, transition: 'gap .25s, margin .25s' }}>
-        {LPT_CARE_OFFERS.map(o => (
-          <LptCareCircle key={o.key} offer={o} selected={selected} onClick={() => selectOffer(o.key)} compact={compact} />
-        ))}
+      <div style={{ textAlign: 'center', marginBottom: 18, flexShrink: 0 }}>
+        <div style={{ fontSize: 11, fontWeight: 700, color: '#4ade80', textTransform: 'uppercase', letterSpacing: 2, marginBottom: 6 }}>Nouveauté Belgique</div>
+        <div style={{ fontSize: 28, fontWeight: 900, color: '#fff' }}>LPT Care</div>
       </div>
 
-      {/* Détail de l'offre sélectionnée */}
-      <div style={{ flex: 1, overflowY: 'auto' }}>
-        {!offer ? (
-          <div style={{ maxWidth: 640, margin: '0 auto' }}>
-            <div style={{
-              border: '1px dashed rgba(255,255,255,0.15)', borderRadius: 16, padding: '28px 24px',
-              textAlign: 'center', color: 'rgba(255,255,255,0.35)', fontSize: 14, marginBottom: 24,
-            }}>
-              Sélectionnez START, FLEX ou ONE ci-dessus pour afficher le détail — le contenu apparaît en même temps sur le diffuseur.
-            </div>
-            <div style={{ fontSize: 11, fontWeight: 800, color: 'rgba(255,255,255,0.4)', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 10, textAlign: 'center' }}>
-              Dans les 3 formules
-            </div>
-            <div style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', gap: 10, marginBottom: 20 }}>
-              {LPT_CARE_COMMON.map(c => (
-                <div key={c.label} style={{ flex: 1, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 12, padding: '12px 14px' }}>
-                  <div style={{ fontSize: 12.5, fontWeight: 700, color: '#fff', marginBottom: 4 }}>{c.label}</div>
-                  <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.5)', lineHeight: 1.5 }}>{c.text}</div>
-                </div>
-              ))}
-            </div>
-            <div style={{ textAlign: 'center', fontSize: 12, color: 'rgba(255,255,255,0.4)', fontStyle: 'italic' }}>{LPT_CARE_COFIDIS_NOTE}</div>
-          </div>
-        ) : (
-          <div style={{ maxWidth: 640, margin: '0 auto' }}>
-            <div style={{ textAlign: 'center', marginBottom: 18 }}>
-              <div style={{ fontSize: 13, fontWeight: 700, color: offer.color }}>{offer.tagline}</div>
-              <div style={{ fontSize: 32, fontWeight: 900, color: '#fff', marginTop: 6 }}>{offer.price}</div>
-              <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', marginTop: 2 }}>{offer.formule} · {offer.total}</div>
-            </div>
-            {offer.intro && (
-              <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)', textAlign: 'center', marginBottom: 16, lineHeight: 1.5 }}>{offer.intro}</div>
-            )}
-            {offer.bulletsIntro && (
-              <div style={{ fontSize: 12, fontWeight: 700, color: offer.color, marginBottom: 8 }}>{offer.bulletsIntro}</div>
-            )}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {offer.bullets.map((b, i) => (
-                <div key={i} style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', borderLeft: `3px solid ${offer.color}`, borderRadius: 12, padding: '10px 16px', fontSize: 13, color: '#fff', lineHeight: 1.5 }}>
-                  {b}
-                </div>
-              ))}
-            </div>
-            {offer.exclusions && (
-              <div style={{ marginTop: 10, fontSize: 12, color: '#f87171', fontWeight: 600 }}>⛔ {offer.exclusions}</div>
-            )}
-            {offer.footnote && (
-              <div style={{ marginTop: 8, fontSize: 12, color: 'rgba(255,255,255,0.4)' }}>{offer.footnote}</div>
-            )}
-            {offer.pourQui && (
-              <div style={{ marginTop: 14, background: `${offer.color}18`, border: `1px solid ${offer.color}40`, borderRadius: 12, padding: '12px 16px' }}>
-                <div style={{ fontSize: 11, fontWeight: 800, color: offer.color, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 4 }}>Pour qui</div>
-                <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.75)', lineHeight: 1.5, fontStyle: 'italic' }}>{offer.pourQui}</div>
-              </div>
-            )}
-            <div style={{ marginTop: 14, fontSize: 12, color: 'rgba(255,255,255,0.35)' }}>{offer.payment}</div>
-          </div>
-        )}
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+        <LptCareVue revele={revele} />
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 20 }}>
+          <button onClick={basculer} style={revele
+            ? { background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.15)', color: '#fff', padding: '13px 32px', borderRadius: 12, fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }
+            : { background: 'linear-gradient(135deg, #22c55e, #16a34a)', border: 'none', color: '#fff', padding: '13px 40px', borderRadius: 12, fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 6px 24px rgba(34,197,94,0.45)' }}>
+            {revele ? '← Retour' : 'Révéler →'}
+          </button>
+        </div>
       </div>
 
       <div style={{ flexShrink: 0, marginTop: 16 }}>
@@ -685,13 +613,58 @@ function CoursLptCare({ onPrev, onNext, onBack }) {
   )
 }
 
-export function Cours11({ onPrev, onNext, onBack, apercu }) {
+// ── Page Aminci (formateur, Belgique) ────────────────────────────
+// Ouverte par le bouton « Aminci » de la page 2/4. La TV affiche la même page
+// (offres_aminci + offres_aminci_cran) ; « Quitter » ramène à la page 2/4.
+function CoursAminci({ onQuitter }) {
+  const isMobile = useIsMobile()
+  const [cran, setCran] = useState(0)
+
+  useEffect(() => {
+    setSharedState({ offres_aminci: true, offres_aminci_cran: 0 }).catch(() => {})
+    return () => { setSharedState({ offres_aminci: false, offres_aminci_cran: 0 }).catch(() => {}) }
+  }, [])
+
+  const changerCran = (n) => {
+    setCran(n)
+    setSharedState({ offres_aminci_cran: n }).catch(() => {})
+  }
+
+  return (
+    <div style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #03112a 0%, #1a1200 100%)', display: 'flex', flexDirection: 'column', padding: isMobile ? '16px 14px 14px' : '24px 40px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20, flexShrink: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <Image src="/assets/logo-lpt-blanc.png" alt="LPT" width={80} height={30} style={{ objectFit: 'contain' }} />
+          <div style={{ width: 1, height: 20, background: 'rgba(255,255,255,0.15)' }} />
+          <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.45)' }}>Les offres · Pack 2 paires · Verre aminci</span>
+        </div>
+        <button onClick={onQuitter}
+          style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.15)', color: 'rgba(255,255,255,0.55)', padding: '7px 16px', borderRadius: 10, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}
+          onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,80,80,0.18)'; e.currentTarget.style.color = '#ff6b6b' }}
+          onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.07)'; e.currentTarget.style.color = 'rgba(255,255,255,0.55)' }}
+        >✕ Quitter</button>
+      </div>
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 20, maxWidth: 1000, width: '100%', margin: '0 auto' }}>
+        <div>
+          <div style={{ fontSize: 11, fontWeight: 700, color: '#c9a227', textTransform: 'uppercase', letterSpacing: 2, marginBottom: 6 }}>Pack 2 paires · Verre aminci</div>
+          <div style={{ fontSize: 28, fontWeight: 900, color: '#fff', lineHeight: 1.15, marginBottom: 10 }}>Qu&apos;est-ce qu&apos;un <span style={{ color: '#c9a227' }}>verre aminci</span> ?</div>
+          <AminciIntro />
+        </div>
+        <AminciVue cran={cran} onCran={changerCran} />
+        <AminciADire />
+      </div>
+    </div>
+  )
+}
+
+export function Cours11({ onPrev, onNext, onBack, apercu, isBelgique }) {
   const COLOR = '#c9a227'
   const isMobile = useIsMobile()
   const [step, setStep] = useState(0)
+  const items = isBelgique ? PACK_2_PAIRES_CARACTERISTIQUES : ITEMS_11
 
   const reveal = async () => {
-    if (step >= ITEMS_11.length) return
+    if (step >= items.length) return
     const next = step + 1
     setStep(next)
     if (!apercu) await setSharedState({ offres_11_step: next })
@@ -704,7 +677,7 @@ export function Cours11({ onPrev, onNext, onBack, apercu }) {
     if (!apercu) await setSharedState({ offres_11_step: prev })
   }
 
-  const allRevealed = step >= ITEMS_11.length
+  const allRevealed = step >= items.length
 
   return (
     <div style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #03112a 0%, #1a1200 100%)', display: 'flex', flexDirection: 'column', padding: isMobile ? '16px 14px 14px' : '24px 40px' }}>
@@ -734,26 +707,26 @@ export function Cours11({ onPrev, onNext, onBack, apercu }) {
             <div>
               <div style={{ fontSize: 11, fontWeight: 700, color: COLOR, textTransform: 'uppercase', letterSpacing: 2, marginBottom: 4 }}>Les parcours LPT</div>
               <div style={{ fontSize: 32, fontWeight: 900, color: '#fff' }}>Le parcours</div>
-              <div style={{ fontSize: 32, fontWeight: 900, color: COLOR }}>1=1</div>
+              <div style={{ fontSize: 32, fontWeight: 900, color: COLOR }}>{isBelgique ? 'Pack 2 paires' : '1=1'}</div>
             </div>
           </div>
           <div style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', borderLeft: `3px solid ${COLOR}`, borderRadius: 14, padding: '20px 24px' }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: COLOR, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 14 }}>Tarifs</div>
+            <div style={{ fontSize: 12, fontWeight: 700, color: COLOR, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 14 }}>{isBelgique ? 'Tarifs de départ' : 'Tarifs'}</div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
               <span style={{ fontSize: 15, color: 'rgba(255,255,255,0.7)' }}>Unifocal</span>
-              <span style={{ fontSize: 22, fontWeight: 800, color: COLOR }}>~157€</span>
+              <span style={{ fontSize: 22, fontWeight: 800, color: COLOR }}>{isBelgique ? <><span style={{ fontSize: 13, fontWeight: 600, color: 'rgba(255,255,255,0.55)' }}>à partir de </span>150€</> : '~157€'}</span>
             </div>
             <div style={{ height: 1, background: 'rgba(255,255,255,0.08)', marginBottom: 12 }} />
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ fontSize: 15, color: 'rgba(255,255,255,0.7)' }}>Progressif</span>
-              <span style={{ fontSize: 22, fontWeight: 800, color: COLOR }}>~260€</span>
+              <span style={{ fontSize: 22, fontWeight: 800, color: COLOR }}>{isBelgique ? <><span style={{ fontSize: 13, fontWeight: 600, color: 'rgba(255,255,255,0.55)' }}>à partir de </span>250€</> : '~260€'}</span>
             </div>
           </div>
         </div>
 
         {/* Droite : points révélés un par un */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          {ITEMS_11.map((item, i) => (
+          {items.map((item, i) => (
             <div key={i} style={{
               opacity: i < step ? 1 : 0.15,
               transform: i < step ? 'translateX(0)' : 'translateX(12px)',
@@ -769,7 +742,7 @@ export function Cours11({ onPrev, onNext, onBack, apercu }) {
           ))}
           {/* Indicateur de progression */}
           <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
-            {ITEMS_11.map((_, i) => (
+            {items.map((_, i) => (
               <div key={i} style={{ height: 3, flex: 1, borderRadius: 2, background: i < step ? COLOR : 'rgba(255,255,255,0.1)', transition: 'background 0.3s' }} />
             ))}
           </div>
@@ -778,7 +751,7 @@ export function Cours11({ onPrev, onNext, onBack, apercu }) {
 
       {/* Nav */}
       <div style={{ flexShrink: 0 }}>
-        <NextPagePreview nextPage={{ type: 'offres-unifocal-11', label: 'Verre unifocal 1=1', color: '#c9a227' }} />
+        <NextPagePreview nextPage={{ type: 'offres-unifocal-11', label: isBelgique ? 'Verre unifocal Pack 2 paires' : 'Verre unifocal 1=1', color: '#c9a227' }} />
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 8 }}>
           <button onClick={onPrev} style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.15)', color: '#fff', padding: '13px 28px', borderRadius: 12, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>← Précédent</button>
           <div style={{ display: 'flex', gap: 10 }}>
@@ -1196,7 +1169,7 @@ function Lobby({ onStart, onBack, isBelgique }) {
           Les offres
         </h1>
         <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.45)', marginBottom: 36, lineHeight: 1.6 }}>
-          {isBelgique ? '1=1 · LPT Care · Classique · Pack Plan 95€' : 'Suprême · 1=1 · Classique · Pack Plan'}<br />
+          {isBelgique ? 'Pack 2 paires · LPT Care · Classique · Pack Plan 95€' : 'Suprême · 1=1 · Classique · Pack Plan'}<br />
           Maîtriser les parcours d&apos;achat et les proposer au bon client
         </p>
         <button onClick={onStart} style={{
@@ -1260,7 +1233,7 @@ export default function ModuleOffres({ pName, onBack, isBelgique }) {
 
   const goLptCare = async () => {
     await sbUpdate('sessions', { active_module: 'offres', module_page: 5 }, `code=eq.${getActiveSessionCode()}`)
-    await setSharedState({ offres_care_selected: null })
+    await setSharedState({ offres_care_revele: false })
     setPhase('lpt-care')
   }
 
@@ -1295,8 +1268,9 @@ export default function ModuleOffres({ pName, onBack, isBelgique }) {
   }
 
   if (phase === 'lobby')         return <Lobby onStart={go11} onBack={handleBack} isBelgique={isBelgique} />
-  if (phase === 'un-pour-un')    return <Cours11 onPrev={goLobby} onNext={goUnifocal11} onBack={handleBack} />
-  if (phase === 'unifocal-11')   return <CoursUnifocal11 onPrev={go11} onNext={goProgressif11} onBack={handleBack} />
+  if (phase === 'un-pour-un')    return <Cours11 onPrev={goLobby} onNext={goUnifocal11} onBack={handleBack} isBelgique={isBelgique} />
+  if (phase === 'unifocal-11')   return <CoursUnifocal11 onPrev={go11} onNext={goProgressif11} onBack={handleBack} isBelgique={isBelgique} onAminci={() => setPhase('aminci')} />
+  if (phase === 'aminci')        return <CoursAminci onQuitter={() => setPhase('unifocal-11')} />
   if (phase === 'progressif-11') return <CoursProgressif11 onPrev={goUnifocal11} onNext={isBelgique ? goLptCare : goClassique} onBack={handleBack} isBelgique={isBelgique} />
   if (phase === 'lpt-care')      return <CoursLptCare onPrev={goProgressif11} onNext={goClassique} onBack={handleBack} />
   if (phase === 'classique')     return <CoursClassique onNext={goPackPlan} onPrev={isBelgique ? goLptCare : goProgressif11} onBack={handleBack} />

@@ -122,11 +122,11 @@ export const QUIZ_FINAL_QUESTIONS_BELGIQUE = [
     correct: 1,
   },
   {
-    question: "Le parcours 1=1, c'est :",
+    question: "Le Pack 2 paires, c'est :",
     options: [
       "Une paire à -50 % du tarif normal",
-      "Deuxième paire identique offerte sans conditions",
-      "Deuxième paire offerte, de même qualité que la première",
+      "Deux paires identiques obligatoirement, sans choix",
+      "Deux paires comprises dans le prix, de même qualité, valables dans tout le magasin",
       "Deux paires au prix d'une, verres uniquement",
     ],
     correct: 2,

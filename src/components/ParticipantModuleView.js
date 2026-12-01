@@ -4,7 +4,7 @@ import Image from 'next/image'
 import LPTSaleApp from '@/components/LPTSaleApp'
 import QuestionBubble from '@/components/QuestionBubble'
 import { useModuleSync } from '@/lib/useModuleSync'
-import { MODULE_DATA, ORD_COLS, ORD_EXAMPLE, SAISIE_EXERCISES, SAISIE_ROUNDS, ENTRAINEMENT_QUESTIONS, ENTRAINEMENT_QUESTIONS_J2 } from '@/lib/modulesData'
+import { MODULE_DATA, moduleDataPour, ORD_COLS, ORD_EXAMPLE, SAISIE_EXERCISES, SAISIE_ROUNDS, ENTRAINEMENT_QUESTIONS, ENTRAINEMENT_QUESTIONS_J2 } from '@/lib/modulesData'
 import { PLANNING_JOURS } from '@/lib/planningData'
 import { sbUpsert, sbSelect, sbDelete, getParticipantSessionCode, ensureSession, getSharedState, setSharedState, getRoomSharedState, setRoomSharedState, mutateRoomState, insertOpenAnswer, updateOpenAnswer, setParticipantPage, ensureQuestionStartTimestamp } from '@/lib/supabase'
 import { PeerQuizParticipant } from '@/components/PeerQuizGame'
@@ -5011,7 +5011,7 @@ function WatchDiffuserMobile({ moduleLabel, titre }) {
   )
 }
 
-function ModuleScreen({ page, pageIndex, total, moduleLabel, moduleId, pName, progZoneQ, progZoneResponses, progObjectionIdx, progObjectionResponses, modelePoint, rembfrRevealed, rembfrDemarcheA, rembfrDemarcheB, entrainementQ, entrainementVfCorrect, entrainementClearTs, entrainementCustomQText, ordoRevealStep }) {
+function ModuleScreen({ page, pageIndex, total, moduleLabel, moduleId, pName, belgique, progZoneQ, progZoneResponses, progObjectionIdx, progObjectionResponses, modelePoint, rembfrRevealed, rembfrDemarcheA, rembfrDemarcheB, entrainementQ, entrainementVfCorrect, entrainementClearTs, entrainementCustomQText, ordoRevealStep }) {
   const [key, setKey] = useState(0)
   useEffect(() => { setKey(k => k + 1) }, [page.id])
 
@@ -5022,7 +5022,7 @@ function ModuleScreen({ page, pageIndex, total, moduleLabel, moduleId, pName, pr
       <div style={{ fontSize: 32, marginBottom: 16 }}>🎧</div>
       <div style={{ fontSize: 11, fontWeight: 700, color: '#00abe9', textTransform: 'uppercase', letterSpacing: 2, marginBottom: 12 }}>Les offres · Formation Journée 2</div>
       <div style={{ fontSize: 22, fontWeight: 800, color: '#fff', lineHeight: 1.3, marginBottom: 10 }}>
-        {page.type === 'offres-classique' ? 'Le parcours Classique' : 'Le parcours 1=1'}
+        {page.type === 'offres-classique' ? 'Le parcours Classique' : belgique ? 'Le Pack 2 paires' : 'Le parcours 1=1'}
       </div>
       <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.45)', lineHeight: 1.6 }}>Écoutez le formateur.<br />Le contenu s'affiche sur l'écran.</p>
     </div>
@@ -6121,7 +6121,7 @@ function ParticipantModuleContent({ forcedModule, forcedPage, pName, sharedState
     }
   }, [activeModule, modulePage, pName, sessionCode])
 
-  const moduleData = MODULE_DATA[activeModule] || null
+  const moduleData = moduleDataPour(activeModule, !!sharedState?.session_belgique)
   const pages = moduleData?.pages || []
   const quiz = moduleData?.quiz || []
 
@@ -6283,7 +6283,7 @@ function ParticipantModuleContent({ forcedModule, forcedPage, pName, sharedState
               : isPdmAnimation
                 ? <WatchDiffuserMobile moduleLabel={moduleData?.label} titre="Du verre brut à la paire parfaite" />
                 : page
-                  ? <ModuleScreen page={page} pageIndex={modulePage} total={pages.length} moduleLabel={moduleData?.label} moduleId={activeModule} pName={pName} progZoneQ={progZoneQ} progZoneResponses={progZoneResponses} progObjectionIdx={progObjectionIdx} progObjectionResponses={progObjectionResponses} modelePoint={modelePoint} rembfrRevealed={rembfrRevealed} rembfrDemarcheA={rembfrDemarcheA} rembfrDemarcheB={rembfrDemarcheB} entrainementQ={entrainementQ} entrainementVfCorrect={entrainementVfCorrect} entrainementClearTs={entrainementClearTs} entrainementCustomQText={entrainementCustomQText} ordoRevealStep={ordoRevealStep} />
+                  ? <ModuleScreen page={page} pageIndex={modulePage} total={pages.length} moduleLabel={moduleData?.label} moduleId={activeModule} pName={pName} belgique={!!sharedState?.session_belgique} progZoneQ={progZoneQ} progZoneResponses={progZoneResponses} progObjectionIdx={progObjectionIdx} progObjectionResponses={progObjectionResponses} modelePoint={modelePoint} rembfrRevealed={rembfrRevealed} rembfrDemarcheA={rembfrDemarcheA} rembfrDemarcheB={rembfrDemarcheB} entrainementQ={entrainementQ} entrainementVfCorrect={entrainementVfCorrect} entrainementClearTs={entrainementClearTs} entrainementCustomQText={entrainementCustomQText} ordoRevealStep={ordoRevealStep} />
                   : faqJournee
                     ? <FAQInputMobile journeeId={faqJournee} />
                     : <ParticipantDashboard pName={pName} sessionCode={sessionCode} />

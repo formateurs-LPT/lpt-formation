@@ -4,7 +4,8 @@ import { ModuleApresFormationTV } from '@/components/modules/ModuleApresFormatio
 import { moduleDeSession } from '@/lib/modulesApresFormation'
 import Image from 'next/image'
 import { useModuleSync } from '@/lib/useModuleSync'
-import { MODULE_DATA, ORD_COLS, ORD_EXAMPLE, SAISIE_EXERCISES, SAISIE_ROUNDS, TRAME_ACCUEIL_POINTS, MUTUELLES_BELGIQUE, MONTAGE_TRAITEMENTS, LPT_CARE_OFFERS, LPT_CARE_INTRO, LPT_CARE_COMMON, LPT_CARE_COFIDIS_NOTE } from '@/lib/modulesData'
+import { moduleDataPour, ORD_COLS, ORD_EXAMPLE, SAISIE_EXERCISES, SAISIE_ROUNDS, TRAME_ACCUEIL_POINTS, TRAME_ACCUEIL_POINTS_BELGIQUE, MUTUELLES_BELGIQUE, MONTAGE_TRAITEMENTS, PACK_2_PAIRES_CARACTERISTIQUES, PRIX_PACK_2_PAIRES } from '@/lib/modulesData'
+import { TablePrixIndices, AminciVue, AminciIntro, AminciADire, LptCareVue } from '@/components/modules/OffresBelgique'
 import { PLANNING_JOURS } from '@/lib/planningData'
 import { sbSelect, SESSION_CODE, fetchOpenAnswers, getSharedState, getRoomSharedState, setRoomSharedState, getWeeklySharedState } from '@/lib/supabase'
 import { fetchOnlineParticipantsList } from '@/lib/participantPresence'
@@ -1035,13 +1036,13 @@ const TRAITEMENTS_BLANCS = [
 const TRAITEMENTS_SOLAIRES = ['UV Protect cat. 3', 'Transition', 'Polarisé']
 const TEINTES_SOLAIRES = [{ nom: 'Brun', fond: 'linear-gradient(135deg, #7a4a24, #3b2210)' }, { nom: 'Gris', fond: 'linear-gradient(135deg, #5b6068, #24272c)' }]
 
-export function TVTraitementsVerres() {
+export function TVTraitementsVerres({ belgique }) {
   const NAVY = '#03112a'
   return (
     <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', background: NAVY, color: '#fff', overflow: 'hidden' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '3vh 5vw' }}>
         <Image src="/assets/logo-lpt-blanc.png" alt="LPT" width={100} height={38} style={{ objectFit: 'contain', height: epTaille(30, 3), width: 'auto' }} />
-        <span style={{ fontSize: epTaille(13, 1.3), letterSpacing: 4, textTransform: 'uppercase', color: 'rgba(255,255,255,0.45)' }}>Les offres · Offre 1=1 · <span style={{ color: EP_OR }}>Traitements de verres</span></span>
+        <span style={{ fontSize: epTaille(13, 1.3), letterSpacing: 4, textTransform: 'uppercase', color: 'rgba(255,255,255,0.45)' }}>Les offres · {belgique ? 'Pack 2 paires' : 'Offre 1=1'} · <span style={{ color: EP_OR }}>Traitements de verres</span></span>
       </div>
       <div style={{ flex: 1, display: 'grid', gridTemplateColumns: '1fr 1fr', minHeight: 0 }}>
         {/* Verres blancs : univers clair */}
@@ -4505,8 +4506,9 @@ const TV_ITEMS_11 = [
   { label: 'Même en solaire', sub: null },
 ]
 
-function TVOffres11({ step = 0 }) {
+function TVOffres11({ step = 0, belgique }) {
   const COLOR = '#c9a227'
+  const items = belgique ? PACK_2_PAIRES_CARACTERISTIQUES.map(c => ({ label: c.text, sub: c.sub })) : TV_ITEMS_11
   return (
     <div style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #03112a 0%, #1a1200 100%)', display: 'grid', gridTemplateColumns: '1fr 1fr' }}>
       {/* Gauche */}
@@ -4516,25 +4518,25 @@ function TVOffres11({ step = 0 }) {
           <div>
             <div style={{ fontSize: 13, fontWeight: 700, color: COLOR, textTransform: 'uppercase', letterSpacing: 2, marginBottom: 4 }}>Les parcours LPT</div>
             <div style={{ fontSize: 48, fontWeight: 900, color: '#fff', lineHeight: 1 }}>Le parcours</div>
-            <div style={{ fontSize: 48, fontWeight: 900, color: COLOR, lineHeight: 1 }}>1=1</div>
+            <div style={{ fontSize: 48, fontWeight: 900, color: COLOR, lineHeight: 1 }}>{belgique ? 'Pack 2 paires' : '1=1'}</div>
           </div>
         </div>
         <div style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', borderLeft: `4px solid ${COLOR}`, borderRadius: 16, padding: '24px 28px' }}>
-          <div style={{ fontSize: 13, fontWeight: 700, color: COLOR, textTransform: 'uppercase', letterSpacing: 1.5, marginBottom: 20 }}>Tarifs</div>
+          <div style={{ fontSize: 13, fontWeight: 700, color: COLOR, textTransform: 'uppercase', letterSpacing: 1.5, marginBottom: 20 }}>{belgique ? 'Tarifs de départ' : 'Tarifs'}</div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
             <span style={{ fontSize: 20, color: 'rgba(255,255,255,0.7)' }}>Unifocal</span>
-            <span style={{ fontSize: 30, fontWeight: 900, color: COLOR }}>~157€</span>
+            <span style={{ fontSize: 30, fontWeight: 900, color: COLOR }}>{belgique ? <><span style={{ fontSize: 17, fontWeight: 600, color: 'rgba(255,255,255,0.55)' }}>à partir de </span>150€</> : '~157€'}</span>
           </div>
           <div style={{ height: 1, background: 'rgba(255,255,255,0.08)', marginBottom: 16 }} />
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span style={{ fontSize: 20, color: 'rgba(255,255,255,0.7)' }}>Progressif</span>
-            <span style={{ fontSize: 30, fontWeight: 900, color: COLOR }}>~260€</span>
+            <span style={{ fontSize: 30, fontWeight: 900, color: COLOR }}>{belgique ? <><span style={{ fontSize: 17, fontWeight: 600, color: 'rgba(255,255,255,0.55)' }}>à partir de </span>250€</> : '~260€'}</span>
           </div>
         </div>
       </div>
       {/* Droite : points révélés progressivement */}
       <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '60px 56px', gap: 18 }}>
-        {TV_ITEMS_11.map((item, i) => (
+        {items.map((item, i) => (
           <div key={i} style={{
             opacity: i < step ? 1 : 0,
             transform: i < step ? 'translateX(0)' : 'translateX(16px)',
@@ -4561,26 +4563,31 @@ const TV_ITEMS_UNIFOCAL_11 = [
   { label: '⚡ Fabrication en 10 minutes', sub: null },
 ]
 
-function TVOffresUnifocal11() {
+function TVOffresUnifocal11({ belgique }) {
   const COLOR = '#c9a227'
   return (
     <div style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #03112a 0%, #1a1200 100%)', display: 'grid', gridTemplateColumns: '1fr 1fr' }}>
       <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', padding: '60px 40px', borderRight: '1px solid rgba(255,255,255,0.07)' }}>
         <VerreAnime color={COLOR} />
       </div>
-      <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '60px 56px' }}>
-        <div style={{ fontSize: 13, fontWeight: 700, color: COLOR, textTransform: 'uppercase', letterSpacing: 2, marginBottom: 10 }}>Parcours 1=1 · Verre unifocal</div>
-        <div style={{ fontSize: 44, fontWeight: 900, color: '#fff', lineHeight: 1.15, marginBottom: 40 }}>
-          Le verre unifocal<br /><span style={{ color: COLOR }}>dans l&apos;offre 1=1</span>
+      <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: belgique ? '40px 56px' : '60px 56px' }}>
+        <div style={{ fontSize: 13, fontWeight: 700, color: COLOR, textTransform: 'uppercase', letterSpacing: 2, marginBottom: 10 }}>{belgique ? 'Pack 2 paires' : 'Parcours 1=1'} · Verre unifocal</div>
+        <div style={{ fontSize: belgique ? 38 : 44, fontWeight: 900, color: '#fff', lineHeight: 1.15, marginBottom: belgique ? 22 : 40 }}>
+          Le verre unifocal<br /><span style={{ color: COLOR }}>{belgique ? 'dans le Pack 2 paires' : <>dans l&apos;offre 1=1</>}</span>
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: belgique ? 10 : 18 }}>
           {TV_ITEMS_UNIFOCAL_11.map((item, i) => (
-            <div key={i} style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', borderLeft: `4px solid ${COLOR}`, borderRadius: 18, padding: '20px 28px' }}>
-              <div style={{ fontSize: 24, fontWeight: 700, color: '#fff' }}>{item.label}</div>
-              {item.sub && <div style={{ fontSize: 15, color: 'rgba(255,255,255,0.45)', marginTop: 4 }}>{item.sub}</div>}
+            <div key={i} style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', borderLeft: `4px solid ${COLOR}`, borderRadius: 18, padding: belgique ? '12px 24px' : '20px 28px' }}>
+              <div style={{ fontSize: belgique ? 20 : 24, fontWeight: 700, color: '#fff' }}>{item.label}</div>
+              {item.sub && <div style={{ fontSize: belgique ? 13 : 15, color: 'rgba(255,255,255,0.45)', marginTop: 4 }}>{item.sub}</div>}
             </div>
           ))}
         </div>
+        {belgique && (
+          <div style={{ marginTop: 20 }}>
+            <TablePrixIndices grand colonnes={[{ titre: 'Prix Pack 2 paires unifocal', prix: PRIX_PACK_2_PAIRES.unifocal }]} />
+          </div>
+        )}
       </div>
     </div>
   )
@@ -4648,7 +4655,7 @@ function TVExplosionBurst({ color = '#c9a227', count = 22 }) {
   )
 }
 
-function TVOffresProgressif11({ revealed }) {
+function TVOffresProgressif11({ revealed, belgique }) {
   const COLOR = '#c9a227'
   return (
     <div style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #03112a 0%, #1a1200 100%)', display: 'grid', gridTemplateColumns: '1fr 1fr' }}>
@@ -4670,19 +4677,24 @@ function TVOffresProgressif11({ revealed }) {
       {/* Droite : "ce que comprend l'offre" au départ, puis les arguments de
           vente en gros une fois que le formateur a cliqué sur Révéler. */}
       {!revealed ? (
-        <div key="included" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '56px 52px' }}>
-          <div style={{ fontSize: 13, fontWeight: 700, color: COLOR, textTransform: 'uppercase', letterSpacing: 2, marginBottom: 10 }}>Parcours 1=1 · Verre progressif</div>
-          <div style={{ fontSize: 44, fontWeight: 900, color: '#fff', lineHeight: 1.15, marginBottom: 36 }}>
-            Le verre progressif<br /><span style={{ color: COLOR }}>dans l&apos;offre 1=1</span>
+        <div key="included" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: belgique ? '36px 52px' : '56px 52px' }}>
+          <div style={{ fontSize: 13, fontWeight: 700, color: COLOR, textTransform: 'uppercase', letterSpacing: 2, marginBottom: 10 }}>{belgique ? 'Pack 2 paires' : 'Parcours 1=1'} · Verre progressif</div>
+          <div style={{ fontSize: belgique ? 38 : 44, fontWeight: 900, color: '#fff', lineHeight: 1.15, marginBottom: belgique ? 22 : 36 }}>
+            Le verre progressif<br /><span style={{ color: COLOR }}>{belgique ? 'dans le Pack 2 paires' : <>dans l&apos;offre 1=1</>}</span>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: belgique ? 10 : 18 }}>
             {TV_OFFRE_PROGRESSIF_11.map((item, i) => (
-              <div key={i} style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', borderLeft: `5px solid ${COLOR}`, borderRadius: 16, padding: '20px 26px' }}>
-                <div style={{ fontSize: 24, fontWeight: 700, color: '#fff' }}>{item.label}</div>
-                {item.sub && <div style={{ fontSize: 15, color: 'rgba(255,255,255,0.45)', marginTop: 5 }}>{item.sub}</div>}
+              <div key={i} style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', borderLeft: `5px solid ${COLOR}`, borderRadius: 16, padding: belgique ? '12px 24px' : '20px 26px' }}>
+                <div style={{ fontSize: belgique ? 20 : 24, fontWeight: 700, color: '#fff' }}>{item.label}</div>
+                {item.sub && <div style={{ fontSize: belgique ? 13 : 15, color: 'rgba(255,255,255,0.45)', marginTop: 5 }}>{item.sub}</div>}
               </div>
             ))}
           </div>
+          {belgique && (
+            <div style={{ marginTop: 20 }}>
+              <TablePrixIndices grand colonnes={[{ titre: 'Prix Pack 2 paires progressif', prix: PRIX_PACK_2_PAIRES.progressif }]} />
+            </div>
+          )}
         </div>
       ) : (
         <div key="args" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '56px 52px', animation: 'successPop .5s cubic-bezier(0.22,1,0.36,1)' }}>
@@ -4770,102 +4782,34 @@ function TVOffresPackPlan({ step = 0 }) {
   )
 }
 
-// ── TV Offres : LPT Care (abonnement Belgique) ───────────────────
-function TVOffresLptCare({ selected }) {
-  const offer = LPT_CARE_OFFERS.find(o => o.key === selected)
-  const compact = !!offer
-
+// ── TV Offres : LPT Care (Belgique) ──────────────────────────────
+// Depuis le 30/11 : une seule offre, en 2 vues (caractéristiques + prix, puis
+// conditions après « Révéler » côté formateur — offres_care_revele).
+function TVOffresLptCare({ revele }) {
   return (
-    <div style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #03112a 0%, #04220f 100%)', display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: compact ? '28px 56px' : '48px 64px', transition: 'padding .3s' }}>
-      <div style={{ textAlign: 'center', marginBottom: compact ? 14 : 40, transition: 'margin .3s' }}>
-        <div style={{ fontSize: compact ? 12 : 15, fontWeight: 700, color: '#4ade80', textTransform: 'uppercase', letterSpacing: 3, marginBottom: compact ? 4 : 10, transition: 'font-size .3s, margin .3s' }}>Nouveauté Belgique</div>
-        <div style={{ fontSize: compact ? 24 : 44, fontWeight: 900, color: '#fff', transition: 'font-size .3s' }}>LPT Care — Les 3 offres d&apos;abonnement</div>
-        {!offer && (
-          <p style={{ fontSize: 16, color: 'rgba(255,255,255,0.4)', marginTop: 14 }}>Ne plus jamais être sans lunettes.</p>
-        )}
+    <div style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #03112a 0%, #04220f 100%)', display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '36px 64px' }}>
+      <div style={{ textAlign: 'center', marginBottom: 32 }}>
+        <div style={{ fontSize: 15, fontWeight: 700, color: '#4ade80', textTransform: 'uppercase', letterSpacing: 3, marginBottom: 8 }}>Nouveauté Belgique</div>
+        <div style={{ fontSize: 52, fontWeight: 900, color: '#fff' }}>LPT Care</div>
       </div>
+      <LptCareVue revele={revele} grand />
+    </div>
+  )
+}
 
-      <div style={{ display: 'flex', justifyContent: 'center', gap: compact ? 28 : 90, marginBottom: compact ? 20 : 0, transition: 'gap .3s, margin .3s' }}>
-        {LPT_CARE_OFFERS.map(o => {
-          const isSelected = o.key === selected
-          const size = compact ? 64 : 140
-          return (
-            <div key={o.key} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: compact ? 8 : 16, opacity: selected && !isSelected ? 0.4 : 1, transition: 'opacity .3s, gap .3s' }}>
-              <div style={{
-                width: size, height: size, borderRadius: '50%',
-                background: isSelected ? o.color : `${o.color}22`,
-                border: `${compact ? 3 : 5}px solid ${o.color}`,
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                boxShadow: isSelected ? `0 0 56px ${o.color}80` : 'none',
-                transform: isSelected ? 'scale(1.08)' : 'scale(1)',
-                transition: 'all .3s',
-              }}>
-                <span style={{ fontSize: compact ? 13 : 24, fontWeight: 900, color: isSelected ? '#fff' : o.color, letterSpacing: 1, transition: 'font-size .3s' }}>{o.label}</span>
-              </div>
-              <div style={{ fontSize: compact ? 13 : 20, fontWeight: 800, color: '#fff', textAlign: 'center', transition: 'font-size .3s' }}>{o.price}</div>
-            </div>
-          )
-        })}
+// ── TV Offres : page Aminci (Belgique, 30/11) ────────────────────
+// Ouverte par le bouton « Aminci » de la page 2/4 côté formateur ; la jauge
+// suit le cran choisi par le formateur (offres_aminci_cran).
+function TVOffresAminci({ cran }) {
+  return (
+    <div style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #03112a 0%, #1a1200 100%)', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 32, padding: '40px 72px' }}>
+      <div>
+        <div style={{ fontSize: 14, fontWeight: 700, color: '#c9a227', textTransform: 'uppercase', letterSpacing: 3, marginBottom: 10 }}>Pack 2 paires · Verre aminci</div>
+        <div style={{ fontSize: 46, fontWeight: 900, color: '#fff', lineHeight: 1.1, marginBottom: 14 }}>Qu&apos;est-ce qu&apos;un <span style={{ color: '#c9a227' }}>verre aminci</span> ?</div>
+        <AminciIntro grand />
       </div>
-
-      {!offer && (
-        <div style={{ maxWidth: 820, margin: '32px auto 0', width: '100%' }}>
-          <div style={{
-            display: 'flex', alignItems: 'center', gap: 16, marginBottom: 20,
-            background: 'rgba(251,191,36,0.08)', border: '1px solid rgba(251,191,36,0.3)', borderRadius: 16, padding: '16px 22px',
-          }}>
-            <span style={{ fontSize: 26, flexShrink: 0 }}>📍</span>
-            <div>
-              <div style={{ fontSize: 14, fontWeight: 800, color: '#fbbf24', marginBottom: 3 }}>{LPT_CARE_INTRO.title}</div>
-              <div style={{ fontSize: 13.5, color: 'rgba(255,255,255,0.6)', lineHeight: 1.5 }}>{LPT_CARE_INTRO.text}</div>
-            </div>
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12, marginBottom: 16 }}>
-            {LPT_CARE_COMMON.map(c => (
-              <div key={c.label} style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 12, padding: '14px 16px' }}>
-                <div style={{ fontSize: 13.5, fontWeight: 700, color: '#fff', marginBottom: 5 }}>{c.label}</div>
-                <div style={{ fontSize: 12.5, color: 'rgba(255,255,255,0.5)', lineHeight: 1.5 }}>{c.text}</div>
-              </div>
-            ))}
-          </div>
-          <div style={{ textAlign: 'center', fontSize: 13, color: 'rgba(255,255,255,0.4)', fontStyle: 'italic' }}>{LPT_CARE_COFIDIS_NOTE}</div>
-        </div>
-      )}
-
-      {offer && (
-        <div key={offer.key} style={{ maxWidth: 820, margin: '0 auto', width: '100%', animation: 'successPop .4s cubic-bezier(0.22,1,0.36,1)' }}>
-          <div style={{ textAlign: 'center', marginBottom: 12 }}>
-            <div style={{ fontSize: 16, fontWeight: 700, color: offer.color }}>{offer.tagline}</div>
-            <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.45)', marginTop: 4 }}>{offer.formule} · {offer.total}</div>
-          </div>
-          {offer.intro && (
-            <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.6)', textAlign: 'center', marginBottom: 12, lineHeight: 1.4 }}>{offer.intro}</div>
-          )}
-          {offer.bulletsIntro && (
-            <div style={{ fontSize: 13, fontWeight: 700, color: offer.color, marginBottom: 6, textAlign: 'center' }}>{offer.bulletsIntro}</div>
-          )}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-            {offer.bullets.map((b, i) => (
-              <div key={i} style={{
-                background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)',
-                borderLeft: `3px solid ${offer.color}`, borderRadius: 10, padding: '9px 14px',
-                fontSize: 13, color: '#fff', lineHeight: 1.3,
-              }}>
-                {b}
-              </div>
-            ))}
-          </div>
-          {offer.exclusions && (
-            <div style={{ marginTop: 10, textAlign: 'center', fontSize: 13, color: '#f87171', fontWeight: 700 }}>⛔ {offer.exclusions}</div>
-          )}
-          {offer.pourQui && (
-            <div style={{ marginTop: 14, textAlign: 'center', background: `${offer.color}18`, border: `1px solid ${offer.color}40`, borderRadius: 12, padding: '12px 18px' }}>
-              <div style={{ fontSize: 11.5, fontWeight: 800, color: offer.color, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 4 }}>Pour qui</div>
-              <div style={{ fontSize: 13.5, color: 'rgba(255,255,255,0.75)', lineHeight: 1.5, fontStyle: 'italic' }}>{offer.pourQui}</div>
-            </div>
-          )}
-        </div>
-      )}
+      <AminciVue cran={cran} grand />
+      <AminciADire grand />
     </div>
   )
 }
@@ -5217,7 +5161,8 @@ function TVMiniJeuDebrief({ sharedState }) {
 
 // ── TV Content Page (no controls, no avatar) ──────────────────────
 // ── TV Trame d'accueil ────────────────────────────────────────────
-function TVTrameAccueil({ step }) {
+function TVTrameAccueil({ step, belgique }) {
+  const points = belgique ? TRAME_ACCUEIL_POINTS_BELGIQUE : TRAME_ACCUEIL_POINTS
   const visible = (i) => step !== null && step !== undefined && i <= step
 
   return (
@@ -5233,7 +5178,7 @@ function TVTrameAccueil({ step }) {
           <span style={{ color: '#00abe9' }}>Lunettes Pour Tous</span>
         </h1>
         <div style={{ display: 'flex', gap: 6, marginTop: 32 }}>
-          {TRAME_ACCUEIL_POINTS.map((pt, i) => (
+          {points.map((pt, i) => (
             <div key={i} style={{ height: 5, borderRadius: 3, flex: 1, background: visible(i) ? pt.color : 'rgba(255,255,255,0.1)', transition: 'background 0.5s ease' }} />
           ))}
         </div>
@@ -5241,7 +5186,7 @@ function TVTrameAccueil({ step }) {
 
       {/* Droite : points révélés */}
       <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '60px 56px', gap: 20 }}>
-        {TRAME_ACCUEIL_POINTS.map((pt, i) => (
+        {points.map((pt, i) => (
           <div key={pt.num} style={{
             display: 'flex', alignItems: 'flex-start', gap: 22,
             opacity: visible(i) ? 1 : 0,
@@ -7665,7 +7610,7 @@ export function TVTypesVerresProgressif({ pageIndex, total }) {
   )
 }
 
-function TVContentPage({ page, pageIndex, total, moduleLabel, troublesPhase, opticienPlaying, troublesSelected, troublesRevealed, audioUnlocked, ordoPlaying, ordoRevealStep, ordoHeadlightDemo, ordoHeadlightCyl, ordoHeadlightAxe, saisieStage, freinsResponses, revealFreins, prixResponses, ventesResponses, promesseResponses, revealPromesse, progZoneQ, progZoneResponses, progZoneShowCorrect, progRetourResponses, progRetourRevealed, progObjectionIdx, progObjectionResponses, progObjectionRevealed, progBestAnswer, progAnatomieReveal, trameStep, offres11Step, offresCareSelected, offresClassiqueStep, offresPackPlanStep, offresProg11Revealed, modelePoint, revealPrix, revealVentes, revealLabo, mutuellesRevealed, inamiRevealed, partenaRevealed, rembfrRevealed, rembfrDemarcheA, rembfrDemarcheB, rembfrSupreme, parcoursRevealed, tiersPayantRevealed, tiersPayantAnswersRevealed, lptsPecScenario, brainstormRevealed, monturesPrixRevealed, monturesMateriauxResponses, revealMonturesMateriaux, sessionCode, onAmeliProClick }) {
+function TVContentPage({ page, pageIndex, total, moduleLabel, troublesPhase, opticienPlaying, troublesSelected, troublesRevealed, audioUnlocked, ordoPlaying, ordoRevealStep, ordoHeadlightDemo, ordoHeadlightCyl, ordoHeadlightAxe, saisieStage, freinsResponses, revealFreins, prixResponses, ventesResponses, promesseResponses, revealPromesse, progZoneQ, progZoneResponses, progZoneShowCorrect, progRetourResponses, progRetourRevealed, progObjectionIdx, progObjectionResponses, progObjectionRevealed, progBestAnswer, progAnatomieReveal, trameStep, offres11Step, offresCareSelected, offresCareRevele, belgique, offresClassiqueStep, offresPackPlanStep, offresProg11Revealed, modelePoint, revealPrix, revealVentes, revealLabo, mutuellesRevealed, inamiRevealed, partenaRevealed, rembfrRevealed, rembfrDemarcheA, rembfrDemarcheB, rembfrSupreme, parcoursRevealed, tiersPayantRevealed, tiersPayantAnswersRevealed, lptsPecScenario, brainstormRevealed, monturesPrixRevealed, monturesMateriauxResponses, revealMonturesMateriaux, sessionCode, onAmeliProClick }) {
   const [entered, setEntered] = useState(false)
 
   useEffect(() => {
@@ -7693,7 +7638,7 @@ function TVContentPage({ page, pageIndex, total, moduleLabel, troublesPhase, opt
   if (page.type === 'pause')             return <TVPause              page={page} pageIndex={pageIndex} total={total} moduleLabel={moduleLabel} sessionCode={sessionCode} />
   if (page.type === 'troubles-intro')    return <TVTroublesIntro      page={page} pageIndex={pageIndex} total={total} moduleLabel={moduleLabel} />
   if (page.type === 'troubles-list')     return <TVTroublesListVideo  page={page} pageIndex={pageIndex} total={total} moduleLabel={moduleLabel} troublesSelected={troublesSelected} troublesRevealed={troublesRevealed} audioUnlocked={audioUnlocked} />
-  if (page.type === 'trame-accueil')    return <TVTrameAccueil step={trameStep} />
+  if (page.type === 'trame-accueil')    return <TVTrameAccueil step={trameStep} belgique={belgique} />
   if (page.type === 'montures-acetate') return <TVMontures type="montures-acetate" pageIndex={pageIndex} total={total} moduleLabel={moduleLabel} priceRevealed={monturesPrixRevealed} />
   if (page.type === 'montures-metal')   return <TVMontures type="montures-metal"   pageIndex={pageIndex} total={total} moduleLabel={moduleLabel} priceRevealed={monturesPrixRevealed} />
   if (page.type === 'montures-injecte') return <TVMontures type="montures-injecte" pageIndex={pageIndex} total={total} moduleLabel={moduleLabel} priceRevealed={monturesPrixRevealed} />
@@ -7701,11 +7646,11 @@ function TVContentPage({ page, pageIndex, total, moduleLabel, troublesPhase, opt
   if (page.type === 'sav-content') return <TVSAVContent page={page} pageIndex={pageIndex} total={total} moduleLabel={moduleLabel} />
   if (page.type === 'pdm-pourquoi')     return <TVPdmPourquoi pageIndex={pageIndex} total={total} />
   if (page.type === 'offres-classique')   return <TVOffresClassique step={offresClassiqueStep} />
-  if (page.type === 'offres-1-1')         return <TVOffres11 step={offres11Step} />
-  if (page.type === 'offres-unifocal-11')   return <TVOffresUnifocal11 />
-  if (page.type === 'offres-progressif-11') return <TVOffresProgressif11 revealed={offresProg11Revealed} />
+  if (page.type === 'offres-1-1')         return <TVOffres11 step={offres11Step} belgique={belgique} />
+  if (page.type === 'offres-unifocal-11')   return <TVOffresUnifocal11 belgique={belgique} />
+  if (page.type === 'offres-progressif-11') return <TVOffresProgressif11 revealed={offresProg11Revealed} belgique={belgique} />
   if (page.type === 'offres-pack-plan')   return <TVOffresPackPlan step={offresPackPlanStep} />
-  if (page.type === 'offres-lpt-care')    return <TVOffresLptCare selected={offresCareSelected} />
+  if (page.type === 'offres-lpt-care')    return <TVOffresLptCare revele={offresCareRevele} />
   if (page.type === 'correction-scale') return <TVCorrectionScale    page={page} pageIndex={pageIndex} total={total} moduleLabel={moduleLabel} />
   if (page.type === 'ordonnance')        return <TVOrdonnance         page={page} pageIndex={pageIndex} total={total} moduleLabel={moduleLabel} ordoPlaying={ordoPlaying} ordoRevealStep={ordoRevealStep} audioUnlocked={audioUnlocked} ordoHeadlightDemo={ordoHeadlightDemo} ordoHeadlightCyl={ordoHeadlightCyl} ordoHeadlightAxe={ordoHeadlightAxe} />
   if (page.type === 'saisie-interactive') return <TVSaisieInteractive page={page} pageIndex={pageIndex} total={total} moduleLabel={moduleLabel} saisieStage={saisieStage} sessionCode={sessionCode} />
@@ -9825,7 +9770,7 @@ export default function TVView() {
     setRevealMonturesMateriaux(!!sharedState.reveal_montures_materiaux)
   }, [sharedState])
 
-  const moduleData = MODULE_DATA[activeModule] || null
+  const moduleData = moduleDataPour(activeModule, !!sharedState?.session_belgique)
   const isLobby        = !!moduleData && modulePage === -1
   const isResults      = !!moduleData && modulePage === 200
   const isQuiz         = !!moduleData && modulePage >= 100 && modulePage < 200
@@ -10081,7 +10026,9 @@ export default function TVView() {
         {loading ? (
           <WelcomeScreen />
         ) : activeModule === 'offres' && sharedState?.offres_traitements ? (
-          <TVTraitementsVerres />
+          <TVTraitementsVerres belgique={!!sharedState?.session_belgique} />
+        ) : activeModule === 'offres' && sharedState?.offres_aminci ? (
+          <TVOffresAminci cran={sharedState?.offres_aminci_cran ?? 0} />
         ) : isLobby && activeModule === 'simulation-accueil' ? (
           <TVSimulationLobby sessionCode={sessionCode} />
         ) : isLobby ? (
@@ -10183,6 +10130,8 @@ export default function TVView() {
             trameStep={trameStep}
             offres11Step={offres11Step}
             offresCareSelected={offresCareSelected}
+            belgique={!!sharedState?.session_belgique}
+            offresCareRevele={!!sharedState?.offres_care_revele}
             offresClassiqueStep={offresClassiqueStep}
             offresPackPlanStep={offresPackPlanStep}
             offresProg11Revealed={offresProg11Revealed}

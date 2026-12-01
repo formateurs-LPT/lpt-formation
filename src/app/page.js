@@ -349,6 +349,9 @@ export default function Page() {
       minijeu_game: null, minijeu_phase: null, minijeu_vendeur: null, minijeu_client: null,
       mjq_q: null, mjq_vf_correct: null, mjq_clear_ts: null, mjq_custom_q_text: null,
       mjq2_q: null, mjq2_vf_correct: null, mjq2_clear_ts: null, mjq2_custom_q_text: null,
+      // Salle belge : la TV et les téléphones affichent la version Belgique
+      // des modules partagés (trame, offres, quiz J2). (30/11)
+      session_belgique: returnTo === 'onboarding-modules-belgique',
     }
     try {
       const code = getActiveSessionCode()
@@ -497,6 +500,7 @@ export default function Page() {
         <ModuleTrameAccueil
           pName={pName}
           onBack={handleBackToModules}
+          isBelgique={moduleReturnTo === 'onboarding-modules-belgique'}
         />
       )}
       {view === 'module-reveil-acquis' && (
@@ -546,6 +550,7 @@ export default function Page() {
         <ModuleQuizJ2
           pName={pName}
           onBack={handleBackToModules}
+          isBelgique={moduleReturnTo === 'onboarding-modules-belgique'}
         />
       )}
       {view === 'module-mutuelles-inami' && (

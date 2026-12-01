@@ -217,3 +217,36 @@ export function quizJ2OrdrePour(date = new Date()) {
 }
 
 export const QUIZ_J2 = quizJ2OrdrePour().map(i => QUIZ_J2_BASE[i])
+
+// ── Version Belgique (30/11, demandes de Thomas) ─────────────────────
+// Le 1=1 n'existe plus en Belgique : il devient le « Pack 2 paires ». Seuls
+// l'énoncé et la réponse attendue changent ; type, ordre et index restent
+// ceux de QUIZ_J2_BASE, pour que scores et thèmes (quizThemeMap) restent
+// comparables d'une salle à l'autre.
+const TRAME_POINT_3_BELGIQUE = "Ici, c'est simple : vos lunettes sont prêtes en 10 minutes, alors qu'ailleurs il faut souvent attendre plusieurs jours. Vous repartez avec deux paires dès 150 €, soit 3 à 4 fois moins cher que la concurrence."
+const QUIZ_J2_CHANGEMENTS_BELGIQUE = [
+  { hint: TRAME_POINT_3_BELGIQUE },
+  {
+    question: 'Dans le Pack 2 paires, quels matériaux de monture les clients peuvent-ils choisir ?',
+    hint: 'Toutes les montures du magasin',
+  },
+  { question: "Dans l'offre Pack 2 paires, les deux paires sont comprises dans le prix." },
+  {
+    question: 'À combien démarre un équipement progressif dans le Pack 2 paires ?',
+    hint: '250 € (250 / 250€ / 250 euros acceptés)',
+    autoCorrect: ['250'],
+  },
+  {
+    question: 'Citez les avantages de la seconde paire dans le Pack 2 paires. Donnez-en au moins 2.',
+    hint: "Même qualité pour les deux paires · Sur l'intégralité du magasin · Même en solaire",
+    elementsAttendus: [
+      'Même qualité pour les deux paires',
+      "Sur l'intégralité du magasin",
+      'Même en solaire',
+    ],
+  },
+  { question: 'Dans le Pack 2 paires, quel est le délai de fabrication pour des verres progressifs ?' },
+  { question: 'Dans le Pack 2 paires, quel est le délai de fabrication pour des verres unifocaux ?' },
+]
+export const QUIZ_J2_BELGIQUE_BASE = QUIZ_J2_BASE.map((q, i) => ({ ...q, ...(QUIZ_J2_CHANGEMENTS_BELGIQUE[i] || {}) }))
+export const QUIZ_J2_BELGIQUE = quizJ2OrdrePour().map(i => QUIZ_J2_BELGIQUE_BASE[i])

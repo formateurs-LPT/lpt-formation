@@ -5,8 +5,8 @@ import { QUIZ_FINAL_QUESTIONS_BELGIQUE } from '@/lib/quizFinalBelgiqueData'
 export { QUIZ_FINAL_QUESTIONS_BELGIQUE }
 import { QUIZ_J1 } from '@/lib/quizJ1Data'
 export { QUIZ_J1 }
-import { QUIZ_J2 } from '@/lib/quizJ2Data'
-export { QUIZ_J2 }
+import { QUIZ_J2, QUIZ_J2_BELGIQUE } from '@/lib/quizJ2Data'
+export { QUIZ_J2, QUIZ_J2_BELGIQUE }
 
 export const TYPES_VERRES_QUIZ = [
   {
@@ -484,92 +484,73 @@ export const OFFRES_PAGES = [
   { id: 'unifocal-11',   type: 'offres-unifocal-11',   color: '#c9a227' },
   { id: 'progressif-11', type: 'offres-progressif-11', color: '#c9a227' },
   { id: 'pack-plan',     type: 'offres-pack-plan',      color: '#00abe9' },
-  { id: 'lpt-care',      type: 'offres-lpt-care',       color: '#22c55e', titre: 'LPT Care — Les 3 offres d\'abonnement' },
+  { id: 'lpt-care',      type: 'offres-lpt-care',       color: '#22c55e', titre: 'LPT Care' },
 ]
 
-// LPT Care — abonnement Belgique (lancement 09/2026, barème mis à jour
-// 10/2026 — cf. fiche vendeurs). Trois formules, un seul principe : ne
-// plus jamais être sans lunettes.
-export const LPT_CARE_OFFERS = [
-  {
-    key: 'start',
-    label: 'START',
-    color: '#22c55e',
-    price: '5€/mois',
-    total: '90€ sur 18 mois',
-    formule: 'Location · 18 mois',
-    tagline: '« Toujours équipé, quoi qu\'il arrive. »',
-    intro: null,
-    bullets: [
-      '1 paire unifocale',
-      'Montures jusqu\'à 20€',
-      'Tous les verres unifocaux',
-      'Prélèvement mensuel LPT (SEPA)',
-      'Fin de contrat : paire à rendre (franchise 1€ si non rendue)',
-    ],
-    exclusions: 'Sans progressifs, sans solaires',
-    footnote: null,
-    payment: '💳 Prélèvement mensuel LPT (SEPA)',
-    pourQui: '« C\'est trop cher d\'un coup ». Porte d\'entrée : elle existe, on ne la pousse pas.',
-  },
-  {
-    key: 'flex',
-    label: 'FLEX',
-    color: '#00abe9',
-    price: '15€/mois unif. · 20€/mois prog.',
-    total: '270€ (unif.) / 360€ (prog.) sur 18 mois',
-    formule: 'Achat + crédit Cofidis · 18 mois',
-    tagline: '« Votre 1+1, couvert pendant 18 mois. »',
-    intro: null,
-    bullets: [
-      '2 paires incluses',
-      'Toutes les montures',
-      'Unifocaux & progressifs',
-      'Hors solaire',
-      'Les paires sont au client : rien à rendre en fin de contrat',
-    ],
-    exclusions: null,
-    footnote: null,
-    payment: '💳 Achat + crédit Cofidis — vos paires sont à vous, rien à rendre en fin de contrat',
-    pourQui: '« Je veux être tranquille ».',
-  },
-  {
-    key: 'one',
-    label: 'ONE',
-    color: '#7c3aed',
-    price: '20€/mois unif. · 25€/mois prog.',
-    total: '360€ (unif.) / 450€ (prog.) sur 18 mois',
-    formule: 'Achat + crédit Cofidis · 18 mois',
-    tagline: '« Tout, tout de suite, en priorité. »',
-    intro: null,
-    bulletsIntro: 'Tout Flex, plus :',
-    bullets: [
-      'Solaire et photochromique inclus',
-      'Les 2 paires peuvent être des solaires',
-      'Les paires sont au client : rien à rendre en fin de contrat',
-    ],
-    exclusions: null,
-    footnote: null,
-    payment: '💳 Achat + crédit Cofidis — vos paires sont à vous, rien à rendre en fin de contrat',
-    pourQui: '« Je veux tout, sans me poser de question ».',
-  },
+// ── Offres Belgique (30/11, demandes de Thomas) ─────────────────────
+// Le 1=1 n'existe plus en Belgique : il devient le « Pack 2 paires ». Le prix
+// dépend de l'indice (amincissement) du verre. Tout ce bloc ne sert qu'aux
+// salles belges (module Offres, diffuseur, fiche Belgique).
+export const PACK_2_PAIRES_CARACTERISTIQUES = [
+  { text: '2 paires', sub: null },
+  { text: 'Valable dans tout le magasin', sub: 'Monture et verres au choix' },
+  { text: 'Valable aussi en solaire', sub: null },
+  { text: "Le prix varie selon l'amincissement des verres", sub: null },
 ]
 
-// Bandeau d'avertissement géographique, affiché avant le choix d'une offre.
+// Indices de verre : correction couverte et gain d'épaisseur (page Aminci).
+// epaisseurBord : épaisseur au bord d'un verre de myope, 1.50 = 100.
+export const INDICES_VERRES = [
+  { indice: '1.50', correction: "jusqu'à ±2.00", gain: 'référence', epaisseurBord: 100 },
+  { indice: '1.60', correction: '±2.00 à ±4.00', gain: '~20–25 %', epaisseurBord: 78 },
+  { indice: '1.67', correction: '±4.00 à ±8.00', gain: '~30–35 %', epaisseurBord: 67 },
+  { indice: '1.74', correction: 'au-delà de ±8.00', gain: '~40 %', epaisseurBord: 60, externe: true },
+]
+
+// Prix par indice, dans l'ordre de INDICES_VERRES.
+export const PRIX_PACK_2_PAIRES = {
+  unifocal:   ['150 €', '180 €', '220 €', '260 €'],
+  progressif: ['250 €', '280 €', '310 €', '350 €'],
+}
+// LPT Care : prix comptant + mensualité Alma (affichée en plus petit dessous).
+export const PRIX_LPT_CARE = {
+  unifocal: [
+    { prix: '225 €', sous: 'ou 3 × 75 €' }, { prix: '270 €', sous: 'ou 3 × 90 €' },
+    { prix: '330 €', sous: 'ou 3 × 110 €' }, { prix: '390 €', sous: 'ou 3 × 130 €' },
+  ],
+  progressif: [
+    { prix: '375 €', sous: 'ou 3 × 125 €' }, { prix: '420 €', sous: 'ou 3 × 140 €' },
+    { prix: '465 €', sous: 'ou 3 × 155 €' }, { prix: '525 €', sous: 'ou 3 × 175 €' },
+  ],
+}
+export const NOTE_FOURCHETTES = 'Fourchettes de correction indicatives'
+
+// Page LPT Care de l'onboarding : un prix moyen par type de verre (moyenne des 4 indices, arrondie).
+export const PRIX_MOYEN_LPT_CARE = [
+  { titre: 'Unifocal', prix: '300 €', sous: 'ou 3 × 100 €' },
+  { titre: 'Progressif', prix: '450 €', sous: 'ou 3 × 150 €' },
+]
+export const NOTE_PRIX_MOYEN = 'Prix moyens : le prix exact dépend de l\'amincissement des verres'
+
+export const AMINCI_A_DIRE = 'Plus votre correction est forte, plus on monte en indice pour garder un verre fin, léger et esthétique.'
+
+// LPT Care — offre Belgique. Depuis le 30/11, une seule offre (fin des
+// formules Start / Flex / One et du crédit Cofidis).
+export const LPT_CARE_CARACTERISTIQUES = PACK_2_PAIRES_CARACTERISTIQUES
+
+// Bandeau d'avertissement géographique.
 export const LPT_CARE_INTRO = {
   title: 'Offre 100 % Belgique',
   text: 'Le client ne peut bénéficier de LPT Care que dans nos magasins belges : souscription, changements de paire, échanges et SAV. Aucun service LPT Care dans les magasins France.',
 }
 
-// Conditions communes aux 3 formules — affichées une seule fois (pas
-// répétées sur chaque offre).
 export const LPT_CARE_COMMON = [
   { label: 'Changements illimités', text: 'Casse ou vue qui change, à tout moment. 30€ par changement, ancienne paire rendue.' },
   { label: 'Perte non incluse', text: 'À dire clairement dès la présentation, pour éviter toute déception.' },
-  { label: 'Services en Belgique', text: 'Changements, échanges et SAV : uniquement dans les magasins LPT belges.' },
+  { label: 'Service en Belgique', text: 'Changements, échanges et SAV : uniquement dans les magasins LPT belges.' },
 ]
 
-export const LPT_CARE_COFIDIS_NOTE = 'Dossier Cofidis refusé ? Le pack 1+1 reste disponible : c\'est notre filet de sécurité.'
+export const LPT_CARE_PAIEMENT = 'Payable comptant ou en 3x avec Alma, sous acceptation du dossier.'
 
 export const OFFRES_QUIZ = [
   {
@@ -845,6 +826,12 @@ export const TRAME_ACCUEIL_POINTS = [
   { num: 3, text: "Ici c'est simple, c'est la possibilité d'avoir ses lunettes de vue en seulement 10 minutes avec ou sans ordonnance.", color: '#f59e0b', emoji: '⏱️' },
   { num: 4, text: "Je vous inscris en examen de vue ? C'est gratuit et sans rendez-vous.", color: '#22c55e', emoji: '✅' },
 ]
+
+// Belgique (30/11) : seul le point 3 change.
+export const TRAME_ACCUEIL_POINTS_BELGIQUE = TRAME_ACCUEIL_POINTS.map(p => p.num !== 3 ? p : {
+  ...p,
+  text: "Ici, c'est simple : vos lunettes sont prêtes en 10 minutes, alors qu'ailleurs il faut souvent attendre plusieurs jours. Vous repartez avec deux paires dès 150 €, soit 3 à 4 fois moins cher que la concurrence.",
+})
 
 export const TRAME_ACCUEIL_PAGES = [
   { id: 'trame', type: 'trame-accueil' },
@@ -1514,3 +1501,13 @@ export const MUTUELLES_BELGIQUE = [
     particularites: '/',
   },
 ]
+
+// Données d'un module pour la salle en cours : en salle belge
+// (sharedState.session_belgique), le quiz J2 a sa version Belgique et le
+// 1=1 devient le « Pack 2 paires ».
+export function moduleDataPour(moduleId, belgique) {
+  const data = MODULE_DATA[moduleId] || null
+  if (data && belgique && moduleId === 'quiz-j2') return { ...data, quiz: QUIZ_J2_BELGIQUE, sub: "Trame d'accueil · Offres · Pack 2 paires · Pack Plan · Ordonnances" }
+  if (data && belgique && moduleId === 'offres') return { ...data, sub: 'Classique · Pack 2 paires · Parcours LPT' }
+  return data
+}

@@ -87,7 +87,7 @@ const JOURNEES_BELGIQUE = (onLaunchModule, onLaunchPeerQuiz) => [
       {
         visual: 'emoji', icon: '🧠',
         label: 'Quiz Jour 2',
-        sub: 'Trame d\'accueil · Offre 1=1 · Pack Plan · Ordonnances',
+        sub: 'Trame d\'accueil · Pack 2 paires · Pack Plan · Ordonnances',
         onClick: () => onLaunchModule('quiz-j2', 'journee2'),
       },
     ],

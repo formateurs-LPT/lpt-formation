@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react'
 import Image from 'next/image'
 import { sbUpdate, getActiveSessionCode, setSharedState } from '@/lib/supabase'
-import { TRAME_ACCUEIL_POINTS } from '@/lib/modulesData'
+import { TRAME_ACCUEIL_POINTS, TRAME_ACCUEIL_POINTS_BELGIQUE } from '@/lib/modulesData'
 
 const STYLES = `
   @keyframes trameSlideIn {
@@ -41,7 +41,8 @@ function TramePoint({ pt, visible }) {
   )
 }
 
-export default function ModuleTrameAccueil({ pName, onBack }) {
+export default function ModuleTrameAccueil({ pName, onBack, isBelgique }) {
+  const POINTS = isBelgique ? TRAME_ACCUEIL_POINTS_BELGIQUE : TRAME_ACCUEIL_POINTS
   const [started, setStarted] = useState(false)
   const [step, setStep] = useState(-1) // -1 = aucun point affiché
 
@@ -54,7 +55,7 @@ export default function ModuleTrameAccueil({ pName, onBack }) {
 
   const handleNext = async () => {
     const next = step + 1
-    if (next >= TRAME_ACCUEIL_POINTS.length) return
+    if (next >= POINTS.length) return
     setStep(next)
     await setSharedState({ trame_step: next })
   }
@@ -85,7 +86,7 @@ export default function ModuleTrameAccueil({ pName, onBack }) {
             Le formateur pilote l'affichage sur le diffuseur.
           </p>
           <div style={{ display: 'flex', gap: 8, justifyContent: 'center', marginBottom: 32, flexWrap: 'wrap' }}>
-            {TRAME_ACCUEIL_POINTS.map(pt => (
+            {POINTS.map(pt => (
               <span key={pt.num} style={{ padding: '3px 12px', background: `${pt.color}15`, border: `1px solid ${pt.color}40`, color: pt.color, borderRadius: 20, fontSize: 11, fontWeight: 600 }}>
                 {pt.emoji} Point {pt.num}
               </span>
@@ -101,7 +102,7 @@ export default function ModuleTrameAccueil({ pName, onBack }) {
   }
 
   const isFirst = step <= -1
-  const isLast = step >= TRAME_ACCUEIL_POINTS.length - 1
+  const isLast = step >= POINTS.length - 1
 
   return (
     <>
@@ -131,12 +132,12 @@ export default function ModuleTrameAccueil({ pName, onBack }) {
               <span style={{ color: '#00abe9' }}>Lunettes Pour Tous</span>
             </h1>
             <div style={{ marginTop: 24, fontSize: 13, color: 'rgba(255,255,255,0.35)' }}>
-              {step < 0 ? 'Cliquez sur Suivant pour commencer' : `${step + 1} / ${TRAME_ACCUEIL_POINTS.length} points affichés`}
+              {step < 0 ? 'Cliquez sur Suivant pour commencer' : `${step + 1} / ${POINTS.length} points affichés`}
             </div>
 
             {/* Indicateur de progression */}
             <div style={{ display: 'flex', gap: 6, marginTop: 20 }}>
-              {TRAME_ACCUEIL_POINTS.map((pt, i) => (
+              {POINTS.map((pt, i) => (
                 <div key={i} style={{ height: 4, borderRadius: 2, flex: 1, background: i <= step ? pt.color : 'rgba(255,255,255,0.12)', transition: 'background 0.4s ease' }} />
               ))}
             </div>
@@ -144,7 +145,7 @@ export default function ModuleTrameAccueil({ pName, onBack }) {
 
           {/* Droite : points révélés */}
           <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '40px 48px', gap: 16 }}>
-            {TRAME_ACCUEIL_POINTS.map((pt, i) => (
+            {POINTS.map((pt, i) => (
               <TramePoint key={pt.num} pt={pt} visible={i <= step} />
             ))}
           </div>

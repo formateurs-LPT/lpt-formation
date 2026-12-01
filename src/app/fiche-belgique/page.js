@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react'
 import FicheShareModal from '@/components/FicheShareModal'
 import { PUBLIC_ORIGIN } from '@/lib/sessionCode'
-import { MUTUELLES_BELGIQUE, LPT_CARE_OFFERS, LPT_CARE_INTRO, LPT_CARE_COMMON, LPT_CARE_COFIDIS_NOTE } from '@/lib/modulesData'
+import { MUTUELLES_BELGIQUE, LPT_CARE_INTRO, LPT_CARE_COMMON, LPT_CARE_CARACTERISTIQUES, LPT_CARE_PAIEMENT, INDICES_VERRES, PRIX_PACK_2_PAIRES, PRIX_LPT_CARE, NOTE_FOURCHETTES } from '@/lib/modulesData'
 
 const BLUE      = '#0089ba'
 const BLUE_L    = '#00abe9'
@@ -509,13 +509,13 @@ export default function FicheBelgique() {
               </Card>
 
               <Card accent={GOLD}>
-                <Label color={GOLD}>Parcours 1=1</Label>
+                <Label color={GOLD}>Pack 2 paires</Label>
                 <div style={{ fontSize: 12, color: TEXT_SUB, lineHeight: 1.6, marginBottom: 12 }}>
-                  1 paire achetée = <strong style={{ color: GOLD }}>1 paire offerte</strong><br />
-                  Éligible tout le magasin · Solaires inclus
+                  <strong style={{ color: GOLD }}>2 paires</strong> · Valable dans tout le magasin (monture et verres au choix)<br />
+                  Valable aussi en solaire · Prix selon l&apos;amincissement des verres
                 </div>
-                <Row label="Unifocal (2 paires)" value="~157 €" accent={GOLD} />
-                <Row label="Progressif (2 paires)" value="~260 €" accent={GOLD} last />
+                <Row label="Unifocal" value="à partir de 150 €" accent={GOLD} />
+                <Row label="Progressif" value="à partir de 250 €" accent={GOLD} last />
               </Card>
 
               <Card accent={BLUE}>
@@ -532,30 +532,44 @@ export default function FicheBelgique() {
             <div style={{ marginTop: 22 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
                 <div style={{ width: 3, height: 22, background: GREEN, borderRadius: 2, flexShrink: 0 }} />
-                <div style={{ fontSize: 14, fontWeight: 800, color: TEXT, flex: 1 }}>LPT Care — Les 3 offres d'abonnement</div>
+                <div style={{ fontSize: 14, fontWeight: 800, color: TEXT, flex: 1 }}>LPT Care</div>
                 <Tag color={GREEN}>🇧🇪 {LPT_CARE_INTRO.title}</Tag>
               </div>
               <div style={{ fontSize: 12, color: TEXT_SUB, lineHeight: 1.6, marginBottom: 14, padding: '10px 14px', background: `${GREEN}08`, border: `1px solid ${GREEN}25`, borderRadius: 8 }}>
                 {LPT_CARE_INTRO.text}
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12, marginBottom: 12 }}>
-                {LPT_CARE_OFFERS.map(o => (
-                  <Card key={o.key} accent={o.color}>
-                    <Label color={o.color}>LPT Care {o.label}</Label>
-                    <div style={{ fontSize: 18, fontWeight: 900, color: o.color, lineHeight: 1.2, marginBottom: 4 }}>{o.price}</div>
-                    <div style={{ fontSize: 11, color: TEXT_SUB, marginBottom: 2 }}>{o.total}</div>
-                    <div style={{ fontSize: 11, fontWeight: 700, color: TEXT, marginBottom: 10 }}>{o.formule}</div>
-                    <div style={{ fontSize: 12, fontStyle: 'italic', color: TEXT, marginBottom: 10 }}>{o.tagline}</div>
-                    {o.bulletsIntro && <div style={{ fontSize: 11, fontWeight: 700, color: o.color, marginBottom: 6 }}>{o.bulletsIntro}</div>}
-                    <Bullet items={o.bullets} color={o.color} />
-                    {o.exclusions && <div style={{ fontSize: 11, color: RED_BE, fontStyle: 'italic', marginTop: 8 }}>⚠ {o.exclusions}</div>}
-                    <div style={{ fontSize: 11, color: TEXT_SUB, marginTop: 10, paddingTop: 8, borderTop: `1px solid ${BORDER}` }}>
-                      <strong style={{ color: TEXT }}>Pour qui ?</strong> {o.pourQui}
-                    </div>
-                  </Card>
-                ))}
+              <div style={{ fontSize: 12, color: TEXT_SUB, lineHeight: 1.6, marginBottom: 12 }}>
+                {LPT_CARE_CARACTERISTIQUES.map(c => c.sub ? `${c.text} (${c.sub.toLowerCase()})` : c.text).join(' · ')}
               </div>
+
+              {/* Prix par indice : Pack 2 paires et LPT Care (30/11) */}
+              <div className="print-card" style={{ overflowX: 'auto', marginBottom: 6 }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12, color: TEXT }}>
+                  <thead>
+                    <tr>
+                      {['Indice', 'Correction', 'Pack 2 paires unifocal', 'Pack 2 paires progressif', 'LPT Care unifocal', 'LPT Care progressif'].map(h => (
+                        <th key={h} style={{ textAlign: 'left', padding: '6px 8px', fontSize: 10, textTransform: 'uppercase', letterSpacing: 0.5, color: TEXT_SUB, borderBottom: `1px solid ${BORDER}` }}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {INDICES_VERRES.map((ind, i) => (
+                      <tr key={ind.indice}>
+                        <td style={{ padding: '6px 8px', fontWeight: 800, whiteSpace: 'nowrap' }}>
+                          {ind.indice}{ind.externe && <span style={{ marginLeft: 6, padding: '1px 6px', borderRadius: 4, fontSize: 9, fontWeight: 900, background: '#f97316', color: '#fff' }}>EXTERNE</span>}
+                        </td>
+                        <td style={{ padding: '6px 8px', color: TEXT_SUB }}>{ind.correction}</td>
+                        <td style={{ padding: '6px 8px', fontWeight: 700, color: GOLD }}>{PRIX_PACK_2_PAIRES.unifocal[i]}</td>
+                        <td style={{ padding: '6px 8px', fontWeight: 700, color: GOLD }}>{PRIX_PACK_2_PAIRES.progressif[i]}</td>
+                        <td style={{ padding: '6px 8px', fontWeight: 700, color: GREEN }}>{PRIX_LPT_CARE.unifocal[i].prix} <span style={{ fontWeight: 500, color: TEXT_SUB }}>({PRIX_LPT_CARE.unifocal[i].sous})</span></td>
+                        <td style={{ padding: '6px 8px', fontWeight: 700, color: GREEN }}>{PRIX_LPT_CARE.progressif[i].prix} <span style={{ fontWeight: 500, color: TEXT_SUB }}>({PRIX_LPT_CARE.progressif[i].sous})</span></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div style={{ fontSize: 11, color: TEXT_SUB, fontStyle: 'italic', marginBottom: 12 }}>{NOTE_FOURCHETTES}</div>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 10, marginBottom: 10 }}>
                 {LPT_CARE_COMMON.map(c => (
@@ -565,7 +579,7 @@ export default function FicheBelgique() {
                   </div>
                 ))}
               </div>
-              <div style={{ fontSize: 11, color: GOLD, fontWeight: 600 }}>💡 {LPT_CARE_COFIDIS_NOTE}</div>
+              <div style={{ fontSize: 11, color: GOLD, fontWeight: 600 }}>💳 {LPT_CARE_PAIEMENT}</div>
             </div>
           </div>
 
