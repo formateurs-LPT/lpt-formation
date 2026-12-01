@@ -6,11 +6,13 @@ import { apiGetCollaborateurByLogin, apiChangerCode, getCollaborateurById } from
 import {
   MODULE_GROUPES, MODULES, NB_FORMATS, niveauPour, prochainNiveau,
   etatModules, statutModule, getResultatsModules, enregistrerResultatModule, modulesOuverts,
-  changerOuvertureModule,
+  changerOuvertureModule, cheminModule,
 } from '@/lib/modulesApresFormation'
+import { isBelgiqueStore } from '@/lib/storeFollowupData'
 import { QUIZ_POSITIONNEMENT } from '@/lib/testPositionnement'
 import { QUIZ_LEGENDE } from '@/lib/quizLegende'
 import { QUIZ_TIGRE } from '@/lib/quizTigre'
+import { QUIZ_BASES_BELGIQUE } from '@/lib/quizBasesBelgique'
 import TestPositionnementPasse, { ResultatQuiz } from '@/components/TestPositionnementPasse'
 
 // Page autonome (comme /espace-collaborateur) — modules après-formation pour
@@ -346,7 +348,7 @@ function CarteNiveau({ nbAcquis, nbOuverts }) {
 
 // Quiz que le formateur ouvre comme un module (test de positionnement, Quiz
 // Légende) : mis en avant tout en haut tant qu'il n'est pas fait.
-const QUIZ = [QUIZ_POSITIONNEMENT, QUIZ_LEGENDE, QUIZ_TIGRE]
+const QUIZ = [QUIZ_POSITIONNEMENT, QUIZ_LEGENDE, QUIZ_TIGRE, QUIZ_BASES_BELGIQUE]
 
 function CarteTest({ quiz, onOuvrir }) {
   return (
@@ -423,7 +425,7 @@ function elastique(depassement, dimension, constante = 0.55) {
   return (depassement * dimension * constante) / (dimension + constante * Math.abs(depassement))
 }
 
-function LecteurModule({ module, etat, onFerme, onMessage, onVisibilite }) {
+function LecteurModule({ module, etat, belgique, onFerme, onMessage, onVisibilite }) {
   const iframeRef = useRef(null)
   const feuilleRef = useRef(null)
   const glisseRef = useRef(null)
@@ -432,10 +434,7 @@ function LecteurModule({ module, etat, onFerme, onMessage, onVisibilite }) {
   // plein exercice. L'état initial vient de la base (bridge-avant.js).
   const [src] = useState(() => {
     const p = new URLSearchParams({ m: module.id, faits: [...etat.formats].join(','), acquis: etat.acquis ? '1' : '0' })
-    // En production, Vercel sert les .html sans extension (granit.html →
-    // /granit/) ; `next dev` ne sert que le chemin exact du fichier.
-    const chemin = process.env.NODE_ENV === 'development' ? module.fichier : `${module.id}/`
-    return `/modules-apres-formation/${chemin}?${p}`
+    return `/modules-apres-formation/${cheminModule(module, belgique)}?${p}`
   })
 
   // Entrée : on laisse le navigateur peindre la feuille hors écran, puis on
@@ -537,6 +536,8 @@ function Dashboard({ session, onLogout }) {
   const [moduleOuvert, setModuleOuvert] = useState(null)
   const [quizOuverts, setQuizOuverts] = useState([])
   const [quizEnCours, setQuizEnCours] = useState(null)
+  // Magasin belge : version belge des modules qui en ont une.
+  const [belgique, setBelgique] = useState(false)
   const [resultatVu, setResultatVu] = useState(null)
   const [feuilleVisible, setFeuilleVisible] = useState(false)
   const [alerte, setAlerte] = useState(null)
@@ -560,6 +561,10 @@ function Dashboard({ session, onLogout }) {
     setOuverts(modulesOuverts(fiche))
     setQuizOuverts(QUIZ.filter(q => Array.isArray(fiche?.modules_ouverts) && fiche.modules_ouverts.includes(q.id)))
     setResultats(res)
+    if (fiche?.magasin_id) {
+      const magasins = await sbSelect('magasins', `id=eq.${fiche.magasin_id}&select=slug`)
+      setBelgique(isBelgiqueStore(magasins?.[0]?.slug))
+    }
   }, [session.id])
 
   useEffect(() => { charger() }, [charger])
@@ -681,6 +686,7 @@ function Dashboard({ session, onLogout }) {
           key={moduleActif.id}
           module={moduleActif}
           etat={etats[moduleActif.id]}
+          belgique={belgique}
           onFerme={surFermetureModule}
           onMessage={surMessage}
           onVisibilite={setFeuilleVisible}

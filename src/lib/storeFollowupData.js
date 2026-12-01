@@ -989,29 +989,25 @@ export const STORES = [
   {
     id: 'fripiers',
     label: 'Fripiers',
+    // Effectif mis à jour depuis le planning Skello semaine 49 (30/11 → 06/12/2026).
+    // Contrat = total de la semaine sans les heures sup.
     sections: [
-      {
-        id: 'manager',
-        label: 'MANAGER',
-        sub: 'Encadrement',
-        collaborateurs: [
-          { id: 'gwen-tate-ferreira-dos-s', prenom: 'Gwen', nom: 'Tate Ferreira Dos S.' },
-        ],
-      },
       {
         id: 'cvo',
         label: 'CVO',
         sub: 'Vendeurs',
         collaborateurs: [
-          { id: 'larah-barette', prenom: 'Larah', nom: 'Barette' },
-          { id: 'michael-ben-tahar', prenom: 'Michael', nom: 'Ben Tahar' },
-          { id: 'christian-ferreira-moneli', prenom: 'Christian', nom: 'Ferreira Moneli' },
-          { id: 'mora-irakoze', prenom: 'Mora', nom: 'Irakoze' },
-          { id: 'jessica-mihigo', prenom: 'Jessica', nom: 'Mihigo' },
-          { id: 'owen-bovesse', prenom: 'Owen', nom: 'Bovesse' },
-          { id: 'marie-helene-yamedjeu', prenom: 'Marie-Hélène', nom: 'Yamedjeu' },
-          { id: 'dounia-huysse', prenom: 'Dounia', nom: 'Huysse' },
-          { id: 'younes-otman', prenom: 'Younes', nom: 'Otman' },
+          { id: 'larah-barette', prenom: 'Larah', nom: 'Barette', contrat: '38h' },
+          { id: 'lina-tlidi', prenom: 'Lina', nom: 'Tlidi', contrat: '38h' },
+          { id: 'christian-ferreira-moneli', prenom: 'Christian', nom: 'Ferreira Moneli', contrat: '38h' },
+          { id: 'alycia-hoyoux', prenom: 'Alycia', nom: 'Hoyoux', contrat: '38h' },
+          { id: 'mora-irakoze', prenom: 'Mora', nom: 'Irakoze', contrat: '30h' },
+          { id: 'jessica-mihigo', prenom: 'Jessica', nom: 'Mihigo', contrat: '30h' },
+          { id: 'owen-bovesse', prenom: 'Owen', nom: 'Bovesse', contrat: '30h' },
+          { id: 'marie-helene-yamedjeu', prenom: 'Marie-Hélène', nom: 'Yamedjeu', contrat: '30h' },
+          { id: 'cristina-garcia-gonda', prenom: 'Cristina', nom: 'García Gonda', contrat: '30h' },
+          { id: 'younes-otman', prenom: 'Younes', nom: 'Otman', contrat: '25h' },
+          { id: 'zoe-simon', prenom: 'Zoé', nom: 'Simon', contrat: '25h' },
         ],
       },
       {
@@ -1019,7 +1015,8 @@ export const STORES = [
         label: 'OPTO',
         sub: 'Opticiens',
         collaborateurs: [
-          { id: 'zaria-nkunzurwanda', prenom: 'Zaria', nom: 'Nkunzurwanda' },
+          { id: 'zaria-nkunzurwanda', prenom: 'Zaria', nom: 'Nkunzurwanda', contrat: '38h' },
+          { id: 'amin-nouach', prenom: 'Amin', nom: 'Nouach', contrat: '38h' },
         ],
       },
       {
@@ -1027,8 +1024,10 @@ export const STORES = [
         label: 'MO/SAV',
         sub: 'Monteurs · SAV',
         collaborateurs: [
-          { id: 'naike-d-almeida-anani', prenom: 'Naïke', nom: 'D\'Almeida Anani' },
-          { id: 'ana-carolina-martins-faria', prenom: 'Ana', nom: 'Carolina Martins Faria' },
+          { id: 'kevin-okitakula-olongo', prenom: 'Kevin', nom: 'Okitakula Olongo', contrat: '38h' },
+          { id: 'simeon-atanasov', prenom: 'Simeon', nom: 'Atanasov', contrat: '38h' },
+          { id: 'kevin-lemarchand', prenom: 'Kevin', nom: 'Lemarchand', contrat: '30h' },
+          { id: 'naike-d-almeida-anani', prenom: 'Naïke', nom: 'D\'Almeida Anani', contrat: '25h' },
         ],
       },
       {
@@ -1036,30 +1035,19 @@ export const STORES = [
         label: 'MO',
         sub: 'Monteurs',
         collaborateurs: [
-          { id: 'maiwenn-claus', prenom: 'Maïwenn', nom: 'Claus' },
-          { id: 'abdoul-aziz-kasse', prenom: 'Abdoul', nom: 'Aziz Kasse' },
-          { id: 'kevin-lemarchand', prenom: 'Kevin', nom: 'Lemarchand' },
-        ],
-      },
-      {
-        id: 'sav',
-        label: 'SAV',
-        sub: 'Service après-vente',
-        collaborateurs: [
-          { id: 'amin-nouach', prenom: 'Amin', nom: 'Nouach' },
-          { id: 'eva-burel', prenom: 'Eva', nom: 'Burel' },
+          { id: 'ana-carolina-martins-faria', prenom: 'Ana Carolina', nom: 'Martins Faria', contrat: '38h' },
+          { id: 'zayneb-hendriks', prenom: 'Zayneb', nom: 'Hendriks', contrat: '38h' },
+          { id: 'maiwenn-claus', prenom: 'Maïwenn', nom: 'Claus', contrat: '38h' },
         ],
       },
       {
         id: 'non-renseigne',
         label: 'NON RENSEIGNÉ',
-        sub: 'Poste non visible cette semaine (absence/congé)',
+        sub: 'Aucun horaire sur le planning cette semaine',
         collaborateurs: [
           { id: 'aljban-nuhiji', prenom: 'Aljban', nom: 'Nuhiji' },
           { id: 'samia-chekkaf', prenom: 'Samia', nom: 'Chekkaf' },
-          { id: 'johan-goossens', prenom: 'Johan', nom: 'Goossens' },
           { id: 'erwan-brahimi', prenom: 'Erwan', nom: 'Brahimi' },
-          { id: 'alycia-hoyoux', prenom: 'Alycia', nom: 'Hoyoux' },
         ],
       },
     ],

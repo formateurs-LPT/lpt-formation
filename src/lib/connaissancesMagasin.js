@@ -11,11 +11,13 @@ import { getMagasinIdBySlug } from '@/lib/collaborateursApi'
 import { MODULE_COMPETENCES, TEST_POSITIONNEMENT_ID } from '@/lib/modulesApresFormation'
 import { QUIZ_LEGENDE } from '@/lib/quizLegende'
 import { QUIZ_TIGRE } from '@/lib/quizTigre'
+import { QUIZ_BASES_BELGIQUE } from '@/lib/quizBasesBelgique'
 
 // Thème d'une question (test de positionnement / quiz expert) -> items du suivi.
 const ITEMS_PAR_THEME = {
   troubles: ['lecture-ordonnance'],
   ordonnance: ['lecture-ordonnance'],
+  saisie: ['lecture-ordonnance'],
   transposition: ['lecture-ordonnance'],
   'unifocal-progressif': ['types-verres'],
   proximite: ['types-verres'],
@@ -33,7 +35,7 @@ const ITEMS_PAR_THEME = {
   progressif: ['verres-progressifs'],
   granit: ['granit'],
 }
-const QUIZ_EXPERTS = [QUIZ_LEGENDE, QUIZ_TIGRE]
+const QUIZ_EXPERTS = [QUIZ_LEGENDE, QUIZ_TIGRE, QUIZ_BASES_BELGIQUE]
 const THEME_QUESTION = Object.fromEntries(QUIZ_EXPERTS.flatMap(quiz => quiz.questions.map(q => [`${quiz.id}:${q.id}`, q.theme])))
 const NOTE_MAX = 4
 

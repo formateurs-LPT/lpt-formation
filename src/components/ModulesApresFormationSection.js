@@ -10,6 +10,8 @@ import {
 import { TEST_NOM, TOTAL_QUESTIONS, dernierTest, bilanParTheme } from '@/lib/testPositionnement'
 import { QUIZ_LEGENDE } from '@/lib/quizLegende'
 import { QUIZ_TIGRE } from '@/lib/quizTigre'
+import { QUIZ_BASES_BELGIQUE } from '@/lib/quizBasesBelgique'
+import { isBelgiqueStore } from '@/lib/storeFollowupData'
 
 // Fiche collaborateur du suivi magasin (formateur uniquement) : accès à
 // /mes-modules, ouverture des modules un par un et résultats. Lecture seule
@@ -297,9 +299,10 @@ function BlocTest({ collab, resultats, ouverts, enCours, onChangerOuverture }) {
   )
 }
 
-// Quiz expert (Quiz Légende, Tyé un tigre ?) : ouvert à la demande, score et
-// erreurs corrigées avec l'explication.
-const QUIZ_EXPERTS = [QUIZ_LEGENDE, QUIZ_TIGRE]
+// Quiz expert (Quiz Légende, Tyé un tigre ?, Les bases en Belgique) : ouvert à
+// la demande, score et erreurs corrigées avec l'explication. Un quiz marqué
+// `pays` n'apparaît que sur les fiches des magasins de ce pays.
+const QUIZ_EXPERTS = [QUIZ_LEGENDE, QUIZ_TIGRE, QUIZ_BASES_BELGIQUE]
 
 function BlocQuizExpert({ quizExpert, collab, resultats, enCours, onChangerOuverture }) {
   const [voirErreurs, setVoirErreurs] = useState(false)
@@ -437,7 +440,7 @@ export default function ModulesApresFormationSection({ store, collaborateur, cre
       </div>
       <BlocAcces collab={collab} onCree={charger} />
       <BlocTest collab={collab} resultats={resultats} ouverts={ouverts} enCours={moduleEnCours} onChangerOuverture={changerOuverture} />
-      {QUIZ_EXPERTS.map(q => (
+      {QUIZ_EXPERTS.filter(q => !q.pays || (q.pays === 'belgique') === isBelgiqueStore(store.id)).map(q => (
         <BlocQuizExpert key={q.id} quizExpert={q} collab={collab} resultats={resultats} enCours={moduleEnCours} onChangerOuverture={changerOuverture} />
       ))}
       <p style={{ fontSize: 12.5, color: 'var(--text-m)', margin: '0 0 14px', lineHeight: 1.5 }}>

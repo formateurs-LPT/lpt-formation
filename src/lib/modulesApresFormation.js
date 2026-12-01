@@ -9,14 +9,14 @@ import { stripAccents } from '@/lib/collaborateursApi'
 
 export const MODULE_GROUPES = [
   { titre: 'Verres', modules: [
-    { id: 'proximite', nom: 'Le verre de proximité', fichier: 'proximite.html' },
-    { id: 'clariteens', nom: 'Les verres Clariteens', fichier: 'clariteens.html' },
+    { id: 'proximite', nom: 'Le verre de proximité', fichier: 'proximite.html', fichierBelgique: 'proximite-belgique.html' },
+    { id: 'clariteens', nom: 'Les verres Clariteens', fichier: 'clariteens.html', fichierBelgique: 'clariteens-belgique.html' },
     { id: 'zenprotect', nom: 'Le verre Zen Protect', fichier: 'zenprotect.html' },
     { id: 'traitements', nom: 'Les traitements de verres', fichier: 'traitements.html' },
   ] },
   { titre: 'Vente', modules: [
     { id: 'decouverte', nom: 'La découverte du besoin', fichier: 'decouverte.html' },
-    { id: 'progressif', nom: 'Convaincre avec le progressif', fichier: 'progressif.html' },
+    { id: 'progressif', nom: 'Convaincre avec le progressif', fichier: 'progressif.html', fichierBelgique: 'progressif-belgique.html' },
     { id: 'troisieme-paire', nom: 'La troisième paire', fichier: 'troisieme-paire.html' },
   ] },
   { titre: 'Fabrication et tiers payant', modules: [
@@ -33,6 +33,8 @@ export const TEST_POSITIONNEMENT_ID = 'positionnement'
 export const QUIZ_LEGENDE_ID = 'legende'
 // Tyé un tigre ? (src/lib/quizTigre.js) : le quiz le plus dur, 39 questions.
 export const QUIZ_TIGRE_ID = 'tigre'
+// Les bases (src/lib/quizBasesBelgique.js) : fondamentaux, magasins belges.
+export const QUIZ_BASES_BELGIQUE_ID = 'bases-belgique'
 export const NB_FORMATS = 4
 
 // Niveau selon le nombre de modules acquis (test réussi au moins une fois).
@@ -120,7 +122,7 @@ export function modulesOuverts(collaborateur) {
 /** Relit la fiche juste avant d'écrire, pour ne pas écraser une ouverture
  * faite entre-temps depuis un autre écran. Renvoie la nouvelle liste ou null. */
 export async function changerOuvertureModule(collaborateurId, moduleId, ouvrir) {
-  if (!MODULES.some(m => m.id === moduleId) && ![TEST_POSITIONNEMENT_ID, QUIZ_LEGENDE_ID, QUIZ_TIGRE_ID].includes(moduleId)) return null
+  if (!MODULES.some(m => m.id === moduleId) && ![TEST_POSITIONNEMENT_ID, QUIZ_LEGENDE_ID, QUIZ_TIGRE_ID, QUIZ_BASES_BELGIQUE_ID].includes(moduleId)) return null
   const rows = await sbSelect('collaborateurs', `id=eq.${collaborateurId}&select=modules_ouverts`)
   if (!rows?.length) return null
   const actuels = Array.isArray(rows[0].modules_ouverts) ? rows[0].modules_ouverts : []
@@ -237,8 +239,16 @@ export function moduleDeSession(activeModule) {
   return MODULES.find(m => m.id === activeModule.slice(PREFIXE_SESSION.length)) || null
 }
 
-/** URL du module HTML (Vercel sert les .html sans extension en production). */
+/** Chemin du fichier HTML du module (Vercel sert les .html sans extension en
+ * production ; `next dev` ne sert que le chemin exact du fichier). Les
+ * collaborateurs des magasins belges ont leur version (fichierBelgique : Pack
+ * 2 paires au lieu du 1=1, sans prix français), même id donc mêmes résultats. */
+export function cheminModule(module, belgique = false) {
+  const fichier = belgique && module.fichierBelgique ? module.fichierBelgique : module.fichier
+  return process.env.NODE_ENV === 'development' ? fichier : `${fichier.replace(/\.html$/, '')}/`
+}
+
+/** URL du module HTML. */
 export function urlModule(module, params = {}) {
-  const chemin = process.env.NODE_ENV === 'development' ? module.fichier : `${module.id}/`
-  return `/modules-apres-formation/${chemin}?${new URLSearchParams({ m: module.id, ...params })}`
+  return `/modules-apres-formation/${cheminModule(module)}?${new URLSearchParams({ m: module.id, ...params })}`
 }
