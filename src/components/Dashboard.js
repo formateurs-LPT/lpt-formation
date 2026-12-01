@@ -2035,6 +2035,7 @@ export default function Dashboard({ pName, onLaunchModule, onOpenRoom, onOpenTv,
           onLaunchModule={(moduleId, journeeId) => onLaunchModule(moduleId, 'onboarding-modules-belgique', journeeId)}
           onEndRoom={handleEndRoomClick}
           onLaunchPeerQuiz={() => { setObReturnJournee('journee2'); setObReturnView('onboarding-belgique'); setActiveView('peer-quiz') }}
+          onOpenApprendreLipto={() => setActiveView('apprendre-lipto')}
           initialJournee={returnJourneeBelgique}
         />
       </TrainerPage>

@@ -22,6 +22,7 @@ import ModuleOptique from '@/components/modules/ModuleOptique'
 import ModuleOffres from '@/components/modules/ModuleOffres'
 import ModuleEntreprise from '@/components/modules/ModuleEntreprise'
 import ModuleTrameAccueil from '@/components/modules/ModuleTrameAccueil'
+import ModuleTrameComplete from '@/components/modules/ModuleTrameComplete'
 import ModuleReveilAcquis from '@/components/modules/ModuleReveilAcquis'
 import ModuleMontures from '@/components/modules/ModuleMontures'
 import ModuleMiniJeux from '@/components/modules/ModuleMiniJeux'
@@ -403,7 +404,9 @@ export default function Page() {
     resumeDashboardOnboarding(moduleReturnTo === 'onboarding-modules-belgique' ? returnJourneeBelgique : null)
   }
   const handleTerminateToJournee1 = () => resumeDashboardOnboarding('journee1')
-  const handleTerminateToJournee4 = () => resumeDashboardOnboarding('journee4')
+  // En Belgique, les modules SAV sont en Journée 5 (montage et outlet restent
+  // en Journée 4) : on revient sur la journée qui a lancé le module.
+  const handleTerminateToJournee4 = () => resumeDashboardOnboarding(moduleReturnTo === 'onboarding-modules-belgique' ? (returnJourneeBelgique || 'journee4') : 'journee4')
   const handleOpenPlanning = () => setView('planning')
 
   if (!appReady) {
@@ -495,6 +498,9 @@ export default function Page() {
           pName={pName}
           onBack={handleBackToModules}
         />
+      )}
+      {view === 'module-trame-complete' && (
+        <ModuleTrameComplete onBack={handleBackToModules} />
       )}
       {view === 'module-trame-accueil' && (
         <ModuleTrameAccueil

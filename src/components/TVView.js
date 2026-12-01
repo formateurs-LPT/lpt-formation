@@ -1,11 +1,12 @@
 'use client'
 import { useState, useEffect, useRef } from 'react'
 import { ModuleApresFormationTV } from '@/components/modules/ModuleApresFormationSession'
+import TrameCompleteSlides from '@/components/modules/TrameCompleteSlides'
 import { moduleDeSession } from '@/lib/modulesApresFormation'
 import Image from 'next/image'
 import { useModuleSync } from '@/lib/useModuleSync'
 import { moduleDataPour, ORD_COLS, ORD_EXAMPLE, SAISIE_EXERCISES, SAISIE_ROUNDS, TRAME_ACCUEIL_POINTS, TRAME_ACCUEIL_POINTS_BELGIQUE, MUTUELLES_BELGIQUE, MONTAGE_TRAITEMENTS, PACK_2_PAIRES_CARACTERISTIQUES, PRIX_PACK_2_PAIRES } from '@/lib/modulesData'
-import { TablePrixIndices, AminciVue, AminciIntro, AminciADire, LptCareVue } from '@/components/modules/OffresBelgique'
+import { TablePrixIndices, AminciVue, AminciIntro, AminciADire, LptCareVue, LogoLptCare } from '@/components/modules/OffresBelgique'
 import { PLANNING_JOURS } from '@/lib/planningData'
 import { sbSelect, SESSION_CODE, fetchOpenAnswers, getSharedState, getRoomSharedState, setRoomSharedState, getWeeklySharedState } from '@/lib/supabase'
 import { fetchOnlineParticipantsList } from '@/lib/participantPresence'
@@ -4788,12 +4789,17 @@ function TVOffresPackPlan({ step = 0 }) {
 // conditions après « Révéler » côté formateur — offres_care_revele).
 function TVOffresLptCare({ revele }) {
   return (
-    <div style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #03112a 0%, #04220f 100%)', display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '36px 64px' }}>
-      <div style={{ textAlign: 'center', marginBottom: 32 }}>
-        <div style={{ fontSize: 15, fontWeight: 700, color: '#4ade80', textTransform: 'uppercase', letterSpacing: 3, marginBottom: 8 }}>Nouveauté Belgique</div>
-        <div style={{ fontSize: 52, fontWeight: 900, color: '#fff' }}>LPT Care</div>
+    <div style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #03112a 0%, #04220f 100%)', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 56, alignItems: 'center', padding: '36px 64px' }}>
+      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+        <LogoLptCare largeur={760} />
       </div>
-      <LptCareVue revele={revele} grand />
+      <div>
+        <div style={{ marginBottom: 28 }}>
+          <div style={{ fontSize: 15, fontWeight: 700, color: '#4ade80', textTransform: 'uppercase', letterSpacing: 3, marginBottom: 8 }}>Nouveauté Belgique</div>
+          <div style={{ fontSize: 52, fontWeight: 900, color: '#fff' }}>LPT Care</div>
+        </div>
+        <LptCareVue revele={revele} grand colonne />
+      </div>
     </div>
   )
 }
@@ -10030,6 +10036,10 @@ export default function TVView() {
           <TVTraitementsVerres belgique={!!sharedState?.session_belgique} />
         ) : activeModule === 'offres' && sharedState?.offres_aminci ? (
           <TVOffresAminci cran={sharedState?.offres_aminci_cran ?? 0} />
+        ) : activeModule === 'trame-complete' && !isLobby ? (
+          <div style={{ position: 'fixed', inset: 0, zIndex: 5 }}>
+            <TrameCompleteSlides slide={sharedState?.tc_slide ?? 0} revele={sharedState?.tc_revele ?? 0} />
+          </div>
         ) : isLobby && activeModule === 'simulation-accueil' ? (
           <TVSimulationLobby sessionCode={sessionCode} />
         ) : isLobby ? (

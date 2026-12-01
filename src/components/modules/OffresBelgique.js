@@ -80,15 +80,30 @@ export function TablePrixIndices({ colonnes, couleur = OR, grand = false }) {
 const VERT = '#22c55e'
 const ANIM_VUE = '@keyframes lptCareVue { from { opacity: 0; transform: translateY(14px) scale(.985) } to { opacity: 1; transform: none } } @media (prefers-reduced-motion: reduce) { .lpt-care-vue { animation: none !important } } .lpt-care-carac { grid-template-columns: repeat(4, minmax(0, 1fr)) } @media (max-width: 900px) { .lpt-care-carac { grid-template-columns: repeat(2, minmax(0, 1fr)) } }'
 
-export function LptCareVue({ revele, grand = false }) {
+// Logo LPT Care animé (GIF fourni par Thomas le 01/12), dans la colonne de
+// gauche comme le verre des pages Unifocal / Progressif. Le GIF a des coins
+// gris (arrondi de 58 px sur 888 × 356) : un arrondi un peu plus large les masque.
+export function LogoLptCare({ largeur = 520 }) {
+  return (
+    <div style={{ animation: 'lptCareFlotte 4s ease-in-out infinite', pointerEvents: 'none' }}>
+      <style>{'@keyframes lptCareFlotte { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-10px) } } @media (prefers-reduced-motion: reduce) { .lpt-care-logo { animation: none !important } }'}</style>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="lpt-care-logo" src="/assets/lpt-care-anime.gif" alt="LPT Care" width={888} height={356}
+        style={{ display: 'block', width: largeur, maxWidth: '100%', height: 'auto', borderRadius: '7.6% / 19%', clipPath: 'inset(1px round 7.6% / 19%)', boxShadow: `0 0 48px ${VERT}30, 0 14px 36px rgba(0,0,0,0.35)` }} />
+    </div>
+  )
+}
+
+// colonne : affichée à droite du logo (grille des caractéristiques en 2 × 2).
+export function LptCareVue({ revele, grand = false, colonne = false }) {
   const t = (n) => grand ? Math.round(n * 1.4) : n
   const carte = { background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 14, padding: grand ? '16px 22px' : '11px 16px' }
   return (
-    <div key={revele ? 'v2' : 'v1'} className="lpt-care-vue" style={{ animation: 'lptCareVue .45s cubic-bezier(0.22,1,0.36,1)', width: '100%', maxWidth: grand ? 1400 : 960, margin: '0 auto' }}>
+    <div key={revele ? 'v2' : 'v1'} className="lpt-care-vue" style={{ animation: 'lptCareVue .45s cubic-bezier(0.22,1,0.36,1)', width: '100%', maxWidth: colonne ? 'none' : grand ? 1400 : 960, margin: '0 auto' }}>
       <style>{ANIM_VUE}</style>
       {!revele ? (
         <>
-          <div className="lpt-care-carac" style={{ display: 'grid', gap: grand ? 14 : 10, marginBottom: grand ? 26 : 18 }}>
+          <div className="lpt-care-carac" style={{ display: 'grid', gap: grand ? 14 : 10, marginBottom: grand ? 26 : 18, ...(colonne ? { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' } : {}) }}>
             {LPT_CARE_CARACTERISTIQUES.map(c => (
               <div key={c.text} style={{ ...carte, borderLeft: `${grand ? 4 : 3}px solid ${VERT}` }}>
                 <div style={{ fontSize: t(14), fontWeight: 700, color: '#fff', lineHeight: 1.3 }}>{c.text}</div>

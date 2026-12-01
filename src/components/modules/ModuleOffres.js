@@ -7,7 +7,7 @@ import { fetchTrainerQuizAnswers } from '@/lib/participantNames'
 import { useAutoRevealCorrection, NotAnsweredList } from '@/lib/useAutoRevealCorrection'
 import { countVotesPerOption } from '@/lib/quizVotes'
 import { OFFRES_QUIZ, PACK_2_PAIRES_CARACTERISTIQUES, PRIX_PACK_2_PAIRES } from '@/lib/modulesData'
-import { TablePrixIndices, AminciVue, AminciIntro, AminciADire, LptCareVue } from '@/components/modules/OffresBelgique'
+import { TablePrixIndices, AminciVue, AminciIntro, AminciADire, LptCareVue, LogoLptCare } from '@/components/modules/OffresBelgique'
 import { NextPagePreview } from '@/lib/trainerPreview'
 
 import { QUIZ_OPTION_COLORS as OPTION_COLORS } from '@/lib/constants'
@@ -586,19 +586,25 @@ function CoursLptCare({ onPrev, onNext, onBack }) {
         >✕ Quitter</button>
       </div>
 
-      <div style={{ textAlign: 'center', marginBottom: 18, flexShrink: 0 }}>
-        <div style={{ fontSize: 11, fontWeight: 700, color: '#4ade80', textTransform: 'uppercase', letterSpacing: 2, marginBottom: 6 }}>Nouveauté Belgique</div>
-        <div style={{ fontSize: 28, fontWeight: 900, color: '#fff' }}>LPT Care</div>
-      </div>
-
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-        <LptCareVue revele={revele} />
-        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 20 }}>
-          <button onClick={basculer} style={revele
-            ? { background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.15)', color: '#fff', padding: '13px 32px', borderRadius: 12, fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }
-            : { background: 'linear-gradient(135deg, #22c55e, #16a34a)', border: 'none', color: '#fff', padding: '13px 40px', borderRadius: 12, fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 6px 24px rgba(34,197,94,0.45)' }}>
-            {revele ? '← Retour' : 'Révéler →'}
-          </button>
+      {/* Même format que les pages Unifocal / Progressif : l'illustration à
+          gauche (logo LPT Care animé), le contenu à droite. */}
+      <div style={{ flex: 1, display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: isMobile ? 20 : 40, alignItems: 'center' }}>
+        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+          <LogoLptCare largeur={isMobile ? 320 : 520} />
+        </div>
+        <div>
+          <div style={{ marginBottom: 18 }}>
+            <div style={{ fontSize: 11, fontWeight: 700, color: '#4ade80', textTransform: 'uppercase', letterSpacing: 2, marginBottom: 6 }}>Nouveauté Belgique</div>
+            <div style={{ fontSize: 28, fontWeight: 900, color: '#fff' }}>LPT Care</div>
+          </div>
+          <LptCareVue revele={revele} colonne />
+          <div style={{ display: 'flex', justifyContent: 'center', marginTop: 20 }}>
+            <button onClick={basculer} style={revele
+              ? { background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.15)', color: '#fff', padding: '13px 32px', borderRadius: 12, fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }
+              : { background: 'linear-gradient(135deg, #22c55e, #16a34a)', border: 'none', color: '#fff', padding: '13px 40px', borderRadius: 12, fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 6px 24px rgba(34,197,94,0.45)' }}>
+              {revele ? '← Retour' : 'Révéler →'}
+            </button>
+          </div>
         </div>
       </div>
 

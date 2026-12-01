@@ -1374,6 +1374,8 @@ export const MODULE_DATA = {
   'entreprise':       { pages: ENTREPRISE_PAGES,         quiz: ENTREPRISE_QUIZ,    label: "Présentation de l'entreprise", sub: 'Mission · Histoire · Culture LPT' },
   'verre-progressif': { pages: PROGRESSIF_PAGES,         quiz: PROGRESSIF_QUIZ,    label: 'Le Verre Progressif',          sub: 'Anatomie · Vente · Objections · Quiz J+14' },
   'trame-accueil':    { pages: TRAME_ACCUEIL_PAGES,      quiz: [],                 label: "Trame d'accueil",              sub: 'Bonjour · Concept · Examen de vue' },
+  // Belgique J3 (01/12) : slides de Thomas, pilotées par tc_slide / tc_revele.
+  'trame-complete':   { pages: [{ id: 'slides', type: 'trame-complete' }], quiz: [], label: "Trame d'accueil complète", sub: 'Trame · Pack 2 paires · Objections · Mise en situation' },
   'montures':         { pages: [{ id: 'materiaux', type: 'montures-materiaux', titre: "D'après vous, les montures sont fabriquées avec quels matériaux ?" }, { id: 'acetate', type: 'montures-acetate' }, { id: 'metal', type: 'montures-metal' }, { id: 'injecte', type: 'montures-injecte' }], quiz: [], label: 'Connaissances Montures', sub: 'Acétate · Métal · Injecté' },
   'retraits':         { pages: RETRAITS_PAGES,   quiz: RETRAITS_QUIZ,   label: 'Les Retraits',      sub: 'SMS · Recherche · Essayage · Signature' },
   'ajustages':        { pages: AJUSTAGES_PAGES,  quiz: AJUSTAGES_QUIZ,  label: 'Les Ajustages',     sub: 'Confort · Acétate · Métal · Règles d\'or' },

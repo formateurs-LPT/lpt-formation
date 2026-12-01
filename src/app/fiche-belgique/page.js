@@ -163,15 +163,16 @@ export default function FicheBelgique() {
               </div>
             </div>
             <p style={{ fontSize: 13, color: TEXT_SUB, maxWidth: 480, lineHeight: 1.6 }}>
-              Fiche récapitulative de la formation · 4 journées · 9 modules
+              Fiche récapitulative de la formation · 5 journées
             </p>
             {/* Badges journées */}
             <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
               {[
                 { label: 'J1 · Les fondamentaux', color: BLUE_L },
                 { label: 'J2 · Offres & Vente', color: GOLD },
-                { label: 'J3 · Mesures & Remboursements', color: RED_BE },
-                { label: 'J4 · Terrain', color: GREEN },
+                { label: 'J3 · Mesures, remboursements & accueil', color: RED_BE },
+                { label: 'J4 · Lipto, montage & outlet', color: GREEN },
+                { label: 'J5 · Simulation finale & SAV', color: PURPLE },
               ].map(({ label, color }) => (
                 <span key={label} style={{ fontSize: 10, fontWeight: 700, color, background: `${color}18`, border: `1px solid ${color}50`, borderRadius: 20, padding: '4px 12px', textTransform: 'uppercase', letterSpacing: 1 }}>
                   {label}
@@ -586,7 +587,7 @@ export default function FicheBelgique() {
           {/* ─── Bande J3 ─────────────────────────────────────────── */}
           <div className="print-band" style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 8, marginBottom: 4 }}>
             <div style={{ flex: 1, height: 1, background: `${RED_BE}40` }} />
-            <span style={{ fontSize: 10, fontWeight: 800, color: RED_BE, textTransform: 'uppercase', letterSpacing: 3 }}>Journée 3 · Mesures & Remboursements</span>
+            <span style={{ fontSize: 10, fontWeight: 800, color: RED_BE, textTransform: 'uppercase', letterSpacing: 3 }}>Journée 3 · Mesures, remboursements & accueil</span>
             <div style={{ flex: 1, height: 1, background: `${RED_BE}40` }} />
           </div>
 
@@ -725,51 +726,62 @@ export default function FicheBelgique() {
             </div>
           </div>
 
+          {/* ── 9. TRAME D'ACCUEIL COMPLÈTE (J3) ── */}
+          <div className="print-section" style={{ background: BG2, border: `1px solid ${BORDER}`, borderRadius: 18, padding: '24px 26px' }}>
+            <SectionTitle accent={GOLD}>9 · Trame d'accueil complète</SectionTitle>
+            <Card accent={GOLD}>
+              <div style={{ fontSize: 13, color: TEXT_SUB, lineHeight: 1.65 }}>
+                L'accueil du client <strong style={{ color: TEXT }}>du début à la fin</strong>, dans la suite de la trame d'accueil vue en Journée 2.
+              </div>
+            </Card>
+          </div>
+
           {/* ─── Bande J4 ─────────────────────────────────────────── */}
           <div className="print-band" style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 8, marginBottom: 4 }}>
             <div style={{ flex: 1, height: 1, background: `${GREEN}40` }} />
-            <span style={{ fontSize: 10, fontWeight: 800, color: GREEN, textTransform: 'uppercase', letterSpacing: 3 }}>Journée 4 · Terrain</span>
+            <span style={{ fontSize: 10, fontWeight: 800, color: GREEN, textTransform: 'uppercase', letterSpacing: 3 }}>Journée 4 · Lipto, montage & outlet</span>
             <div style={{ flex: 1, height: 1, background: `${GREEN}40` }} />
           </div>
 
-          {/* ── 9. J4 TERRAIN ── */}
+          {/* ── 10. J4 ── */}
           <div className="print-section" style={{ background: BG2, border: `1px solid ${BORDER}`, borderRadius: 18, padding: '24px 26px' }}>
-            <SectionTitle accent={GREEN}>9 · Mise en situation terrain</SectionTitle>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+            <SectionTitle accent={GREEN}>10 · Lipto, montage et montures outlet</SectionTitle>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
+              {[
+                { icon: '🚀', titre: 'Apprendre avec Lipto', desc: 'Les mini-simulations Lipto : accueil, recherche des besoins, progressif, vente, SAV.' },
+                { icon: '⏱️', titre: 'Le montage', desc: 'Des lunettes en 10 minutes — upgrade & adaptation.' },
+                { icon: '📦', titre: 'Montures Outlet', desc: 'Anticiper les ruptures de stock monture.' },
+              ].map(({ icon, titre, desc }) => (
+                <Card key={titre} accent={GREEN} style={{ padding: '14px 18px' }}>
+                  <div style={{ fontSize: 14, fontWeight: 800, color: TEXT, marginBottom: 6 }}>{icon} {titre}</div>
+                  <div style={{ fontSize: 12, color: TEXT_SUB, lineHeight: 1.55 }}>{desc}</div>
+                </Card>
+              ))}
+            </div>
+          </div>
 
-              <Card accent={BLUE_L}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
-                  <div style={{ width: 40, height: 40, borderRadius: 12, background: `${BLUE_L}20`, border: `2px solid ${BLUE_L}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, flexShrink: 0 }}>🧑‍💼</div>
-                  <div>
-                    <div style={{ fontSize: 10, fontWeight: 800, color: BLUE_L, textTransform: 'uppercase', letterSpacing: 1.5, marginBottom: 2 }}>CVO</div>
-                    <div style={{ fontSize: 14, fontWeight: 800, color: TEXT }}>En magasin</div>
-                  </div>
-                </div>
-                <div style={{ fontSize: 12, color: TEXT_SUB, lineHeight: 1.65 }}>
-                  Les Conseillers Vendeurs Optique partent en magasin <strong style={{ color: TEXT }}>en binôme</strong> pour une mise en situation réelle : accueil client, trame, offres.
-                </div>
-                <div style={{ marginTop: 12 }}>
-                  <Tag color={BLUE_L}>Binôme</Tag>
-                </div>
-              </Card>
+          {/* ─── Bande J5 ─────────────────────────────────────────── */}
+          <div className="print-band" style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 8, marginBottom: 4 }}>
+            <div style={{ flex: 1, height: 1, background: `${PURPLE}40` }} />
+            <span style={{ fontSize: 10, fontWeight: 800, color: PURPLE, textTransform: 'uppercase', letterSpacing: 3 }}>Journée 5 · Simulation finale & SAV</span>
+            <div style={{ flex: 1, height: 1, background: `${PURPLE}40` }} />
+          </div>
 
-              <Card accent={GOLD}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
-                  <div style={{ width: 40, height: 40, borderRadius: 12, background: `${GOLD}20`, border: `2px solid ${GOLD}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, flexShrink: 0 }}>🔧</div>
-                  <div>
-                    <div style={{ fontSize: 10, fontWeight: 800, color: GOLD, textTransform: 'uppercase', letterSpacing: 1.5, marginBottom: 2 }}>MO / SAV</div>
-                    <div style={{ fontSize: 14, fontWeight: 800, color: TEXT }}>Retraits & SAV</div>
-                  </div>
-                </div>
-                <div style={{ fontSize: 12, color: TEXT_SUB, lineHeight: 1.65 }}>
-                  Les Monteurs-Opticiens et profils SAV restent avec le formateur pour traiter ensemble les <strong style={{ color: TEXT }}>retraits de commandes</strong> et les <strong style={{ color: TEXT }}>demandes SAV</strong> en conditions réelles.
-                </div>
-                <div style={{ marginTop: 12, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  <Tag color={GOLD}>Retraits</Tag>
-                  <Tag color={GOLD}>SAV</Tag>
-                </div>
-              </Card>
-
+          {/* ── 11. J5 ── */}
+          <div className="print-section" style={{ background: BG2, border: `1px solid ${BORDER}`, borderRadius: 18, padding: '24px 26px' }}>
+            <SectionTitle accent={PURPLE}>11 · Simulation finale et SAV</SectionTitle>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
+              {[
+                { icon: '🎬', titre: 'Simulation finale avec Lipto', desc: 'Lipto entre en magasin — vos collaborateurs l’accueillent.' },
+                { icon: '🔧', titre: 'Les Ajustages', desc: "Confort · Acétate · Métal · Règles d'or." },
+                { icon: '📦', titre: 'Les Retraits', desc: 'SMS · Recherche · Essayage · Signature.' },
+                { icon: '🔄', titre: 'Les RAZ', desc: 'Recommandes · Process · Dernier recours.' },
+              ].map(({ icon, titre, desc }) => (
+                <Card key={titre} accent={PURPLE} style={{ padding: '14px 18px' }}>
+                  <div style={{ fontSize: 14, fontWeight: 800, color: TEXT, marginBottom: 6 }}>{icon} {titre}</div>
+                  <div style={{ fontSize: 12, color: TEXT_SUB, lineHeight: 1.55 }}>{desc}</div>
+                </Card>
+              ))}
             </div>
           </div>
 
@@ -778,9 +790,9 @@ export default function FicheBelgique() {
             <SectionTitle accent={PURPLE}>En complément — Consolidation des acquis</SectionTitle>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
               {[
-                { icon: '⚡', titre: 'Réveil des acquis', desc: 'FAQ et quiz de consolidation sur les 3 journées. Disponible à tout moment de la formation.', color: GOLD },
+                { icon: '⚡', titre: 'Réveil des acquis', desc: 'FAQ et quiz de consolidation sur les 5 journées. Disponible à tout moment de la formation.', color: GOLD },
                 { icon: '🎮', titre: 'Mini Jeux', desc: '« Accueil-moi si tu peux » — jeu de rôle interactif sur la trame d\'accueil.', color: PURPLE },
-                { icon: '🏆', titre: 'Quiz Final', desc: '26 questions couvrant toute la formation — valide les acquis de l\'onboarding.', color: '#c9a227' },
+                { icon: '🏆', titre: 'Quiz Final', desc: '32 questions couvrant toute la formation — valide les acquis de l\'onboarding.', color: '#c9a227' },
               ].map(({ icon, titre, desc, color }) => (
                 <div key={titre} style={{ background: CARD, border: `1px solid ${BORDER}`, borderTop: `3px solid ${color}`, borderRadius: 12, padding: '16px 18px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>

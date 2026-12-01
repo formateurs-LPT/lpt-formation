@@ -8,8 +8,11 @@ import {
 import { getLegacySessionCode, isDynamicRoomCode } from '@/lib/sessionCode'
 import { getLiveTrainerRoomCode, trainerLoginFromDisplayName } from '@/lib/sessionRoom'
 import ConfirmModal from '@/components/ConfirmModal'
+import { peutLancerSimulationFinale } from '@/lib/atelierSimulation'
 
-const JOURNEES_BELGIQUE = (onLaunchModule, onLaunchPeerQuiz) => [
+// 5 journées depuis le 01/12 (demande de Thomas) : J4 Lipto, montage et
+// outlet ; J5 Simulation finale et SAV. Contenu des modules inchangé.
+const JOURNEES_BELGIQUE = ({ onLaunchModule, onLaunchPeerQuiz, onOpenApprendreLipto, onLaunchSimulationFinale }) => [
   {
     id: 'journee1',
     numero: 1,
@@ -96,7 +99,7 @@ const JOURNEES_BELGIQUE = (onLaunchModule, onLaunchPeerQuiz) => [
     id: 'journee3',
     numero: 3,
     titre: 'Journée 3',
-    sub: 'La prise de mesures',
+    sub: "La prise de mesures et la trame d'accueil complète",
     modules: [
       {
         visual: 'image', src: '/assets/LPT003-EFO-001.avif',
@@ -110,31 +113,25 @@ const JOURNEES_BELGIQUE = (onLaunchModule, onLaunchPeerQuiz) => [
         sub: 'Remboursements · INAMI · Mutuelles belges',
         onClick: () => onLaunchModule('mutuelles-inami', 'journee3'),
       },
+      {
+        visual: 'emoji', icon: '🤝',
+        label: "Trame d'accueil complète",
+        sub: 'Trame · Pack 2 paires · Objections · Mise en situation',
+        onClick: () => onLaunchModule('trame-complete', 'journee3'),
+      },
     ],
   },
   {
     id: 'journee4',
     numero: 4,
     titre: 'Journée 4',
-    sub: 'Le SAV — Retraits, Ajustages & Recommandes',
+    sub: 'Lipto, le montage et les montures outlet',
     modules: [
       {
-        visual: 'emoji', icon: '📦',
-        label: 'Les Retraits',
-        sub: 'SMS · Recherche · Essayage · Signature',
-        onClick: () => onLaunchModule('retraits', 'journee4'),
-      },
-      {
-        visual: 'emoji', icon: '🔧',
-        label: 'Les Ajustages',
-        sub: "Confort · Acétate · Métal · Règles d'or",
-        onClick: () => onLaunchModule('ajustages', 'journee4'),
-      },
-      {
-        visual: 'emoji', icon: '🔄',
-        label: 'Les RAZ',
-        sub: 'Recommandes · Process · Dernier recours',
-        onClick: () => onLaunchModule('raz', 'journee4'),
+        visual: 'emoji', icon: '🚀',
+        label: 'Apprendre avec Lipto',
+        sub: 'Les mini-simulations Lipto',
+        onClick: () => onOpenApprendreLipto?.(),
       },
       {
         visual: 'emoji', icon: '⏱️',
@@ -147,6 +144,38 @@ const JOURNEES_BELGIQUE = (onLaunchModule, onLaunchPeerQuiz) => [
         label: 'Montures Outlet',
         sub: 'Anticiper les ruptures de stock monture',
         onClick: () => onLaunchModule('montures-outlet', 'journee4'),
+      },
+    ],
+  },
+  {
+    id: 'journee5',
+    numero: 5,
+    titre: 'Journée 5',
+    sub: 'La simulation finale et le SAV',
+    modules: [
+      {
+        visual: 'emoji', icon: '🎬',
+        label: 'Simulation finale avec Lipto',
+        sub: 'Lipto entre en magasin — vos collaborateurs l’accueillent',
+        onClick: () => onLaunchSimulationFinale(),
+      },
+      {
+        visual: 'emoji', icon: '🔧',
+        label: 'Les Ajustages',
+        sub: "Confort · Acétate · Métal · Règles d'or",
+        onClick: () => onLaunchModule('ajustages', 'journee5'),
+      },
+      {
+        visual: 'emoji', icon: '📦',
+        label: 'Les Retraits',
+        sub: 'SMS · Recherche · Essayage · Signature',
+        onClick: () => onLaunchModule('retraits', 'journee5'),
+      },
+      {
+        visual: 'emoji', icon: '🔄',
+        label: 'Les RAZ',
+        sub: 'Recommandes · Process · Dernier recours',
+        onClick: () => onLaunchModule('raz', 'journee5'),
       },
     ],
   },
@@ -209,9 +238,12 @@ function JourneeModulesBelgique({ journee, onBack, onLaunchModule }) {
 }
 
 // ── Step 3 : Sélection de la journée ─────────────────────────────
-function SessionModulesBelgique({ pName, onBack, onLaunchModule, onEndRoom, onLaunchPeerQuiz, initialJournee = null }) {
+function SessionModulesBelgique({ pName, onBack, onLaunchModule, onEndRoom, onLaunchPeerQuiz, onOpenApprendreLipto, initialJournee = null }) {
   const [selectedJournee, setSelectedJournee] = useState(initialJournee)
-  const journees = JOURNEES_BELGIQUE(onLaunchModule, onLaunchPeerQuiz)
+  // Simulation finale : même accès que côté France (atelierSimulation.js).
+  const [simulationRefusee, setSimulationRefusee] = useState(false)
+  const onLaunchSimulationFinale = () => (peutLancerSimulationFinale(pName) ? onLaunchModule('simulation-accueil', 'journee5') : setSimulationRefusee(true))
+  const journees = JOURNEES_BELGIQUE({ onLaunchModule, onLaunchPeerQuiz, onOpenApprendreLipto, onLaunchSimulationFinale })
   const dateStr = new Date().toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
   const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : ''
   const [roomCode, setRoomCode] = useState('')
@@ -280,8 +312,22 @@ function SessionModulesBelgique({ pName, onBack, onLaunchModule, onEndRoom, onLa
   }
 
   if (selectedJournee) {
-    const journee = journees.find(j => j.id === selectedJournee)
-    return <JourneeModulesBelgique journee={journee} onBack={() => setSelectedJournee(null)} onLaunchModule={onLaunchModule} />
+    const journee = journees.find(j => j.id === selectedJournee) || journees[0]
+    return (
+      <>
+        <JourneeModulesBelgique journee={journee} onBack={() => setSelectedJournee(null)} onLaunchModule={onLaunchModule} />
+        {simulationRefusee && (
+          <div onClick={() => setSimulationRefusee(false)} style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(3,17,42,0.55)', display: 'grid', placeItems: 'center', padding: 16 }}>
+            <div onClick={e => e.stopPropagation()} style={{ background: '#fff', color: '#03112a', borderRadius: 16, padding: '30px 28px', maxWidth: 380, textAlign: 'center' }}>
+              <div style={{ fontSize: 36 }}>🔒</div>
+              <div style={{ fontSize: 17, fontWeight: 800, marginTop: 8 }}>Simulation finale</div>
+              <p style={{ color: '#4a5568', marginTop: 8, fontSize: 14 }}>Vous n’avez pas d’accès à ce module pour le moment.</p>
+              <button onClick={() => setSimulationRefusee(false)} style={{ marginTop: 16, border: 'none', background: '#03112a', color: '#fff', borderRadius: 10, padding: '10px 22px', fontWeight: 700, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' }}>OK</button>
+            </div>
+          </div>
+        )}
+      </>
+    )
   }
 
   return (
@@ -401,7 +447,7 @@ function SessionModulesBelgique({ pName, onBack, onLaunchModule, onEndRoom, onLa
 }
 
 // ── Composant principal ───────────────────────────────────────────
-export default function OnboardingViewBelgique({ pName, onBack, onLaunchModule, onEndRoom, onLaunchPeerQuiz, initialJournee = null }) {
+export default function OnboardingViewBelgique({ pName, onBack, onLaunchModule, onEndRoom, onLaunchPeerQuiz, onOpenApprendreLipto, initialJournee = null }) {
   return (
     <SessionModulesBelgique
       pName={pName}
@@ -409,6 +455,7 @@ export default function OnboardingViewBelgique({ pName, onBack, onLaunchModule, 
       onLaunchModule={onLaunchModule}
       onEndRoom={onEndRoom}
       onLaunchPeerQuiz={onLaunchPeerQuiz}
+      onOpenApprendreLipto={onOpenApprendreLipto}
       initialJournee={initialJournee}
     />
   )

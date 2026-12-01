@@ -4876,6 +4876,25 @@ function JeuObjectionsMobile({ page, pName, progObjectionIdx, progObjectionRespo
   )
 }
 
+function TrameCompleteMobile() {
+  return (
+    <div style={{ minHeight: '100dvh', background: 'linear-gradient(160deg, #03112a 0%, #001a3d 100%)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '40px 24px', textAlign: 'center' }}>
+      <Image src="/assets/logo-lpt-blanc.png" alt="LPT" width={140} height={52} style={{ objectFit: 'contain', marginBottom: 40 }} />
+      <div style={{ fontSize: 32, marginBottom: 16 }}>🤝</div>
+      <div style={{ fontSize: 11, fontWeight: 700, color: '#00abe9', textTransform: 'uppercase', letterSpacing: 2, marginBottom: 12 }}>
+        Formation Journée 3
+      </div>
+      <div style={{ fontSize: 22, fontWeight: 800, color: '#fff', lineHeight: 1.3, marginBottom: 12 }}>
+        La trame d&apos;accueil<br />
+        <span style={{ color: '#00abe9' }}>complète</span>
+      </div>
+      <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.45)', lineHeight: 1.6 }}>
+        Suivez sur l&apos;écran.<br />Préparez vos réponses aux questions des clients.
+      </p>
+    </div>
+  )
+}
+
 function TrameAccueilMobile() {
   return (
     <div style={{
@@ -5027,6 +5046,7 @@ function ModuleScreen({ page, pageIndex, total, moduleLabel, moduleId, pName, be
   useEffect(() => { setKey(k => k + 1) }, [page.id])
 
   if (page.type === 'trame-accueil')    return <TrameAccueilMobile />
+  if (page.type === 'trame-complete')   return <TrameCompleteMobile />
   if (page.type === 'offres-classique' || page.type === 'offres-1-1') return (
     <div style={{ minHeight: '100dvh', background: 'linear-gradient(160deg, #03112a 0%, #001e40 100%)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '40px 24px', textAlign: 'center' }}>
       <Image src="/assets/logo-lpt-blanc.png" alt="LPT" width={140} height={52} style={{ objectFit: 'contain', marginBottom: 40 }} />
