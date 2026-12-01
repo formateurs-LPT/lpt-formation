@@ -968,6 +968,169 @@ details.regles .contenu { padding: 0 14px 16px; font-size: 13px; line-height: 1.
 .wb-etapes { margin: 2px 0 0; padding-left: 18px; font-size: 13px; color: #3d4152; line-height: 1.45; display: grid; gap: 3px; }
 .wallet-bloc .wb-note { font-size: 12px; color: #5b3fd6; font-weight: 600; }
 .wallet-bloc.neutre { background: #f3f4f8; border-color: #e1e4ee; }
+.menu .sect[data-groupe="type"] .faux-select, .menu .sect[data-groupe="traitement"] .faux-select { display: none; }
+.vt-grille { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.vt-grille.deux { grid-template-columns: repeat(2, 1fr); }
+.vt-tuile { border: 1.5px solid #e1e3ee; background: #fff; border-radius: 12px; padding: 12px 6px; font: 600 14px var(--font-ui); color: #2a2c3a; cursor: pointer; display: grid; gap: 2px; justify-items: center; position: relative; transition: border-color .15s, background .15s, transform .1s; }
+.vt-tuile small { font: 500 10.5px var(--font-ui); color: #7a7f93; }
+.vt-tuile:active { transform: scale(.97); }
+.vt-tuile[aria-pressed="true"] { border-color: #6c3bf5; background: #f3eeff; color: #3d1fb0; }
+.vt-tuile[aria-pressed="true"]::after, .vt-carte[aria-pressed="true"]::after { content: ''; position: absolute; top: 6px; right: 6px; width: 16px; height: 16px; border-radius: 50%; background: #6c3bf5 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 8.3l2.2 2.2 4.8-5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat; }
+.vt-tuile:disabled { opacity: .38; cursor: not-allowed; }
+.vt-aide { margin: 8px 0 0; font-size: 12px; color: #7a7f93; }
+.vt-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.vt-cartes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.vt-carte { position: relative; border: 1.5px solid #e1e3ee; border-radius: 14px; background: #fff; padding: 12px 10px 10px; text-align: left; cursor: pointer; display: grid; gap: 6px; align-content: start; min-height: 104px; transition: border-color .15s, box-shadow .15s, transform .1s; }
+.vt-carte:active { transform: scale(.98); }
+.vt-carte[aria-pressed="true"] { border-color: #6c3bf5; box-shadow: 0 6px 18px rgba(108, 59, 245, .16); }
+.vt-marque { display: flex; align-items: center; gap: 7px; min-height: 30px; }
+.vt-marque svg { width: 28px; height: 28px; flex: none; }
+.vt-nom { font: 700 14px/1.1 var(--font-ui); color: #1b1d3a; letter-spacing: -.01em; }
+.vt-nom i { display: block; font: 600 10px var(--font-ui); font-style: normal; letter-spacing: .14em; text-transform: uppercase; color: #6c3bf5; margin-top: 2px; }
+.vt-nom.premium { font-weight: 500; letter-spacing: .22em; text-transform: uppercase; font-size: 13px; color: #6b5a2a; }
+.vt-carte small { font: 500 11px/1.35 var(--font-ui); color: #6d7186; }
+.vt-teinte { display: inline-flex; align-items: center; gap: 5px; font: 600 11px var(--font-ui); color: #3d4152; }
+.vt-teinte::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--t); }
+.vt-verrou { display: flex; align-items: center; gap: 12px; background: #f6f7fb; border-radius: 12px; padding: 10px 12px; }
+.vt-verrou svg { width: 30px; height: 30px; flex: none; }
+.vt-verrou b { font-size: 14px; color: #1b1d3a; }
+.vt-verrou small { display: block; font-size: 12px; color: #7a7f93; font-weight: 400; }
+.dp-types { display: flex; flex-wrap: wrap; gap: 6px; }
+.dp-types button { border: 1.5px solid #e1e3ee; background: #fff; border-radius: 999px; padding: 6px 12px; font: 600 13px var(--font-ui); color: #2a2c3a; cursor: pointer; }
+.dp-types button[aria-pressed="true"] { border-color: #6c3bf5; background: #6c3bf5; color: #fff; }
+.corr-calc { margin: 10px 0 0; background: #f3eeff; border-radius: 10px; padding: 9px 12px; font-size: 12.5px; line-height: 1.45; color: #3d1fb0; }
+.pr-src { display: none; }
+.pr-bloc:not(.multi) .pr dl dt:nth-of-type(n+2), .pr-bloc:not(.multi) .pr dl dd:nth-of-type(n+2) { display: none; }
+.pr-bloc:not(.multi) { margin-top: 18px; }
+.prisme { margin-top: 12px; border-top: 1px dashed #e1e3ee; padding-top: 10px; }
+.prisme summary { cursor: pointer; list-style: none; font: 600 13px var(--font-ui); color: #3d4152; display: flex; gap: 8px; align-items: center; }
+.prisme summary::-webkit-details-marker { display: none; }
+.prisme summary span { font-weight: 500; color: #8a8fa5; }
+.prisme summary::after { content: '+'; margin-left: auto; font-size: 18px; color: #6c3bf5; }
+.prisme[open] summary::after { content: '–'; }
+.prisme .grille-pdm { margin-top: 10px; }
+.prisme-err { margin: 8px 0 0; font-size: 12.5px; color: #c23a22; font-weight: 600; }
+.vt-oeil { margin: 12px 0 6px; font: 600 12px var(--font-ui); letter-spacing: .04em; text-transform: uppercase; color: #6b6f86; }
+.rt-lib { margin: 18px 0 8px; font: 600 15px var(--font-ui); color: #14161f; }
+.rt-grille { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rt-tuile { position: relative; border: 1.5px solid #e1e3ee; background: #fff; border-radius: 14px; padding: 14px 10px 12px; display: grid; justify-items: center; gap: 6px; cursor: pointer; font: 600 13.5px var(--font-ui); color: #1b1d3a; text-align: center; transition: border-color .15s, background .15s; }
+.rt-tuile svg { width: 30px; height: 30px; color: #6c3bf5; }
+.rt-tuile em { font-style: normal; font: 600 11px var(--font-ui); border-radius: 999px; padding: 3px 9px; background: #e5f3ea; color: #1d6b40; }
+.rt-tuile em.payant { background: #f1edff; color: #4a2ee0; }
+.rt-tuile[aria-pressed="true"] { border-color: #6c3bf5; background: #f6f2ff; }
+.rt-tuile[aria-pressed="true"]::after { content: ''; position: absolute; top: 7px; right: 7px; width: 16px; height: 16px; border-radius: 50%; background: #6c3bf5 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 8.3l2.2 2.2 4.8-5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat; }
+.rt-detail { margin-top: 10px; background: #fff; border-radius: 14px; padding: 12px; box-shadow: inset 0 0 0 1px #e5e7ee; display: grid; gap: 8px; }
+.menu .rt-detail input { height: 42px; font-size: 14px; border-radius: 10px; }
+.rt-liste { max-height: 230px; overflow-y: auto; display: grid; gap: 4px; }
+.rt-liste b { font: 600 11px var(--font-ui); letter-spacing: .06em; text-transform: uppercase; color: #8a8fa5; margin: 6px 0 2px; }
+.rt-liste button { text-align: left; border: 0; background: #f6f7fb; border-radius: 10px; padding: 10px 12px; font: 500 14px var(--font-ui); color: #1b1d3a; cursor: pointer; }
+.rt-liste button[aria-pressed="true"] { background: #6c3bf5; color: #fff; }
+.rt-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rt-form .large { grid-column: 1 / -1; }
+.rt-form label { margin: 0 !important; font-size: 12px !important; color: #6b6f86 !important; display: grid !important; gap: 4px; }
+.rt-note { margin: 0; font-size: 12.5px; color: #6b6f86; line-height: 1.45; }
+.rt-opts { display: grid; gap: 8px; }
+.rt-opt { display: flex; gap: 12px; align-items: flex-start; text-align: left; border: 1.5px solid #e1e3ee; background: #fff; border-radius: 14px; padding: 12px; cursor: pointer; }
+.rt-opt[aria-pressed="true"] { border-color: #6c3bf5; background: #f6f2ff; }
+.rt-opt i { flex: none; width: 22px; height: 22px; border-radius: 6px; border: 2px solid #c3c6d6; margin-top: 1px; }
+.rt-opt[aria-pressed="true"] i { border-color: #6c3bf5; background: #6c3bf5 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.3l2.4 2.4 5-5.4' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/18px no-repeat; }
+.rt-opt b { display: block; font-size: 14px; color: #14161f; }
+.rt-opt span { font-size: 12.5px; color: #6b6f86; line-height: 1.4; }
+.dv-carte { background: #fff; border-radius: 18px; padding: 16px 14px; box-shadow: inset 0 0 0 1px #e5e7ee; display: grid; gap: 12px; margin-top: 12px; }
+.dv-tete { display: flex; justify-content: space-between; align-items: baseline; }
+.dv-tete b { font-size: 16px; color: #14161f; }
+.dv-tete span { font: 500 12px var(--font-ui); color: #8a8fa5; }
+.dv-paire { display: grid; gap: 6px; padding-bottom: 12px; border-bottom: 1px solid #eef0f5; }
+.dv-paire > b { font-size: 14px; color: #14161f; display: flex; justify-content: space-between; gap: 8px; }
+.dv-l { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; color: #3d4152; }
+.dv-l small { display: block; font-size: 11.5px; color: #8a8fa5; }
+.dv-l span:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dv-tot { display: flex; justify-content: space-between; font-size: 13.5px; color: #3d4152; font-variant-numeric: tabular-nums; }
+.dv-tot.sav { color: #1d6b40; font-weight: 600; }
+.dv-du { display: flex; justify-content: space-between; align-items: baseline; background: #f3eeff; border-radius: 12px; padding: 12px 14px; }
+.dv-du span { font: 600 14px var(--font-ui); color: #3d1fb0; }
+.dv-du b { font-size: 22px; color: #3d1fb0; font-variant-numeric: tabular-nums; }
+.dv-note { margin: 0; font-size: 11.5px; color: #8a8fa5; }
+.dv-consent { display: grid; gap: 10px; margin-top: 16px; }
+.dv-consent .dv-lib { margin: 4px 0 0; font: 600 11px var(--font-ui); letter-spacing: .06em; text-transform: uppercase; color: #8a8fa5; }
+.menu .dv-consent label.dp-ligne { display: flex; margin: 0; font-size: 13.5px; color: #1b1d2b; }
+.menu .dv-consent .dp-ligne input { width: 20px; height: 20px; flex: none; margin: 0; padding: 0; accent-color: #6c3bf5; }
+.dv-signer { width: 100%; margin-top: 16px; border: 2px dashed #b9a8ff; background: #f8f5ff; color: #4a2ee0; border-radius: 16px; padding: 18px; font: 600 15px var(--font-ui); cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 10px; }
+.dv-signe { margin-top: 16px; display: flex; align-items: center; gap: 12px; background: #e5f3ea; border-radius: 16px; padding: 10px 12px; }
+.dv-signe img { width: 96px; height: 48px; object-fit: contain; background: #fff; border-radius: 8px; }
+.dv-signe b { font-size: 14px; color: #1d6b40; display: block; }
+.dv-signe button { border: 0; background: none; padding: 0; font: 600 13px var(--font-ui); color: #1d6b40; text-decoration: underline; cursor: pointer; }
+.dv-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.dv-actions button { border: 1.5px solid #dfe2ec; background: #fff; border-radius: 12px; padding: 11px; font: 600 14px var(--font-ui); color: #1b1d3a; cursor: pointer; }
+.sig-vue { position: absolute; inset: 0; z-index: 30; background: #f3f4f8; display: grid; grid-template-rows: auto 1fr auto; padding: 54px 16px 30px; gap: 12px; }
+.sig-vue[hidden] { display: none; }
+.sig-vue h4 { margin: 0; font-size: 20px; font-weight: 700; color: #14161f; }
+.sig-vue p { margin: 4px 0 0; font-size: 13px; color: #6b6f86; }
+.sig-zone { position: relative; background: #fff; border-radius: 18px; box-shadow: inset 0 0 0 1.5px #d9dcea; overflow: hidden; touch-action: none; }
+.sig-zone canvas { width: 100%; height: 100%; display: block; cursor: crosshair; }
+.sig-zone::after { content: 'Signez ici'; position: absolute; left: 18px; right: 18px; bottom: 26%; border-top: 1.5px solid #e1e3ee; padding-top: 6px; font: 500 12px var(--font-ui); color: #b0b4c6; pointer-events: none; }
+.sig-boutons { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 8px; }
+.sig-boutons button { border-radius: 14px; padding: 13px 8px; font: 600 14px var(--font-ui); cursor: pointer; border: 1.5px solid #dfe2ec; background: #fff; color: #1b1d3a; }
+.sig-boutons #sigOk { background: #4a2ee0; border-color: #4a2ee0; color: #fff; }
+.sig-boutons #sigOk:disabled { opacity: .45; cursor: not-allowed; }
+.fini-rt { display: inline-block; margin-top: 6px; font-size: 13px; color: #1d6b40; font-weight: 600; }
+.rc-pas { display: grid; gap: 6px; padding: 4px 0 2px; }
+.rc-points { display: flex; gap: 6px; }
+.rc-points i { height: 5px; flex: 1; border-radius: 3px; background: #e1e3ee; transition: background .3s; }
+.rc-points i.fait, .rc-points i.en { background: #4a2ee0; }
+.rc-n { font: 600 12px var(--font-ui); color: #6b6f86; margin-top: 6px; }
+.rc-pas h4 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.02em; color: #14161f; }
+.rc-pas p { margin: 0; font-size: 14px; line-height: 1.45; color: #3d4152; }
+.rc-retour { justify-self: start; background: none; border: 0; padding: 0; font: 600 14px var(--font-ui); color: #4a2ee0; cursor: pointer; }
+.rc-verrou { display: flex; gap: 12px; align-items: center; background: #f1f2f7; border-radius: 14px; padding: 12px 14px; margin-top: 14px; }
+.rc-verrou svg { flex: none; color: #8a8fa5; }
+.rc-verrou b { display: block; font-size: 13px; color: #3d4152; }
+.rc-verrou span { font-size: 13px; color: #6b6f86; }
+.rc-verrous .dp-lien { margin-top: 10px; }
+.rc-carte { background: #fff; border-radius: 16px; padding: 14px; box-shadow: inset 0 0 0 1px #e5e7ee; display: grid; gap: 8px; margin-top: 12px; }
+.rc-carte > b { font-size: 15px; color: #14161f; }
+.rc-carte p { margin: 0; font-size: 13.5px; color: #3d4152; }
+.rc-etat { font: 600 13px var(--font-ui); color: #1d7a4b; display: flex; align-items: center; gap: 6px; }
+.rc-etat::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.rc-etat.attend { color: #a8670f; }
+.rc-gratuit { justify-self: start; margin-top: 14px; display: inline-flex; align-items: center; gap: 8px; background: #e5f3ea; color: #1d6b40; border-radius: 999px; padding: 8px 14px; font: 600 14px var(--font-ui); }
+#recoDeux > .dp-paire.ce, #recoDeux > .dp-lib, #recoDeux > h4 { display: none; }
+#recoDeux { margin-top: 12px; }
+.fini-hero { text-align: center; display: grid; justify-items: center; gap: 8px; padding: 26px 18px 22px; border-radius: 20px; margin-top: 6px; background: linear-gradient(170deg, #e4f4ea 0%, #f2faf5 100%); animation: resPop .45s cubic-bezier(.2, .9, .3, 1.2) both; }
+.fini-hero.sup { background: linear-gradient(170deg, #fbf1df 0%, #fdf8ef 100%); }
+.fini-hero .res-ic { background: #1d7a4b; box-shadow: 0 10px 24px rgba(29, 122, 75, .25); }
+.fini-hero.sup .res-ic { background: #c27c12; box-shadow: 0 10px 24px rgba(194, 124, 18, .25); }
+.fini-hero > b { font-size: 24px; font-weight: 700; letter-spacing: -.02em; color: #14161f; }
+.fini-hero p { margin: 0; font-size: 14px; line-height: 1.45; color: #3d4152; max-width: 290px; }
+.fini-ensuite { font: 600 12px var(--font-ui); letter-spacing: .06em; text-transform: uppercase; color: #6b6f86; margin: 20px 0 0; }
+#finiDecision:empty { display: none; }
+#modaleRecommande .modale-corps.glisse { animation: a-glisse .42s cubic-bezier(.2,.8,.2,1); }
+@media (prefers-reduced-motion: reduce) { #modaleRecommande .modale-corps.glisse, .fini-hero { animation: none; } }
+#modaleFini .res-detail .recap { margin-top: 12px; }
+.deux-paires { margin-top: 14px; padding: 14px 12px; border-radius: 14px; background: #f3efff; border: 1px solid #dcd2ff; display: grid; gap: 10px; }
+.deux-paires h4 { margin: 0; font-size: 15px; font-weight: 600; color: #14161f; }
+.deux-paires .dp-lib { font: 600 11px var(--font-ui); letter-spacing: .06em; text-transform: uppercase; color: #5b3fd6; }
+.dp-paire { background: #fff; border: 1px solid #e3dcff; border-radius: 12px; padding: 10px 12px; display: grid; gap: 6px; }
+.dp-paire > b { font-size: 14px; color: #14161f; }
+.dp-paire small { font-size: 12px; color: #5d6275; }
+.dp-paire p, .dp-fab p { margin: 0; font-size: 13px; color: #3d4152; line-height: 1.45; }
+.dp-mods { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: 13px; color: #1b1d2b; }
+.dp-mods li::before { content: '→ '; color: #5b3fd6; }
+.dp-ligne { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: #1b1d2b; line-height: 1.4; cursor: pointer; }
+.menu .deux-paires label.dp-ligne { display: flex; margin: 0; font-size: 13px; color: #1b1d2b; }
+.menu .deux-paires .dp-ligne input { width: 18px; height: 18px; flex: none; margin: 1px 0 0; padding: 0; accent-color: #5b3fd6; }
+.menu .deux-paires select { height: 42px; font-size: 14px; }
+.dp-paire select { font: 500 14px var(--font-ui); padding: 8px; border-radius: 8px; border: 1px solid #c3c6d6; background: #fff; }
+.dp-lien { justify-self: start; border: 0; background: none; padding: 0; font: 600 13px var(--font-ui); color: #5b3fd6; text-decoration: underline; cursor: pointer; text-align: left; }
+.dp-fab { display: grid; gap: 8px; }
+.dp-fab > b { font-size: 14px; color: #14161f; }
+.dp-fab.ok { background: #e7f4ec; border-radius: 12px; padding: 10px 12px; }
+.dp-fab.ok > b { color: #1d6b40; }
+.dp-alerte { background: #fbf3dc; border-left: 3px solid #c9961e; padding: 10px 12px; font-size: 13px; line-height: 1.45; color: #5a4a1e; display: grid; gap: 6px; }
+.dp-alerte button { justify-self: start; border: 1px solid #c9961e; background: #fff; color: #5a4a1e; border-radius: 999px; padding: 6px 12px; font: 600 13px var(--font-ui); cursor: pointer; }
+.dp-alerte.ok { background: #e7f4ec; border-left-color: #2f7d4a; color: #1d6b40; }
+.dp-verif { background: #fff; border-radius: 12px; padding: 10px 12px; border: 1px solid #e3dcff; }
+.dp-reste { margin: 0; font-size: 13px; font-weight: 600; color: #b0341b; }
 .wallet-bloc.neutre .wb-lib { color: #4a4f63; }
 .wallet-bloc button { justify-self: start; margin-top: 4px; border: 0; background: none; padding: 4px 0; font: 600 13.5px var(--font-ui); color: #5b3fd6; cursor: pointer; }
 .w-suivi { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 0; }
@@ -1321,6 +1484,28 @@ details.regles .contenu { padding: 0 14px 16px; font-size: 13px; line-height: 1.
 .a-bilan li.b-err i { background: #c4391d; }
 .a-bilan li.b-alerte i { background: #d08a12; }
 .a-flow .cause { border-radius: 20px; }
+.a-flow .cause.res-hero { text-align: center; justify-items: center; padding: 26px 18px 22px; gap: 8px; box-shadow: none; background: linear-gradient(170deg, #eef0ff 0%, #f7f3ff 100%); animation: resPop .45s cubic-bezier(.2, .9, .3, 1.2) both; }
+.a-flow .cause.res-hero.ok { background: linear-gradient(170deg, #e4f4ea 0%, #f2faf5 100%); }
+.a-flow .cause.res-hero.attente { background: linear-gradient(170deg, #fbf1df 0%, #fdf8ef 100%); }
+.res-ic { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: #4a2ee0; color: #fff; box-shadow: 0 10px 24px rgba(74, 46, 224, .28); margin-bottom: 4px; }
+.res-hero.ok .res-ic { background: #1d7a4b; box-shadow: 0 10px 24px rgba(29, 122, 75, .25); }
+.res-hero.attente .res-ic { background: #c27c12; box-shadow: 0 10px 24px rgba(194, 124, 18, .25); }
+.res-ic svg { width: 32px; height: 32px; }
+.a-flow .res-hero .cause-lib { color: #6b6f86; }
+.a-flow .res-hero > b { font-size: 24px; font-weight: 700; letter-spacing: -.02em; color: #14161f; }
+.a-flow .res-hero p { font-size: 14px; color: #3d4152; max-width: 280px; }
+.res-motifs { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.res-motifs span { background: #fff; border-radius: 999px; padding: 5px 12px; font: 600 13px var(--font-ui); color: #3d1fb0; box-shadow: 0 1px 0 rgba(20, 22, 31, .06); }
+.res-detail { margin-top: 10px; background: #fff; border-radius: 16px; padding: 12px 14px; box-shadow: inset 0 0 0 1px #e5e7ee; }
+.res-detail summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; font: 600 14px var(--font-ui); color: #14161f; }
+.res-detail summary::-webkit-details-marker { display: none; }
+.res-detail summary span { font: 500 12.5px var(--font-ui); color: #6b6f86; }
+.res-detail summary::after { content: ''; width: 8px; height: 8px; border-right: 2px solid #9aa0b4; border-bottom: 2px solid #9aa0b4; transform: rotate(45deg); margin: -4px 4px 0 10px; transition: transform .2s; }
+.res-detail[open] summary::after { transform: rotate(-135deg); margin-top: 4px; }
+.res-detail .a-bilan { margin-top: 12px; }
+.a-flow .wallet-bloc { gap: 4px; }
+@keyframes resPop { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .a-flow .cause.res-hero { animation: none; } }
 
 /* ===== Accueil « dispatch » (validé par Kevin le 26/11/2026) ===== */
 .ac-wal { border-radius: 22px; background: #fff; padding: 12px 0 10px; display: grid; gap: 9px; box-shadow: 0 1px 2px rgba(16,19,42,.05); }
@@ -1712,17 +1897,17 @@ button.pr:active { transform: scale(.99); }
 .w-sms { display: block; margin-top: 2px; font-size: 11.5px; color: #1d7a4b; font-weight: 600; }
 
 /* Référentiels LPT (30/11) */
-.frise .st-code { display: block; font-size: 10.5px; color: #9aa0b4; font-family: ui-monospace, Menlo, monospace; }
+.frise .st-code { display: none; font-size: 10.5px; color: #9aa0b4; font-family: ui-monospace, Menlo, monospace; }
 .frise li.alerte .st-nom { color: #a92e16; }
-.ce-codes { margin: 2px 0 0; font-size: 11px; color: #7a8095; font-family: ui-monospace, Menlo, monospace; }
+.ce-codes { display: none; margin: 2px 0 0; font-size: 11px; color: #7a8095; font-family: ui-monospace, Menlo, monospace; }
 .pr-etat.transit { background: #efeaff; color: #5b3fd6; }
 .pr-alerte { display: grid; gap: 2px; padding: 8px 10px; border-radius: 10px; background: #fdece8; color: #a92e16; font-size: 12px; }
 .pr-alerte span { color: #6a3a2e; }
 .pr-choix { margin: 0 2px; font-size: 12.5px; font-weight: 600; color: #8a5200; }
 .pr-bloc.multi button.pr[aria-pressed="true"] { box-shadow: inset 0 0 0 2px #1a3dd1; background: #eef1fd; }
 .a-action[disabled] { opacity: .45; cursor: not-allowed; }
-.tag.lpt { background: #eef1f8; color: #5d6480; font-family: ui-monospace, Menlo, monospace; font-weight: 600; text-transform: none; letter-spacing: 0; }
-.rem-code { font-size: 11px !important; color: #7a8095 !important; font-family: ui-monospace, Menlo, monospace; }
+.tag.lpt { display: none; background: #eef1f8; color: #5d6480; font-family: ui-monospace, Menlo, monospace; font-weight: 600; text-transform: none; letter-spacing: 0; }
+.rem-code { display: none !important; font-size: 11px !important; color: #7a8095 !important; font-family: ui-monospace, Menlo, monospace; }
 </style>
 
 <nav class="legende" aria-label="Écrans de la maquette">
@@ -2125,7 +2310,13 @@ button.pr:active { transform: scale(.99); }
                 <button type="button" class="fermer" data-fermer aria-label="Fermer">✕</button>
               </div>
               <div class="modale-corps">
-                <p class="aidetexte" id="recoIntro"></p>
+                <div class="rc-pas" id="rcPas"></div>
+                <p class="aidetexte" id="recoIntro" hidden></p>
+                <div class="rc-verrous" id="rcVerrous"></div>
+                <div class="deux-paires" id="recoDeux" hidden></div>
+                <div id="rcRecap" hidden></div>
+                <div id="rcRetrait" hidden></div>
+                <div id="rcDevis" hidden></div>
 
                 <section class="sect" data-groupe="correction">
                   <div class="sect-tete"><h4>Correction</h4><span class="etiquette"></span></div>
@@ -2165,6 +2356,19 @@ button.pr:active { transform: scale(.99); }
                     <input type="text" inputmode="numeric" data-cle="axeOG" aria-label="Axe œil gauche">
                     <input type="text" inputmode="decimal" data-cle="addOG" aria-label="Addition œil gauche">
                   </div>
+                <details class="prisme" id="prismeBloc"><summary>Prisme et base <span>facultatif</span></summary>
+                  <div class="grille-pdm">
+                    <span></span><span class="col">Prisme (Δ)</span><span class="col">Base (0–360°)</span>
+                    <span class="oeil">OD</span>
+                    <input type="text" inputmode="decimal" data-cle="prismeOD" aria-label="Prisme œil droit">
+                    <input type="text" inputmode="numeric" data-cle="baseOD" aria-label="Base œil droit">
+                    <span class="oeil">OG</span>
+                    <input type="text" inputmode="decimal" data-cle="prismeOG" aria-label="Prisme œil gauche">
+                    <input type="text" inputmode="numeric" data-cle="baseOG" aria-label="Base œil gauche">
+                  </div>
+                  <p class="prisme-err" id="prismeErr" hidden>La base va de 0 à 360°.</p>
+                </details>
+                <p class="corr-calc" id="corrCalc" hidden></p>
                 </section>
 
                 <section class="sect" data-groupe="pdm">
@@ -2182,29 +2386,38 @@ button.pr:active { transform: scale(.99); }
                 </section>
 
                 <section class="sect" data-groupe="type">
-                  <div class="sect-tete"><label for="recoType">Type de verre</label><span class="etiquette"></span></div>
+                  <div class="sect-tete"><label for="recoType">Type de vision</label><span class="etiquette"></span></div>
                   <select id="recoType" data-cle="type">
-                    <option value="Unifocal VL">Unifocal VL · unifocalFar</option>
-                    <option value="Unifocal VP">Unifocal VP · unifocalNear</option>
-                    <option value="Progressif">Progressif · progressivePlus / progressive</option>
-                    <option value="Proximité">Proximité · interview (à confirmer)</option>
+                    <option value="VL">VL</option>
+                    <option value="VP">VP</option>
+                    <option value="Prox">Prox</option>
+                    <option value="Prog One">Prog One</option>
+                    <option value="Prog Next">Prog Next</option>
                   </select>
+                  <select id="recoTypeOG" data-cle="typeOG" hidden>
+                    <option value="VL">VL</option>
+                    <option value="VP">VP</option>
+                    <option value="Prox">Prox</option>
+                    <option value="Prog One">Prog One</option>
+                    <option value="Prog Next">Prog Next</option>
+                  </select>
+                  <div id="pickType"></div>
                 </section>
 
                 <section class="sect" data-groupe="traitement">
-                  <div class="sect-tete"><label for="recoTraitement">Traitement</label><span class="etiquette"></span></div>
+                  <div class="sect-tete"><label for="recoTraitement">Verres</label><span class="etiquette"></span></div>
                   <select id="recoTraitement" data-cle="traitement">
-                    <option value="Basic">Basic · basic</option>
-                    <option value="Premium">Premium · premium</option>
-                    <option value="Dioblue">Dioblue · dioblue</option>
-                    <option value="Dioblue Plus">Dioblue Plus · dioblueplus</option>
-                    <option value="Suprême Dioblue Plus">Suprême Dioblue Plus · supremedioblueplus</option>
-                    <option value="Sunsensors gris">Sunsensors gris · sunsensors</option>
-                    <option value="Suprême Sunsensors gris">Suprême Sunsensors gris · supremesunsensors</option>
-                    <option value="Solaire gris">Solaire gris · solar</option>
-                    <option value="Polarisé gris">Polarisé gris · polarized</option>
-                    <option value="Clariteens">Clariteens · clariteens</option>
+                    <option value="Digital Protect">Digital Protect</option>
+                    <option value="Digital Protect Pro">Digital Protect Pro</option>
+                    <option value="Premium">Premium</option>
+                    <option value="UV Protect Pola · marron">UV Protect Pola · marron</option>
+                    <option value="UV Protect Pola · gris">UV Protect Pola · gris</option>
+                    <option value="UV Protect Transition · marron">UV Protect Transition · marron</option>
+                    <option value="UV Protect Transition · gris">UV Protect Transition · gris</option>
+                    <option value="UV Protect · marron">UV Protect · marron</option>
+                    <option value="UV Protect · gris">UV Protect · gris</option>
                   </select>
+                  <div id="pickTraitement"></div>
                 </section>
 
                 <section class="sect" data-groupe="monture">
@@ -2212,11 +2425,17 @@ button.pr:active { transform: scale(.99); }
                   <input type="text" id="recoMonture" class="texte" data-cle="monture" autocomplete="off">
                 </section>
 
-                <div class="lib-bloc">Modifications saisies</div>
-                <ul class="modifs" id="recoModifs"></ul>
+                <div class="lib-bloc" hidden>Modifications saisies</div>
+                <ul class="modifs" id="recoModifs" hidden></ul>
               </div>
               <div class="modale-pied">
-                <button type="button" class="btn-continuer" id="btnLancer">Lancer la recommande</button>
+                <button type="button" class="btn-continuer" id="btnRcSuite">Continuer</button>
+                <button type="button" class="btn-continuer" id="btnLancer" hidden>Valider la RAZ</button>
+              </div>
+              <div class="sig-vue" id="sigVue" hidden role="dialog" aria-modal="true" aria-labelledby="sigTitre">
+                <div><h4 id="sigTitre">Signature du client</h4><p>Le client signe avec le doigt pour accepter le devis.</p></div>
+                <div class="sig-zone"><canvas id="sigCanvas" aria-label="Zone de signature"></canvas></div>
+                <div class="sig-boutons"><button type="button" id="sigRetour">Retour</button><button type="button" id="sigEffacer">Nettoyer</button><button type="button" id="sigOk" disabled>Enregistrer</button></div>
               </div>
               <div class="conf-ordo" id="confOrdo" hidden role="dialog" aria-modal="true" aria-labelledby="confOrdoTitre">
                 <div class="co-carte" id="coVerif">
@@ -2247,11 +2466,15 @@ button.pr:active { transform: scale(.99); }
                 <button type="button" class="fermer" data-fermer aria-label="Fermer">✕</button>
               </div>
               <div class="modale-corps">
-                <div class="fini-ok">
-                  <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="18" fill="#2f7d4a"/><path d="M10.5 18.5l5 5 10-11" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <div class="fini-hero" id="finiHero">
+                  <span class="res-ic"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 16.5l5 5L24 10" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                  <b id="finiGros">RAZ validée</b>
                   <p id="finiTexte">La commande <b class="numCmd">0000000</b> repart en fabrication.</p>
                 </div>
+                <p class="fini-ensuite" id="finiEnsuite" hidden>Et ensuite</p>
                 <div id="finiDecision"></div>
+                <details class="res-detail" id="finiDetail"><summary>Détail de la décision<span id="finiDetailSous"></span></summary>
+                <div id="finiRegle"></div>
                 <dl class="recap">
                   <dt>Élément</dt><dd id="finiElement">—</dd>
                   <dt>Motifs</dt><dd id="finiMotifs">—</dd>
@@ -2259,6 +2482,7 @@ button.pr:active { transform: scale(.99); }
                 </dl>
                 <div class="lib-bloc">Ce qui change</div>
                 <ul class="modifs" id="finiModifs"></ul>
+                </details>
               </div>
               <div class="modale-pied pied-double">
                 <button type="button" class="btn-contour" data-afaire>Imprimer le bon</button>
@@ -2335,7 +2559,7 @@ button.pr:active { transform: scale(.99); }
   </div>
 </div>
 
-<p class="aide" id="aide">Version améliorée : « Chercher un dossier » ouvre la recherche, puis la fiche et le tunnel de vérification. Commandes de démo : 0000000 (1=1), sa wallet 0000001, 0000004 (unifocal VP), 0000005 (proximité). Scénarios de test : 0000006 (SMS sans « équipement prêt »), 0000007 (prête sans SMS), 0000008 et 0000009 (1re paire retirée, wallet en fabrication), 0000010 (en transfert), 0000011 (deux montures), 0000012 (alerte retard) ; les valeurs sont des exemples.</p>
+<p class="aide" id="aide">Version améliorée : « Chercher un dossier » ouvre la recherche, puis la fiche et le tunnel de vérification. Commandes de démo : 0000000 (1=1), sa wallet 0000001, 0000004 (unifocal VP), 0000005 (proximité). Scénarios de test : 0000006 (SMS sans « équipement prêt »), 0000007 (prête sans SMS), 0000008 et 0000009 (1re paire retirée, wallet en fabrication), 0000010 (en transfert), 0000011 (deux montures), 0000012 (alerte retard), 0000013 et 0000014 (cas réel : wallet saisie en unifocal au lieu de progressif + erreur d'examen), 0000015 et 0000016 (deux unifocaux 10 minutes refaits ensemble) ; les valeurs sont des exemples.</p>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
@@ -2392,6 +2616,7 @@ button.pr:active { transform: scale(.99); }
       var ouvrir = ecran === cle;
       if (ouvrir && m.hidden) {
         m.querySelector('.modale-corps').scrollTop = 0;
+        if (cle === 'recommande') { etat.rcEtape = 1; etat.parOeil = !!ORIGINE.typeOG && ORIGINE.typeOG !== ORIGINE.type; etat.retrait = { mode: 'mag', mag: '', cherche: '', dom: { pays: 'France' }, relais: '' }; etat.opts = {}; etat.cgv = false; etat.mail = false; etat.sms = false; etat.signe = ''; }
         if (typeof window['remplir_' + cle] === 'function') window['remplir_' + cle]();
       }
       if (dansApp) m.hidden = !ouvrir;
@@ -2621,8 +2846,43 @@ button.pr:active { transform: scale(.99); }
   };
   function libStatut(code) { return REF_STATUTS[code] ? REF_STATUTS[code][1] : 'Statut inconnu (' + code + ') : à vérifier'; }
   function catStatut(code) { return REF_STATUTS[code] ? REF_STATUTS[code][2] : 'inconnu'; }
-  function libType(c) { return c.lens && REF_TYPES[c.lens.type] ? REF_TYPES[c.lens.type].lib : c.type; }
-  function libProduit(c) {
+  // Catalogue commercial LPT Store (seuls ces noms s'affichent ; la base fait la correspondance avec ses codes)
+  var GAMMES = [
+    { v: 'VL', fam: 'Unifocal VL', sous: 'Loin' }, { v: 'VP', fam: 'Unifocal VP', sous: 'Près' }, { v: 'Prox', fam: 'Proximité', sous: 'Dégressif' },
+    { v: 'Prog One', fam: 'Progressif', sous: 'Pulsar One' }, { v: 'Prog Next', fam: 'Progressif', sous: 'Pulsar Next' }
+  ];
+  var GAMME = {}; GAMMES.forEach(function (g) { GAMME[g.v] = g; });
+  function famille(v) { return GAMME[v] ? GAMME[v].fam : v; }
+  var OPTIQUES = [
+    { v: 'Digital Protect', nom: 'Digital Protect', sous: 'Filtre la lumière bleue des écrans', ic: 'dp' },
+    { v: 'Digital Protect Pro', nom: 'Digital Protect', pro: 'Pro', sous: 'Lumière bleue, rayures, reflets, salissures', ic: 'dpp' },
+    { v: 'Premium', nom: 'Premium', sous: 'Anti-rayures, anti-reflets, anti-salissures', ic: 'prem' }
+  ];
+  var SOLAIRES = [
+    { v: 'UV Protect Pola', nom: 'UV Protect', pro: 'Pola', sous: 'Polarisés', ic: 'pola' },
+    { v: 'UV Protect Transition', nom: 'UV Protect', pro: 'Transition', sous: 'Teinte variable', ic: 'trans' },
+    { v: 'UV Protect', nom: 'UV Protect', sous: 'Teintés · UV catégorie 3', ic: 'cat3' }
+  ];
+  var TEINTES = { marron: '#8a5a3c', gris: '#8b8f99' };
+  function icoVerre(ic, t) {
+    var c = TEINTES[t] || '#8b8f99';
+    return {
+      dp: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12" fill="#e6f0ff"/><path d="M4 14s4-6 10-6 10 6 10 6-4 6-10 6S4 14 4 14z" fill="none" stroke="#2f6fe4" stroke-width="2"/><circle cx="14" cy="14" r="3.4" fill="#2f6fe4"/></svg>',
+      dpp: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12" fill="#1b1d3a"/><path d="M5 14s3.6-5.4 9-5.4 9 5.4 9 5.4-3.6 5.4-9 5.4S5 14 5 14z" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="14" cy="14" r="3" fill="#7ab8ff"/></svg>',
+      prem: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12" fill="#fbf1d6"/><path d="M14 6l5 6-5 10-5-10z" fill="#e0a722"/><path d="M9 12h10" stroke="#fff" stroke-width="1.2"/></svg>',
+      pola: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12" fill="' + c + '" opacity=".22"/><path d="M7 10h14M6 14h16M7 18h14" stroke="' + c + '" stroke-width="2" stroke-linecap="round"/></svg>',
+      trans: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="11" fill="none" stroke="' + c + '" stroke-width="2"/><path d="M14 3a11 11 0 0 1 0 22z" fill="' + c + '"/></svg>',
+      cat3: '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 20a11 11 0 0 1 22 0z" fill="' + c + '"/><path d="M3 22.5h22" stroke="' + c + '" stroke-width="2" stroke-linecap="round"/></svg>'
+    }[ic];
+  }
+  function infoVerre(v) {
+    var m = /^(.*) · (marron|gris)$/.exec(v || ''), base = m ? m[1] : v, t = m ? m[2] : '';
+    var o = OPTIQUES.concat(SOLAIRES).filter(function (x) { return x.v === base; })[0];
+    return o ? { o: o, teinte: t, solaire: SOLAIRES.indexOf(o) >= 0 } : null;
+  }
+  function libType(c) { return c.verre || c.type; }
+  function libProduit(c) { return c.traitement; }
+  function libProduitBase(c) {
     var p = c.lens && REF_PRODUITS[c.lens.product] ? REF_PRODUITS[c.lens.product] : c.traitement;
     var t = c.lens && c.lens.tint && c.lens.tint !== 'white' ? ' ' + (REF_TEINTES[c.lens.tint] || c.lens.tint) : '';
     return p + t;
@@ -2662,7 +2922,7 @@ button.pr:active { transform: scale(.99); }
     type: 'Unifocal VP', traitement: 'Basic', indice: '1.6', fabrication: '10min', offre: '',
     lens: { type: 'unifocalNear', product: 'basic', indice: '1.6', tint: 'white' },
     monture: 'Mattia SLPT015-EFO · écaille · 54□20', photo: 'SLPT015-EFO',
-    corr: { sphOD: '-1,50', cylOD: '+0,50', axeOD: '180', addOD: '', sphOG: '-1,25', cylOG: '', axeOG: '', addOG: '', ecartOD: '31,0', ecartOG: '31,0', hautOD: '', hautOG: '' },
+    corr: { sphOD: '-1,50', cylOD: '+0,50', axeOD: '180', addOD: '', sphOG: '-1,25', cylOG: '', axeOG: '', addOG: '', ecartOD: '31,0', ecartOG: '31,0', hautOD: '', hautOG: '', prismeOD: '0,75', baseOD: '270', prismeOG: '', baseOG: '' },
     statuts: [['store_order_paid', '05/11/2026 · 15:02', true], ['workshop_order_supported', '05/11/2026 · 15:04', true], ['workshop_lenses_crafting', '05/11/2026 · 15:08', true], ['workshop_quality_control', '05/11/2026 · 15:15', true], ['store_equipment_ready', '05/11/2026 · 15:18', true], ['store_text_message_sent', '05/11/2026 · 15:20', true], ['store_order_picked_up', '05/11/2026 · 15:40', true]],
     ordo: { date: '28/10/2026', prescripteur: 'Ophtalmologiste (exemple)', mention: 'Verres unifocaux pour la vision de près.' },
     ordoCorr: { sphOD: '-1,00', cylOD: '-0,50', axeOD: '90', addOD: '+2,50', sphOG: '-1,25', cylOG: '', axeOG: '', addOG: '+2,50' }
@@ -2715,6 +2975,27 @@ button.pr:active { transform: scale(.99); }
       { nom: 'Paire 2', monture: 'SLPT016-EBB · écaille bleue', statuts: [['store_order_paid', '18/11/2026 · 11:00', true], ['factory_lenses_ready_to_order', '18/11/2026 · 11:03', true], ['factory_lenses_under_process', '19/11/2026 · 09:00', true], ['store_equipment_ready', '', false]] }
     ] });
   // Scénario 6 : alerte retard sans preuve → responsable à attribuer et prochain point
+  // Scénario 7 (cas réel du 01/12) : progressifs 1=1, wallet saisie en unifocal VL au lieu de progressif + erreur d'examen de vue
+  var RETIRE_EXT = [['store_order_paid', '05/11/2026 · 14:10', true], ['factory_lenses_ready_to_order', '05/11/2026 · 14:12', true], ['factory_lenses_under_process', '06/11/2026 · 08:40', true],
+    ['workshop_lenses_crafting', '12/11/2026 · 10:00', true], ['workshop_quality_control', '12/11/2026 · 15:00', true], ['store_equipment_ready', '13/11/2026 · 10:00', true],
+    ['store_text_message_sent', '13/11/2026 · 10:02', true], ['store_order_picked_up', '15/11/2026 · 16:20', true]];
+  var RETIRE_10 = [['store_order_paid', '05/11/2026 · 14:10', true], ['workshop_order_supported', '05/11/2026 · 14:12', true], ['workshop_lenses_crafting', '05/11/2026 · 14:20', true],
+    ['workshop_quality_control', '05/11/2026 · 14:28', true], ['store_equipment_ready', '05/11/2026 · 14:30', true], ['store_text_message_sent', '05/11/2026 · 14:31', true], ['store_order_picked_up', '15/11/2026 · 16:20', true]];
+  var CORR_VL = Object.assign({}, CORR_OK, { addOD: '', addOG: '' });
+  COMMANDES['0000013'] = commandeDemo({ client: 'Nadia Benali', achat: '05/11/2026', offre: '1=1', role: 'premiere', lien: '0000014',
+    scenario: 'Cas réel : progressifs 1=1, erreur d\'examen de vue', statuts: RETIRE_EXT });
+  COMMANDES['0000014'] = commandeDemo({ client: 'Nadia Benali', achat: '05/11/2026', offre: '1=1', role: 'wallet', lien: '0000013', fabrication: '10min',
+    type: 'Unifocal VL', traitement: 'Basic', indice: '1.5', lens: { type: 'unifocalFar', product: 'basic', indice: '1.5', tint: 'white' },
+    monture: 'SLPT016-EBB · écaille bleue', photo: 'SLPT016-EBB', scenario: 'Cas réel : wallet saisie en unifocal VL au lieu de progressif',
+    corr: Object.assign({ ecartOD: '31,5', ecartOG: '32,0', hautOD: '', hautOG: '' }, CORR_VL), statuts: RETIRE_10 });
+  // Scénario 8 : deux paires unifocales 10 minutes → refaites ensemble, sans attendre le client
+  COMMANDES['0000015'] = commandeDemo({ client: 'Théo Lambert', achat: '05/11/2026', offre: '1=1', role: 'premiere', lien: '0000016', fabrication: '10min',
+    type: 'Unifocal VL', traitement: 'Dioblue', indice: '1.5', lens: { type: 'unifocalFar', product: 'dioblue', indice: '1.5', tint: 'white' },
+    scenario: 'Deux unifocaux 10 minutes : refaits ensemble', corr: Object.assign({ ecartOD: '31,5', ecartOG: '32,0', hautOD: '', hautOG: '' }, CORR_VL), statuts: RETIRE_10 });
+  COMMANDES['0000016'] = commandeDemo({ client: 'Théo Lambert', achat: '05/11/2026', offre: '1=1', role: 'wallet', lien: '0000015', fabrication: '10min',
+    type: 'Unifocal VL', traitement: 'Solaire gris', indice: '1.5', lens: { type: 'unifocalFar', product: 'solar', indice: '1.5', tint: 'grey' },
+    monture: 'SLPT016-EBB · écaille bleue', photo: 'SLPT016-EBB', scenario: 'Deux unifocaux 10 minutes : refaits ensemble',
+    corr: Object.assign({ ecartOD: '31,5', ecartOG: '32,0', hautOD: '', hautOG: '' }, CORR_VL), statuts: RETIRE_10 });
   COMMANDES['0000012'] = commandeDemo({ client: 'Yanis Morel', scenario: 'Alerte retard : responsable et prochain point',
     statuts: FAB_EXT.concat([['store_order_delayed', '28/11/2026 · 08:00', true], ['store_equipment_ready', '', false]]) });
 
@@ -2873,7 +3154,7 @@ button.pr:active { transform: scale(.99); }
         '<div class="a-hero-txt"><h4>' + esc(c.client) + '</h4><p>' + esc(c.monture) + '</p>' +
         '<div class="a-chips">' + chipPaire + '<span class="a-chip">' + esc(libType(c)) + ' ' + esc(c.indice) + '</span><span class="a-chip">' + esc(libProduit(c)) + '</span></div></div></div>' +
       garantieAHtml(c) +
-      pairesHtml(nCmd, c) +
+      (c.paires ? pairesHtml(nCmd, c) : '') +
       dejaHtml(nCmd) +
       '<div class="a-titre-sect">Que se passe-t-il ?</div>' +
       '<div class="a-actions">' +
@@ -2882,6 +3163,7 @@ button.pr:active { transform: scale(.99); }
         '<button type="button" class="a-action" id="direMateriel"' + (c.paires ? ' disabled' : '') + '><span class="ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12h5l2-3 2 6 2-3h5"/></svg></span>' +
           '<span><b>Monture ou verres cassés, à changer</b><span>RAZ monture ou verres : casse, chauffe, rayure, erreur monture</span></span><span aria-hidden="true">›</span></button>' +
       '</div>' +
+      (c.paires ? '' : pairesHtml(nCmd, c)) +
       '<details class="a-det"><summary>Détails de la commande<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></summary><div class="a-det-in">' + centrageHtml(c) + '</div></details>' +
       '<details class="a-det"><summary>Suivi de la commande<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></summary><div class="a-det-in">' + statutHtml(c) + '</div></details>' +
       '<div class="a-flow" id="aFlow" aria-hidden="true">' +
@@ -2913,10 +3195,10 @@ button.pr:active { transform: scale(.99); }
     manquant: 'Éléments manquants',
     accord: 'Accord automatique',
     valide: 'RAZ validée par Supervision',
-    wallet: 'Wallet en attente du client',
-    'wallet-appel': 'Wallet : client à appeler',
+    wallet: '2e paire en attente du client',
+    'wallet-appel': '2e paire : client à appeler',
     'wallet-non': 'Client pas satisfait',
-    'wallet-ok': 'RAZ wallet lancée'
+    'wallet-ok': 'RAZ 2e paire lancée'
   };
   var STATUTS_ATTENTE = LIB_STATUT;
   var EN_COURS = ['brouillon', 'examen'];
@@ -3070,6 +3352,19 @@ button.pr:active { transform: scale(.99); }
       '</div>';
   }
 
+  (function () {
+    var G = { progressivePlus: 'Prog Next', progressive: 'Prog One', unifocalFar: 'VL', unifocalNear: 'VP', interview: 'Prox' };
+    var T = { dioblueplus: 'Digital Protect Pro', supremedioblueplus: 'Digital Protect Pro', dioblue: 'Digital Protect', basic: 'Premium', premium: 'Premium', clariteens: 'Digital Protect',
+      sunsensors: 'UV Protect Transition', supremesunsensors: 'UV Protect Transition', solar: 'UV Protect', polarized: 'UV Protect Pola' };
+    Object.keys(COMMANDES).forEach(function (k) {
+      var c = COMMANDES[k], l = c.lens || {};
+      c.verre = G[l.type] || ({ 'Unifocal VL': 'VL', 'Unifocal VP': 'VP', 'Proximité': 'Prox' }[c.type] || 'Prog Next');
+      var t = T[l.product] || 'Digital Protect Pro';
+      if (/^UV/.test(t)) t += ' · ' + (l.tint === 'brown' ? 'marron' : 'gris');
+      c.traitement = t;
+    });
+  })();
+
   // ===== Relance wallet (1=1) =====
   // Règle : une erreur sur une donnée commune aux deux paires (correction, ordonnance, examen, écart)
   // touche aussi l'autre paire. Sa RAZ est préparée avec la première, puis bloquée jusqu'à l'accord du client :
@@ -3083,8 +3378,17 @@ button.pr:active { transform: scale(.99); }
   function autrePaire(cmd) { var c = COMMANDES[cmd]; return c && c.offre === '1=1' && c.lien && COMMANDES[c.lien] ? c.lien : null; }
   function memesCorrections(a, b) {
     var ca = COMMANDES[a].corr, cb = COMMANDES[b].corr;
-    return ['sph', 'cyl', 'axe', 'add'].every(function (p) { return ['OD', 'OG'].every(function (o) { return num(ca[p + o]) === num(cb[p + o]); }); });
+    var egal = function (x, y) { x = num(x); y = num(y); return (isNaN(x) && isNaN(y)) || x === y; };
+    var avecAdd = !isNaN(num(ca.addOD)) && !isNaN(num(cb.addOD));
+    return ['sph', 'cyl', 'axe'].concat(avecAdd ? ['add'] : []).every(function (p) { return ['OD', 'OG'].every(function (o) { return egal(ca[p + o], cb[p + o]); }); });
   }
+  // Règles des deux paires (arbitrage de Kevin, 01/12) :
+  // unifocal 10 minutes → les deux paires partent ensemble ; forte correction (fabrication externe), progressif ou proximité → une paire d'abord,
+  // celle que le client veut, l'autre attend son accord par SMS.
+  function unifocal(t) { return /^Unifocal/.test(t || ''); }
+  function forteCorr(c) { return unifocal(c.type) && c.fabrication === 'externe'; }
+  var RANG_PRIX = { 'Unifocal VL': 1, 'Unifocal VP': 1, 'Proximité': 2, 'Progressif': 3 };
+  function deuxEtat() { if (etat.deuxCmd !== cmdActive) { etat.deuxCmd = cmdActive; etat.deux = { premier: '', autreErr: false, autreType: '', verif: false, cherOk: false }; } return etat.deux; }
   // Fabrication lancée = un statut de fabrication (atelier ou usine) est confirmé
   function dejaFabriquee(cmd) { return COMMANDES[cmd].statuts.some(function (st) { return st[2] && catStatut(st[0]) === 'fab'; }); }
   function delaiSms(cmd) { return COMMANDES[cmd].fabrication === '10min' ? 0 : 48; }
@@ -3100,7 +3404,7 @@ button.pr:active { transform: scale(.99); }
       ch: ch ? ch.filter(function (c) { return CLES_PARTAGEES.test(c.cle); }) : null };
   }
   function walletFicheHtml(p) {
-    if (!p.fin || p.issue === 'resolu') return '';
+    if (!p.fin || p.issue !== 'raz') return '';
     var w = walletImpact(p.motifs);
     if (!w) return '';
     var nom = paireDe(w.autre) + ' ' + w.autre;
@@ -3113,12 +3417,17 @@ button.pr:active { transform: scale(.99); }
       return '<div class="wallet-bloc"><span class="wb-lib">' + nom + ' · 1=1</span><b>Corrigée avant sa fabrication</b>' +
         '<p>Elle n\'est pas encore partie au labo : sa commande sera corrigée directement, sans RAZ.</p></div>';
     }
+    var ca = COMMANDES[cmdActive], co = COMMANDES[w.autre];
+    if (unifocal(ca.type) && unifocal(co.type) && !forteCorr(ca) && !forteCorr(co)) {
+      return '<div class="wallet-bloc"><span class="wb-lib">' + nom + ' · 1=1</span><b>' + (w.ecartSeul ? 'Refaite aussi si l\'écart pupillaire change' : 'Elle sera refaite aussi, en même temps') + '</b>' +
+        '<p>Les deux paires partent ensemble (unifocal 10 minutes).</p></div>';
+    }
     return '<div class="wallet-bloc"><span class="wb-lib">' + nom + ' · 1=1</span><b>' + (w.ecartSeul ? 'Refaite aussi si l\'écart pupillaire change' : 'Elle sera refaite aussi, automatiquement') + '</b>' +
-      '<p>' + (w.ecartSeul ? 'L\'écart est le même sur les deux paires (la hauteur, elle, dépend de la monture)' : 'Même erreur sur les deux paires') + '. Sa RAZ est préparée avec celle-ci, puis attend l\'accord du client :</p>' +
-      '<ol class="wb-etapes"><li>Le client retire sa paire refaite.</li>' +
+      '<p>Elle partira quand le client aura dit OUI par SMS. Vous choisirez ensemble la paire à refaire en premier.</p>' +
+      '<ol class="wb-etapes" hidden><li>Le client retire cette paire refaite.</li>' +
       '<li>' + (w.delai ? '48 h après le retrait' : 'Au retrait') + ', il reçoit un SMS : ses nouvelles corrections lui conviennent-elles ?</li>' +
       '<li><b>Oui</b> : la ' + paireDe(w.autre).toLowerCase() + ' part en fabrication. <b>Non</b> : le dossier revient vers vous.</li></ol>' +
-      '<p class="wb-note">Rien à noter, rien à retenir : tout se suit dans « Mes dossiers ».</p></div>';
+      '</div>';
   }
   function creerDossierWallet(w, idPrincipal) {
     var maintenant = new Date(), c = COMMANDES[w.autre];
@@ -3136,6 +3445,417 @@ button.pr:active { transform: scale(.99); }
     attente.unshift(dos);
     return dos.id;
   }
+  // Les deux paires d'un 1=1 : modifications de chacune, ordre, fabrication ensemble ou l'une après l'autre
+  function deuxPaires() {
+    var autre = autrePaire(cmdActive);
+    if (!autre) return null;
+    var d = deuxEtat(), r = calcul(), ch = r.identique ? [] : modifs();
+    var w = walletImpact(r.ids, ch) || { concerne: false };
+    var ca = COMMANDES[cmdActive], co = COMMANDES[autre];
+    var champType = document.getElementById('recoType');
+    var verreCe = r.autorise.type && champType ? valeurDe(champType) : ca.verre;
+    var verreAutre = d.autreErr && d.autreType ? d.autreType : co.verre;
+    var typeCe = famille(verreCe), typeAutre = famille(verreAutre);
+    if (etat.parOeil && r.autorise.type) typeCe = famMax(typeCe, famille(valeurDe(document.getElementById('recoTypeOG'))));
+    var chAutre = w.concerne ? (w.ch || []).slice() : [];
+    if (w.concerne && etat.nouvelleCorr) {
+      var cible = corrPourType(etat.nouvelleCorr, typeAutre);
+      chAutre = Object.keys(cible).map(function (k) { return { cle: k, groupe: 'correction', avant: co.corr[k] || '—', apres: cible[k] }; })
+        .filter(function (c) { return !(c.apres === '' && (c.avant === '—' || c.avant === '')); });
+    }
+    if (typeAutre === 'Unifocal VL') chAutre = chAutre.filter(function (c) { return !/^add/.test(c.cle); });
+    if (/^(Progressif|Proximit)/.test(typeAutre) && isNaN(num(co.corr.addOD))) {
+      ['OD', 'OG'].forEach(function (e) {
+        var f = document.querySelector('#modaleRecommande [data-cle="add' + e + '"]'), v = f ? valeurDe(f) : '';
+        if (v && !chAutre.some(function (c) { return c.cle === 'add' + e; })) chAutre.push({ cle: 'add' + e, groupe: 'correction', avant: '—', apres: v });
+      });
+    }
+    // chaque paire est comparée à sa propre commande : on retire ce qui ne change rien pour elle
+    chAutre = chAutre.map(function (c) { return { cle: c.cle, groupe: c.groupe, avant: co.corr[c.cle] || '—', apres: c.apres }; })
+      .filter(function (c) { var a = num(c.avant), b = num(c.apres); return isNaN(a) || isNaN(b) ? c.avant !== c.apres : a !== b; });
+    if (verreAutre !== co.verre) chAutre.push({ cle: 'type', groupe: 'type', avant: co.verre, apres: verreAutre });
+    var concerne = !!w.concerne || verreAutre !== co.verre;
+    var avantFab = !dejaFabriquee(autre);
+    var ensemble = unifocal(typeCe) && unifocal(typeAutre) && !forteCorr(ca) && !forteCorr(co);
+    var premier = ensemble || avantFab ? cmdActive : d.premier;
+    var typePremier = premier === autre ? typeAutre : typeCe;
+    var plusCher = [];
+    if ((RANG_PRIX[typeCe] || 0) > (RANG_PRIX[ca.type] || 0)) plusCher.push(paireDe(cmdActive) + ' : ' + ca.verre + ' → ' + verreCe);
+    if ((RANG_PRIX[typeAutre] || 0) > (RANG_PRIX[co.type] || 0)) plusCher.push(paireDe(autre) + ' : ' + co.verre + ' → ' + verreAutre);
+    var motifsAutre = (w.concerne ? w.partages.map(function (id) { return MOTIF[id].nom; }) : []);
+    if (verreAutre !== co.verre) motifsAutre.push(MOTIF['saisie-trait'].nom);
+    return { autre: autre, concerne: concerne, partage: !!w.concerne, avantFab: avantFab, ensemble: ensemble, premier: premier,
+      typeCe: typeCe, typeAutre: typeAutre, chAutre: chAutre, chCe: ch, plusCher: plusCher, motifsAutre: motifsAutre,
+      motifsCe: r.ids.map(function (id) { return MOTIF[id].nom; }), delai: /^(Progressif|Proximit)/.test(typePremier) ? 48 : 0,
+      raison: ensemble ? '' : /^(Progressif|Proximit)/.test(typeCe) || /^(Progressif|Proximit)/.test(typeAutre) ? 'Progressif ou proximité' : 'Forte correction (fabrication externe)' };
+  }
+  function deuxOk(x) {
+    if (!x || !x.concerne) return true;
+    var d = deuxEtat();
+    return d.verif && (x.ensemble || x.avantFab || !!x.premier) && (!x.plusCher.length || d.cherOk) && (!d.autreErr || !!d.autreType);
+  }
+  function majVerres() {
+    var selT = document.getElementById('recoType'), selV = document.getElementById('recoTraitement');
+    var bT = document.getElementById('pickType'), bV = document.getElementById('pickTraitement');
+    if (!selT || !bT) return;
+    var vT = valeurDe(selT), vV = valeurDe(selV);
+    var selG = document.getElementById('recoTypeOG'), vG = valeurDe(selG);
+    LIBELLES.type = etat.parOeil ? 'Type de vision OD' : 'Type de vision';
+    if (selT.disabled) {
+      bT.innerHTML = '<div class="vt-verrou"><b>' + esc(etat.parOeil && vG !== vT ? 'OD ' + vT + ' · OG ' + vG : vT) + '<small>' + esc(etat.parOeil ? 'un type par œil' : ((GAMME[vT] || {}).sous || '')) + ' · comme la commande</small></b></div>';
+    } else {
+      var addF = ['addOD', 'addOG'].map(function (k) { var f = document.querySelector('#modaleRecommande [data-cle="' + k + '"]'); return f ? valeurDe(f) : ''; });
+      var nc = etat.nouvelleCorr || {};
+      var sansAdd = addF.concat([nc.addOD, nc.addOG, ORIGINE.addOD, ORIGINE.addOG]).every(function (a) { return !a || isNaN(num(a)) || num(a) === 0; });
+      var tuiles = function (attr, val) {
+        var t = function (g) { var off = sansAdd && /^(Prox|Prog)/.test(g.v);
+          return '<button type="button" class="vt-tuile" ' + attr + '="' + g.v + '" aria-pressed="' + (val === g.v) + '"' + (off ? ' disabled' : '') + '>' + g.v + '<small>' + g.sous + '</small></button>'; };
+        return '<div class="vt-grille">' + GAMMES.slice(0, 3).map(t).join('') + '</div><div class="vt-grille deux" style="margin-top:8px">' + GAMMES.slice(3).map(t).join('') + '</div>';
+      };
+      bT.innerHTML = '<div class="vt-seg"><button type="button" class="vt-tuile" data-oeil="meme" aria-pressed="' + !etat.parOeil + '">Les deux yeux</button>' +
+        '<button type="button" class="vt-tuile" data-oeil="par" aria-pressed="' + !!etat.parOeil + '">Un type par œil</button></div>' +
+        (etat.parOeil ? '<p class="vt-oeil">Œil droit · OD</p>' + tuiles('data-vt', vT) + '<p class="vt-oeil">Œil gauche · OG</p>' + tuiles('data-vtog', vG) : tuiles('data-vt', vT)) +
+        (sansAdd ? '<p class="vt-aide">Pas d\'addition sur la correction : Prox et progressifs indisponibles.</p>' : '');
+    }
+    var iv = infoVerre(vV);
+    if (selV.disabled) {
+      bV.innerHTML = iv ? '<div class="vt-verrou">' + icoVerre(iv.o.ic, iv.teinte) + '<b>' + esc(vV) + '<small>Comme la commande</small></b></div>' : '<div class="vt-verrou"><b>' + esc(vV) + '</b></div>';
+      return;
+    }
+    if (etat.vtOnglet === undefined || etat.vtCmd !== cmdActive) { etat.vtCmd = cmdActive; etat.vtOnglet = iv && iv.solaire ? 'sol' : 'opt'; }
+    var carte = function (o, t) { var v = o.v + (t ? ' · ' + t : '');
+      return '<button type="button" class="vt-carte" data-vv="' + v + '" aria-pressed="' + (vV === v) + '"><span class="vt-marque">' + icoVerre(o.ic, t) +
+        '<span class="vt-nom' + (o.ic === 'prem' ? ' premium' : '') + '">' + o.nom + (o.pro ? '<i>' + o.pro + '</i>' : '') + '</span></span><small>' + o.sous + '</small>' +
+        (t ? '<span class="vt-teinte" style="--t:' + TEINTES[t] + '">' + (t === 'marron' ? 'Marron' : 'Gris') + '</span>' : '') + '</button>'; };
+    bV.innerHTML = '<div class="vt-seg"><button type="button" class="vt-tuile" data-onglet="opt" aria-pressed="' + (etat.vtOnglet === 'opt') + '">Optiques</button>' +
+      '<button type="button" class="vt-tuile" data-onglet="sol" aria-pressed="' + (etat.vtOnglet === 'sol') + '">Solaires</button></div>' +
+      '<div class="vt-cartes">' + (etat.vtOnglet === 'opt' ? OPTIQUES.map(function (o) { return carte(o, ''); })
+        : SOLAIRES.reduce(function (a, o) { return a.concat([carte(o, 'marron'), carte(o, 'gris')]); }, [])).join('') + '</div>';
+  }
+  document.getElementById('modaleRecommande').addEventListener('click', function (e) {
+    var t = e.target.closest('[data-vt]'), v = e.target.closest('[data-vv]'), o = e.target.closest('[data-onglet]');
+    var oe = e.target.closest('[data-oeil]'), tg = e.target.closest('[data-vtog]');
+    var choisirVal = function (id, val) { var sl = document.getElementById(id); for (var i = 0; i < sl.options.length; i++) if (sl.options[i].value === val) choisir(sl, i); sl.dispatchEvent(new Event('change', { bubbles: true })); };
+    if (oe) {
+      etat.parOeil = oe.dataset.oeil === 'par';
+      if (!etat.parOeil) choisirVal('recoTypeOG', valeurDe(document.getElementById('recoType')));
+      majModifs(); return;
+    }
+    if (tg) { if (!tg.disabled) choisirVal('recoTypeOG', tg.dataset.vtog); return; }
+    if (t && !t.disabled && !etat.parOeil) { var so = document.getElementById('recoTypeOG'); for (var k = 0; k < so.options.length; k++) if (so.options[k].value === t.dataset.vt) choisir(so, k); }
+    if (o) { etat.vtOnglet = o.dataset.onglet; majVerres(); return; }
+    var b = t || v;
+    if (!b || b.disabled) return;
+    var sel = document.getElementById(t ? 'recoType' : 'recoTraitement');
+    for (var i = 0; i < sel.options.length; i++) if (sel.options[i].value === (t ? t.dataset.vt : v.dataset.vv)) choisir(sel, i);
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  var CADENAS_G = '<svg width="22" height="22" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="5.5" width="8" height="5.5" rx="1.2" fill="currentColor"/><path d="M4 5.5V4a2 2 0 0 1 4 0v1.5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>';
+  var NOM_ECRAN = { correction: 'Correction', pdm: 'Mesures', type: 'Type de vision', traitement: 'Verres', monture: 'Monture' };
+  var MAGASINS = {
+    France: ['Châtelet', 'St Lazare', 'Montparnasse', 'Italie 2', 'Commerce', 'Bastille', 'Belle épine', 'Cergy', 'Créteil', 'Lille', 'Rouen', 'Rennes', 'Nantes', 'Reims', 'Strasbourg',
+      'Bordeaux', 'Bègles', 'Bayonne', 'Lyon', 'Toulouse Capitole', 'Toulouse Blagnac', 'Montpellier Comédie', 'Montpellier Odysseum', 'Nice', 'Marseille Cannebière', 'Marseille TDP', 'Toulon Mayol', 'Toulon Avenue 83'],
+    Belgique: ['Namur', 'Charleroi', 'Ixelles', 'Fripiers', 'Liège']
+  };
+  var MAGASIN_ICI = 'Bayonne', PRIX_VERRE = 90;
+  var CHAMPS_DOM = [['nom', 'Nom'], ['prenom', 'Prénom'], ['tel', 'Téléphone', 'tel'], ['adresse', 'Numéro et rue', '', 'large'], ['cp', 'Code postal', 'numeric'], ['ville', 'Ville'], ['complement', 'Complément (facultatif)', '', 'large']];
+  function etapesListe(dp) { return dp ? [1, 2, 3, 4] : [1, 3, 4]; }
+  function etatRt() { if (!etat.retrait) etat.retrait = { mode: 'mag', mag: '', cherche: '', dom: { pays: 'France' }, relais: '' }; return etat.retrait; }
+  function retraitOk() {
+    var rt = etatRt();
+    if (rt.mode === 'autre') return !!rt.mag;
+    if (rt.mode === 'dom') return CHAMPS_DOM.every(function (c) { return c[0] === 'complement' || (rt.dom[c[0]] || '').trim(); });
+    if (rt.mode === 'relais') return !!(rt.relais || '').trim();
+    return true;
+  }
+  function libRetrait() {
+    var rt = etatRt();
+    return rt.mode === 'autre' ? 'magasin ' + rt.mag + ' (gratuit)' : rt.mode === 'dom' ? 'livraison à domicile, ' + (rt.dom.ville || '') + ' (' + rt.dom.pays + ')'
+      : rt.mode === 'relais' ? 'point relais, ' + rt.relais : 'en magasin, ' + MAGASIN_ICI + ' (gratuit)';
+  }
+  function prismeOk() {
+    return ['baseOD', 'baseOG'].every(function (k) {
+      var f = document.querySelector('#modaleRecommande [data-cle="' + k + '"]'), v = f ? valeurDe(f) : '';
+      return v === '' || (/^\d{1,3}$/.test(v) && +v <= 360);
+    });
+  }
+  var ICO_RT = {
+    mag: '<svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l2-6h16l2 6M5 12h20v12H5zM12 24v-6h6v6"/><path d="M5 12c0 2 1.5 3 3.3 3S11.7 14 11.7 12c0 2 1.5 3 3.3 3s3.3-1 3.3-3c0 2 1.5 3 3.3 3S25 14 25 12"/></svg>',
+    autre: '<svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M15 26s8-7.2 8-13a8 8 0 0 0-16 0c0 5.8 8 13 8 13z"/><circle cx="15" cy="13" r="3"/></svg>',
+    dom: '<svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h14v11H3zM17 13h5l4 4v3h-9z"/><circle cx="8" cy="22" r="2.4"/><circle cx="21" cy="22" r="2.4"/></svg>',
+    relais: '<svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5 11l10-6 10 6v13H5z"/><path d="M11 24v-7h8v7M5 11h20"/></svg>'
+  };
+  function listeMagasinsHtml() {
+    var sa = function (x) { return x.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); };
+    var rt = etatRt(), q = sa((rt.cherche || '').toLowerCase());
+    return Object.keys(MAGASINS).map(function (pays) {
+      var l = MAGASINS[pays].filter(function (m) { return m !== MAGASIN_ICI && sa(m.toLowerCase()).indexOf(q) >= 0; });
+      return l.length ? '<b>' + pays + '</b>' + l.map(function (m) { return '<button type="button" data-rt-mag="' + esc(m) + '" aria-pressed="' + (rt.mag === m) + '">' + esc(m) + '</button>'; }).join('') : '';
+    }).join('') || '<p class="rt-note">Aucun magasin trouvé.</p>';
+  }
+  function retraitHtml(dp) {
+    var rt = etatRt(), o = etat.opts || {};
+    var tuile = function (k, lib, badge, payant) { return '<button type="button" class="rt-tuile" data-rt="' + k + '" aria-pressed="' + (rt.mode === k) + '">' + ICO_RT[k] + lib + '<em' + (payant ? ' class="payant"' : '') + '>' + badge + '</em></button>'; };
+    var h = '<p class="rt-lib">Où le client récupère-t-il ses lunettes ?</p><div class="rt-grille">' +
+      tuile('mag', 'En magasin · ' + MAGASIN_ICI, 'Gratuit') + tuile('autre', 'Autre magasin', 'Gratuit') +
+      tuile('dom', 'Livraison à domicile', 'Selon destination', true) + tuile('relais', 'Point relais', 'Selon destination', true) + '</div>';
+    if (rt.mode === 'autre') {
+      h += '<div class="rt-detail"><input type="search" data-rt-cherche placeholder="Chercher un magasin (France, Belgique)" value="' + esc(rt.cherche || '') + '" aria-label="Chercher un magasin"><div class="rt-liste" id="rtListe">' + listeMagasinsHtml() + '</div></div>';
+    } else if (rt.mode === 'dom') {
+      h += '<div class="rt-detail"><div class="seg-btns">' + ['France', 'Belgique'].map(function (p) { return '<button type="button" data-rt-pays="' + p + '" aria-pressed="' + (rt.dom.pays === p) + '">' + p + '</button>'; }).join('') + '</div>' +
+        '<div class="rt-form">' + CHAMPS_DOM.map(function (c) {
+          return '<label class="' + (c[3] || '') + '">' + c[1] + '<input type="text" data-rt-dom="' + c[0] + '"' + (c[2] ? ' inputmode="' + c[2] + '"' : '') + ' value="' + esc(rt.dom[c[0]] || '') + '" autocomplete="off"></label>';
+        }).join('') + '</div><p class="rt-note">Tarif de livraison selon la destination : il s\'ajoute au reste à payer.</p></div>';
+    } else if (rt.mode === 'relais') {
+      h += '<div class="rt-detail"><input type="text" data-rt-relais placeholder="Code postal ou ville du point relais" value="' + esc(rt.relais || '') + '" aria-label="Point relais">' +
+        '<p class="rt-note">La liste des points relais du transporteur sera branchée plus tard (écran non documenté dans LPT Store).</p></div>';
+    }
+    var opt = function (k, titre) { return '<button type="button" class="rt-opt" data-opt="' + k + '" aria-pressed="' + !!o[k] + '"><i></i><div><b>' + titre + '</b><span>Interdit de passer à une gamme supérieure si le verre est en rupture (ex. client qui refuse la filtration de la lumière bleue). Noté sur le bon de fabrication.</span></div></button>'; };
+    h += '<p class="rt-lib">Options</p><div class="rt-opts">' + opt('x1', 'Ne pas upgrade · 1 paire') + (dp && dp.concerne ? opt('x2', 'Ne pas upgrade · les 2 paires') : '') + '</div>';
+    return h;
+  }
+  function euros(v) { return v.toFixed(2).replace('.', ',') + ' €'; }
+  function devisHtml(ch, dp, r) {
+    var li = function (c) { return '<li>' + esc(LIBELLES[c.cle] || c.cle) + ' : ' + esc(c.avant || '—') + ' → <b>' + esc(c.apres) + '</b></li>'; };
+    var etatPaire = function (cmd) {
+      if (!dp || !dp.concerne || dp.avantFab) return '';
+      if (dp.ensemble) return '<span class="rc-etat">Part maintenant</span>';
+      return dp.premier === cmd ? '<span class="rc-etat">Part en premier</span>' : '<span class="rc-etat attend">Attend le OUI du client</span>';
+    };
+    var ref = function (c) { var m = /S?LPT\d+[A-Z]?-[A-Z0-9]+/.exec(c.monture || ''); return m ? m[0] : c.monture; };
+    var paire = function (cmd, verre, trait, chg, typeOG) {
+      var c = COMMANDES[cmd] || { monture: ORIGINE.monture };
+      return '<div class="dv-paire"><b><span>' + (paireDe(cmd) ? paireDe(cmd) + ' ' : 'Commande ') + cmd + '</span>' + etatPaire(cmd) + '</b>' +
+        '<div class="dv-l"><span>Forme de monture · ' + esc(ref(c)) + '<small>Référence pour le taillage, pas de nouvelle monture</small></span><span>—</span></div>' +
+        '<div class="dv-l"><span>Verres ' + esc(typeOG && typeOG !== verre ? 'OD ' + verre + ' · OG ' + typeOG : verre) + ' · ' + esc(trait) + '<small>OD + OG · amincissement automatique</small></span><span>' + euros(2 * PRIX_VERRE) + '</span></div>' +
+        (chg.length ? '<ul class="dp-mods">' + chg.map(li).join('') + '</ul>' : '<p class="rt-note">Refaite à l\'identique.</p>') + '</div>';
+    };
+    var vCe = valeurDe(document.getElementById('recoType')) || ORIGINE.type, tCe = valeurDe(document.getElementById('recoTraitement')) || ORIGINE.traitement;
+    var nb = 1, h = paire(cmdActive, vCe, tCe, ch, etat.parOeil ? valeurDe(document.getElementById('recoTypeOG')) : '');
+    if (dp && dp.concerne) {
+      var co = COMMANDES[dp.autre], vA = (dp.chAutre.filter(function (c) { return c.cle === 'type'; })[0] || {}).apres || co.verre;
+      if (dp.avantFab) h += '<div class="dv-paire"><b><span>' + paireDe(dp.autre) + ' ' + dp.autre + '</span></b><p class="rt-note">Pas encore fabriquée : sa commande est corrigée directement, sans devis.</p></div>';
+      else { h += paire(dp.autre, vA, co.traitement, dp.chAutre); nb = 2; }
+    }
+    var valeur = nb * 2 * PRIX_VERRE, tva = valeur / 6, rt = etatRt(), livr = rt.mode === 'dom' || rt.mode === 'relais';
+    return '<div class="dv-carte"><div class="dv-tete"><b>Devis de remplacement</b><span>RAZ · ' + esc(cmdActive) + '</span></div>' + h +
+      '<div class="dv-tot"><span>Valeur des verres</span><span>' + euros(valeur) + '</span></div>' +
+      '<div class="dv-tot"><span>dont TVA</span><span>' + euros(tva) + '</span></div>' +
+      '<div class="dv-tot"><span>Retrait</span><span>' + (livr ? 'selon destination' : 'gratuit') + '</span></div>' +
+      (r.paie ? '' : '<div class="dv-tot sav"><span>Pris en charge par le SAV</span><span>−' + euros(valeur) + '</span></div>') +
+      '<div class="dv-du"><span>Reste à payer</span><b>' + (r.paie ? esc(r.paie) : '0,00 €' + (livr ? ' + livraison' : '')) + '</b></div>' +
+      '<p class="dv-note">Prix d\'exemple (90 € le verre, comme sur l\'écran LPT Store) : la base donnera les vrais prix.</p></div>' +
+      '<div class="dv-consent"><label class="dp-ligne"><input type="checkbox" data-dv="cgv"' + (etat.cgv ? ' checked' : '') + '>J\'ai lu et j\'accepte les CGV, les CGU et la politique de confidentialité de Lunettes Pour Tous *</label>' +
+      '<p class="dv-lib">Facultatif · au choix du client</p>' +
+      '<label class="dp-ligne"><input type="checkbox" data-dv="mail"' + (etat.mail ? ' checked' : '') + '>Recevoir les promotions par e-mail</label>' +
+      '<label class="dp-ligne"><input type="checkbox" data-dv="sms"' + (etat.sms ? ' checked' : '') + '>Recevoir les promotions par SMS</label></div>' +
+      (etat.signe ? '<div class="dv-signe"><img src="' + etat.signe + '" alt="Signature du client"><div><b>Signé par le client</b><button type="button" data-dv="signer">Refaire la signature</button></div></div>'
+        : '<button type="button" class="dv-signer" data-dv="signer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 18c3-1 4-9 7-9 2 0-1 8 1 8 1.5 0 2.5-3 4-3 1 0 1 2 2 2h4"/></svg>Faire signer le client</button>') +
+      '<div class="dv-actions"><button type="button" data-dv="imprimer">Imprimer</button><button type="button" data-dv="envoyer">Envoyer par e-mail</button></div>';
+  }
+  function majEtapes(ch, dp, ok1) {
+    var liste = etapesListe(dp);
+    if (liste.indexOf(etat.rcEtape) < 0) etat.rcEtape = 1;
+    var e = etat.rcEtape, k = liste.indexOf(e), r = calcul();
+    document.querySelectorAll('#modaleRecommande .sect').forEach(function (x) { x.hidden = e !== 1 || x.classList.contains('verrou'); });
+    document.getElementById('recoDeux').hidden = e !== 2;
+    document.getElementById('rcVerrous').hidden = e !== 1;
+    document.getElementById('rcRecap').hidden = true;
+    document.getElementById('rcRetrait').hidden = e !== 3;
+    document.getElementById('rcDevis').hidden = e !== 4;
+    document.getElementById('prismeErr').hidden = prismeOk();
+    var titres = { 1: dp ? 'Cette paire' : 'Ce qui change', 2: 'L\'autre paire', 3: 'Retrait et options', 4: 'Devis et signature' };
+    var sous = {
+      1: 'À cause de : ' + r.ids.map(function (id) { return MOTIF[id].nom.toLowerCase(); }).join(', ') + '.',
+      2: dp ? (paireDe(dp.autre) + ' ' + dp.autre + ' · ' + COMMANDES[dp.autre].verre + ' · ' + COMMANDES[dp.autre].traitement) : '',
+      3: 'Par défaut, en magasin et sans option.',
+      4: 'Le client vérifie, accepte et signe.'
+    };
+    document.getElementById('rcPas').innerHTML = (k > 0 ? '<button type="button" class="rc-retour" data-rc-retour>‹ Retour</button>' : '') +
+      '<div class="rc-points">' + liste.map(function (n, i) { return '<i class="' + (i < k ? 'fait' : i === k ? 'en' : '') + '"></i>'; }).join('') + '</div>' +
+      '<span class="rc-n">Étape ' + (k + 1) + ' sur ' + liste.length + '</span><h4>' + titres[e] + '</h4><p>' + esc(sous[e]) + '</p>';
+    var fixes = CHAMPS.filter(function (c) { return !r.autorise[c.id]; }).map(function (c) { return NOM_ECRAN[c.id]; });
+    var ceErr = etat.extraMotifs && etat.extraMotifs['saisie-trait'];
+    document.getElementById('rcVerrous').innerHTML = (fixes.length ? '<div class="rc-verrou">' + CADENAS_G + '<div><b>Ne change pas</b><span>' + fixes.join(' · ') + '</span></div></div>' : '') +
+      (etat.type === 'vision' ? (ceErr ? '<button type="button" class="dp-lien" data-ce="off">Retirer l\'erreur du vendeur sur le type de verre</button>'
+        : !r.autorise.type ? '<button type="button" class="dp-lien" data-ce="on">Le vendeur s\'est aussi trompé de type de verre ?</button>' : '') : '');
+    if (e === 3 && !etat.rtRendu) { document.getElementById('rcRetrait').innerHTML = retraitHtml(dp); }
+    etat.rtRendu = false;
+    if (e === 4) document.getElementById('rcDevis').innerHTML = devisHtml(ch, dp, r);
+    var suite = document.getElementById('btnRcSuite'), lancer = document.getElementById('btnLancer');
+    suite.hidden = e === 4; lancer.hidden = e !== 4;
+    suite.disabled = e === 1 ? !(ok1 && prismeOk()) : e === 2 ? !deuxOk(dp) : e === 3 ? !retraitOk() : false;
+  }
+  function majSuite() {
+    var dp = deuxPaires(), e = etat.rcEtape, suite = document.getElementById('btnRcSuite');
+    if (e === 3) suite.disabled = !retraitOk();
+  }
+  document.getElementById('rcRetrait').addEventListener('click', function (e) {
+    var rt = etatRt(), b;
+    if ((b = e.target.closest('[data-rt]'))) { rt.mode = b.dataset.rt; majModifs(); return; }
+    if ((b = e.target.closest('[data-rt-mag]'))) { rt.mag = b.dataset.rtMag; document.getElementById('rtListe').innerHTML = listeMagasinsHtml(); majSuite(); return; }
+    if ((b = e.target.closest('[data-rt-pays]'))) { rt.dom.pays = b.dataset.rtPays; majModifs(); return; }
+    if ((b = e.target.closest('[data-opt]'))) {
+      etat.opts = etat.opts || {}; var on = !etat.opts[b.dataset.opt];
+      etat.opts = {}; if (on) etat.opts[b.dataset.opt] = true;
+      majModifs(); return;
+    }
+  });
+  document.getElementById('rcRetrait').addEventListener('input', function (e) {
+    var rt = etatRt(), f = e.target;
+    if (f.matches('[data-rt-cherche]')) { rt.cherche = f.value; document.getElementById('rtListe').innerHTML = listeMagasinsHtml(); }
+    else if (f.matches('[data-rt-dom]')) rt.dom[f.dataset.rtDom] = f.value;
+    else if (f.matches('[data-rt-relais]')) rt.relais = f.value;
+    majSuite();
+  });
+  document.getElementById('rcDevis').addEventListener('change', function (e) {
+    var f = e.target.closest('[data-dv]');
+    if (!f) return;
+    etat[f.dataset.dv] = f.checked;
+    majModifs();
+  });
+  document.getElementById('rcDevis').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-dv]');
+    if (!b) return;
+    if (b.dataset.dv === 'signer') ouvrirSignature();
+    else bulle(b.dataset.dv === 'imprimer' ? 'Devis envoyé à l\'imprimante du magasin' : 'Devis envoyé au client par e-mail');
+  });
+  // ----- Signature tactile -----
+  var sigVue = document.getElementById('sigVue'), sigCanvas = document.getElementById('sigCanvas'), sigTraits = 0, sigDessin = false;
+  function sigCtx() { var c = sigCanvas.getContext && sigCanvas.getContext('2d'); return c || null; }
+  function ouvrirSignature() {
+    sigVue.hidden = false; sigTraits = 0; document.getElementById('sigOk').disabled = true;
+    // taille réelle de la zone (sans le zoom qui ajuste le téléphone à la fenêtre)
+    var W = sigCanvas.offsetWidth || 300, H = sigCanvas.offsetHeight || 300, k = window.devicePixelRatio || 1;
+    sigCanvas.width = Math.max(1, Math.round(W * k)); sigCanvas.height = Math.max(1, Math.round(H * k));
+    var c = sigCtx(); if (c) { c.setTransform(k, 0, 0, k, 0, 0); c.lineWidth = 2.6; c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = '#1b1d3a'; }
+  }
+  function sigPoint(e) {
+    var r = sigCanvas.getBoundingClientRect(), p = e.touches ? e.touches[0] : e;
+    var zx = r.width ? sigCanvas.offsetWidth / r.width : 1, zy = r.height ? sigCanvas.offsetHeight / r.height : 1;
+    return { x: (p.clientX - r.left) * zx, y: (p.clientY - r.top) * zy };
+  }
+  function sigDebut(e) { e.preventDefault(); sigDessin = true; var p = sigPoint(e), c = sigCtx(); if (c) { c.beginPath(); c.moveTo(p.x, p.y); } }
+  function sigBouge(e) { if (!sigDessin) return; e.preventDefault(); var p = sigPoint(e), c = sigCtx(); if (c) { c.lineTo(p.x, p.y); c.stroke(); } sigTraits++; if (sigTraits > 1) document.getElementById('sigOk').disabled = false; }
+  function sigFin() { sigDessin = false; }
+  if (window.PointerEvent) { sigCanvas.addEventListener('pointerdown', sigDebut); sigCanvas.addEventListener('pointermove', sigBouge); window.addEventListener('pointerup', sigFin); }
+  else { sigCanvas.addEventListener('mousedown', sigDebut); sigCanvas.addEventListener('mousemove', sigBouge); window.addEventListener('mouseup', sigFin);
+    sigCanvas.addEventListener('touchstart', sigDebut); sigCanvas.addEventListener('touchmove', sigBouge); window.addEventListener('touchend', sigFin); }
+  document.getElementById('sigEffacer').addEventListener('click', function () { var c = sigCtx(); if (c) c.clearRect(0, 0, sigCanvas.width, sigCanvas.height); sigTraits = 0; document.getElementById('sigOk').disabled = true; });
+  document.getElementById('sigRetour').addEventListener('click', function () { sigVue.hidden = true; });
+  document.getElementById('sigOk').addEventListener('click', function () {
+    var url = ''; try { url = sigCanvas.toDataURL('image/png'); } catch (x) {}
+    etat.signe = url && url.length > 30 ? url : 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 48"><path d="M8 34c10-4 14-22 22-22 6 0-3 20 3 20 5 0 7-8 12-8 3 0 3 6 6 6h14" fill="none" stroke="#1b1d3a" stroke-width="2.4" stroke-linecap="round"/></svg>');
+    sigVue.hidden = true; majModifs(); bulle('Signature enregistrée');
+  });
+  function allerEtape(sens) {
+    var dp = deuxPaires(), liste = etapesListe(dp), k = liste.indexOf(etat.rcEtape) + sens;
+    etat.rcEtape = liste[Math.max(0, Math.min(liste.length - 1, k))];
+    majModifs();
+    var c = document.querySelector('#modaleRecommande .modale-corps'); c.scrollTop = 0;
+    c.classList.remove('glisse'); void c.offsetWidth; c.classList.add('glisse');
+  }
+  document.getElementById('btnRcSuite').addEventListener('click', function () { allerEtape(1); });
+  document.getElementById('rcPas').addEventListener('click', function (e) { if (e.target.closest('[data-rc-retour]')) allerEtape(-1); });
+  document.getElementById('rcVerrous').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-ce]');
+    if (!b) return;
+    etat.extraMotifs = etat.extraMotifs || {};
+    if (b.dataset.ce === 'on') etat.extraMotifs['saisie-trait'] = true; else delete etat.extraMotifs['saisie-trait'];
+    deuxEtat().cherOk = false;
+    appliquerDiag();
+    window.remplir_recommande();
+    bulle(b.dataset.ce === 'on' ? 'Choisissez le bon type de vision et les bons verres' : 'Erreur du vendeur retirée');
+  });
+  function majDeux() {
+    var box = document.getElementById('recoDeux');
+    var x = deuxPaires();
+    if (!x) { box.hidden = true; box.innerHTML = ''; return; }
+    var d = deuxEtat(), ca = COMMANDES[cmdActive], co = COMMANDES[x.autre], r = calcul();
+    var ligne = function (c) { return '<li>' + esc(LIBELLES[c.cle] || c.cle) + ' : ' + esc(c.avant || '—') + ' → <b>' + esc(c.apres) + '</b></li>'; };
+    var h = '<span class="dp-lib">Offre 1=1</span><h4>Les deux paires</h4>';
+    h += '<div class="dp-paire ce"><b>' + paireDe(cmdActive) + ' ' + cmdActive + ' · cette commande</b><small>' + esc(ca.verre) + ' · ' + esc(ca.traitement) + '</small>' +
+      (etat.extraMotifs && etat.extraMotifs['saisie-trait']
+        ? '<p>Erreur du vendeur ajoutée : type de verre et traitement déverrouillés plus bas.</p><button type="button" class="dp-lien" data-dp="ce-off">Retirer cette erreur</button>'
+        : r.autorise.type ? '' : '<button type="button" class="dp-lien" data-dp="ce-err">Le vendeur s\'est aussi trompé de type de verre sur cette paire</button>') + '</div>';
+    h += '<div class="dp-paire"><b>' + paireDe(x.autre) + ' ' + x.autre + '</b><small>' + esc(co.verre) + ' · ' + esc(co.traitement) + '</small>';
+    if (x.partage) h += '<p>Même erreur que cette paire : elle reprend la nouvelle correction.</p>';
+    else if (!x.concerne) h += '<p>Pas concernée par cette erreur' + (memesCorrections(cmdActive, x.autre) ? '' : ' (corrections différentes)') + '.</p>';
+    if (x.chAutre.length) h += '<ul class="dp-mods">' + x.chAutre.map(ligne).join('') + '</ul>';
+    h += '<label class="dp-ligne"><input type="checkbox" data-dp="autre-err"' + (d.autreErr ? ' checked' : '') + '>Le vendeur s\'est trompé de type de verre sur cette paire</label>';
+    if (d.autreErr) {
+      h += '<div class="dp-types" role="group" aria-label="Bon type de vision">' + GAMMES.filter(function (g) { return g.v !== co.verre; }).map(function (g) {
+        return '<button type="button" data-dp-type="' + g.v + '" aria-pressed="' + (d.autreType === g.v) + '">' + g.v + '</button>'; }).join('') + '</div>';
+    }
+    if (x.concerne && x.avantFab) h += '<p>Pas encore fabriquée : sa commande sera corrigée directement, sans RAZ.</p>';
+    h += '</div>';
+    if (x.plusCher.length) {
+      h += d.cherOk ? '<div class="dp-alerte ok">Verres plus chers que la commande initiale : confirmé avec le client.</div>'
+        : '<div class="dp-alerte"><b>Verres plus chers que la commande initiale</b><span>' + x.plusCher.map(esc).join('<br>') + '</span><span>Le client confirme ce choix ?</span><button type="button" data-dp="cher-ok">Confirmer</button></div>';
+    }
+    if (x.concerne && !x.avantFab) {
+      if (x.ensemble) {
+        h += '<div class="dp-fab ok"><b>Les deux paires partent ensemble</b><p>Unifocal 10 minutes : pas besoin d\'attendre l\'avis du client.</p></div>';
+      } else {
+        h += '<div class="dp-fab"><b>Quelle paire le client veut-il en premier ?</b><div class="seg-btns">' +
+          [cmdActive, x.autre].map(function (c) { return '<button type="button" data-dp-premier="' + c + '" aria-pressed="' + (d.premier === c) + '">' + paireDe(c) + ' ' + c + '</button>'; }).join('') + '</div>' +
+          '<p>' + esc(x.raison) + ' : une seule paire part maintenant. L\'autre est préparée tout de suite, puis part en fabrication quand le client confirme par SMS' +
+          (x.premier ? (x.delai ? ' (48 h après le retrait)' : ' (au retrait)') : '') + '.</p></div>';
+      }
+    }
+    if (x.concerne) {
+      h += '<label class="dp-ligne dp-verif"><input type="checkbox" data-dp="verif"' + (d.verif ? ' checked' : '') + '>J\'ai vérifié la ' + paireDe(x.autre).toLowerCase() + ' : ses modifications ci-dessus sont bonnes</label>';
+      if (!d.verif) h += '<p class="dp-reste">Reste à vérifier : ' + paireDe(x.autre).toLowerCase() + ' ' + x.autre + '</p>';
+    }
+    box.innerHTML = h;
+    box.hidden = false;
+  }
+  function creerDossierPaire(x, idPrincipal) {
+    var t = new Date();
+    var premier = x.premier || cmdActive, second = premier === cmdActive ? x.autre : cmdActive;
+    var c2 = COMMANDES[second];
+    var dos = { id: nouvelId(), cmd: second, client: c2.client, paire: paireDe(second), depuis: t, lie: idPrincipal, cmdLie: premier, delai: x.delai,
+      motifs: second === x.autre ? x.motifsAutre : x.motifsCe, modifs: second === x.autre ? x.chAutre : x.chCe };
+    if (x.avantFab) {
+      dos.statut = 'wallet-ok';
+      dos.texte = 'Commande corrigée avant fabrication, en même temps que ' + idPrincipal + '. Aucune RAZ nécessaire.';
+      dos.histo = [[t, 'Commande corrigée avant son départ au labo']];
+    } else if (x.ensemble) {
+      dos.statut = 'wallet-ok';
+      dos.texte = 'RAZ fabriquée en même temps que ' + idPrincipal + ' (unifocal 10 minutes) : pas d\'attente.';
+      dos.histo = [[t, 'RAZ préparée avec ' + idPrincipal], [t, 'Lancée en fabrication en même temps (unifocal 10 minutes)']];
+    } else {
+      dos.statut = 'wallet'; dos.etape = 'fab';
+      dos.texte = 'RAZ préparée avec ' + idPrincipal + '. Le client a choisi sa ' + paireDe(premier).toLowerCase() + ' en premier : cette paire part en fabrication quand il confirme.';
+      dos.histo = [[t, 'RAZ préparée automatiquement avec ' + idPrincipal], [t, 'Fabrication en attente de la confirmation du client']];
+    }
+    attente.unshift(dos);
+    return dos.id;
+  }
+  document.getElementById('recoDeux').addEventListener('click', function (e) {
+    var d = deuxEtat(), b = e.target.closest('[data-dp]'), p = e.target.closest('[data-dp-premier]');
+    if (p) { d.premier = p.dataset.dpPremier; majModifs(); return; }
+    var ty = e.target.closest('[data-dp-type]');
+    if (ty) { d.autreType = ty.dataset.dpType; d.cherOk = false; majModifs(); return; }
+    if (!b || b.tagName === 'INPUT' || b.tagName === 'SELECT') return;
+    if (b.dataset.dp === 'cher-ok') { d.cherOk = true; majModifs(); return; }
+    if (b.dataset.dp === 'ce-err' || b.dataset.dp === 'ce-off') {
+      etat.extraMotifs = etat.extraMotifs || {};
+      if (b.dataset.dp === 'ce-err') etat.extraMotifs['saisie-trait'] = true; else delete etat.extraMotifs['saisie-trait'];
+      d.cherOk = false;
+      appliquerDiag();
+      window.remplir_recommande();
+      bulle(b.dataset.dp === 'ce-err' ? 'Erreur du vendeur ajoutée : choisissez le bon type de verre' : 'Erreur du vendeur retirée');
+    }
+  });
+  document.getElementById('recoDeux').addEventListener('change', function (e) {
+    var d = deuxEtat(), f = e.target.closest('[data-dp]');
+    if (!f) return;
+    if (f.dataset.dp === 'autre-err') { d.autreErr = f.checked; if (!f.checked) d.autreType = ''; d.cherOk = false; }
+    if (f.dataset.dp === 'autre-type') { d.autreType = f.value; d.cherOk = false; }
+    if (f.dataset.dp === 'verif') d.verif = f.checked;
+    majModifs();
+  });
   function walletEtapeTexte(a) {
     if (a.statut === 'wallet-ok') return 'En fabrication';
     if (a.statut === 'wallet-non') return 'À rappeler : nouveau contrôle en magasin';
@@ -3169,7 +3889,7 @@ button.pr:active { transform: scale(.99); }
         '<div class="w-boutons"><button type="button" class="oui" data-wrep="oui">Il voit bien</button><button type="button" class="non" data-wrep="non">Il ne voit pas bien</button></div></div>';
     }
     if (a.statut === 'wallet-non') {
-      html += '<div class="w-action"><b>Faites revenir le client pour un nouveau contrôle</b><span class="w-tel">' + TEL_DEMO + '</span>' +
+      html += '<div class="w-action"><b>Rappelez le client pour le faire revenir en contrôle</b><span class="w-tel">' + TEL_DEMO + '</span>' +
         '<button type="button" class="w-ouvrir" data-wfiche="' + a.cmdLie + '">Ouvrir la fiche de la paire refaite</button></div>';
     }
     if (a.statut === 'wallet') {
@@ -3317,9 +4037,25 @@ button.pr:active { transform: scale(.99); }
         ? 'Correction saisie à la main par le magasin (calcul de l\'appli refusé)'
         : 'Correction recopiée de l\'ordonnance, transposée par l\'appli et validée par le magasin']);
     }
-    var r = calcul(), w = walletImpact(r.ids, r.identique ? [] : modifs());
-    etat.walletId = w && w.concerne ? creerDossierWallet(w, etat.dernierId) : null;
-    etat.walletAvantFab = !!(w && w.concerne && w.avantFab);
+    if (etat.signe) {
+      attente[0].histo.push([maintenant, 'Devis signé par le client · retrait ' + libRetrait()]);
+      if (etat.opts && (etat.opts.x1 || etat.opts.x2)) attente[0].histo.push([maintenant, 'Option : ne pas upgrade (' + (etat.opts.x2 ? '2 paires' : '1 paire') + ')']);
+    }
+    var x = deuxPaires();
+    etat.walletId = null; etat.walletAvantFab = false; etat.walletEnsemble = false; etat.premierAutre = false;
+    if (x && x.concerne) {
+      var principal = attente[0];
+      if (x.ensemble) principal.histo.push([maintenant, 'Les deux paires partent ensemble (unifocal 10 minutes)']);
+      else if (!x.avantFab) {
+        principal.histo.push([maintenant, 'Le client veut d\'abord sa ' + paireDe(x.premier).toLowerCase() + ' (' + x.premier + ')']);
+        if (x.premier !== cmdActive) {
+          etat.premierAutre = true;
+          principal.texte = 'RAZ acceptée. La ' + paireDe(x.premier).toLowerCase() + ' ' + x.premier + ' part en premier (choix du client) ; cette paire attend son accord.';
+        }
+      }
+      etat.walletId = creerDossierPaire(x, etat.dernierId);
+      etat.walletAvantFab = x.avantFab; etat.walletEnsemble = x.ensemble;
+    }
     renderAttente();
   }
 
@@ -3643,14 +4379,44 @@ button.pr:active { transform: scale(.99); }
   }
 
   // La correction lue sur le ticket diffère-t-elle de celle de la commande ?
+  // Correction à fabriquer selon le type de verre, à partir d'une correction « loin + addition »
+  function corrPourType(src, fam) {
+    var o = {};
+    ['OD', 'OG'].forEach(function (e) {
+      var fe = typeof fam === 'string' ? fam : fam[e];
+      var sph = src['sph' + e] || '', add = src['add' + e] || '', A = num(add), S = sph, D = add;
+      if (fe === 'Unifocal VP' && !isNaN(A) && A && sph !== '') { S = fmtDioptrie(num(sph) + A); D = ''; }
+      else if (fe === 'Unifocal VL' || fe === 'Unifocal VP') D = '';
+      o['sph' + e] = S; o['cyl' + e] = src['cyl' + e] || ''; o['axe' + e] = src['axe' + e] || ''; o['add' + e] = D;
+    });
+    return o;
+  }
+  function famActive() {
+    var od = famille(valeurDe(document.getElementById('recoType')) || ORIGINE.type);
+    var og = etat.parOeil ? famille(valeurDe(document.getElementById('recoTypeOG')) || ORIGINE.typeOG) : od;
+    return { OD: od, OG: og };
+  }
+  function famMax(a, b) { return (RANG_PRIX[b] || 0) > (RANG_PRIX[a] || 0) ? b : a; }
+  function poserNouvelleCorr() {
+    var fam = famActive(), v = corrPourType(etat.nouvelleCorr, fam);
+    Object.keys(v).forEach(function (k) { var f = document.querySelector('#modaleRecommande [data-cle="' + k + '"]'); if (f) poser(f, v[k]); });
+    var note = document.getElementById('corrCalc'), n = etat.nouvelleCorr, morceaux = [];
+    ['OD', 'OG'].forEach(function (e) {
+      var A = num(n['add' + e]);
+      if (isNaN(A) || !A) return;
+      if (fam[e] === 'Unifocal VP') morceaux.push(e + ' en VP : ' + esc(n['sph' + e]) + ' + ' + esc(String(n['add' + e]).replace('+', '')) + ' = <b>' + esc(v['sph' + e]) + '</b>');
+      else if (fam[e] === 'Unifocal VL') morceaux.push(e + ' en VL : addition non reprise');
+    });
+    note.innerHTML = morceaux.length ? '<b>Calculé par l\'appli</b> : ' + morceaux.join(' · ') + '.' : '';
+    note.hidden = !morceaux.length;
+  }
   function differences(t) {
-    var c = (COMMANDES[cmdActive] || { corr: ORIGINE }).corr, diff = [];
-    ['od', 'og'].forEach(function (o) {
-      ['sph', 'cyl', 'axe', 'add'].forEach(function (p) {
-        var cle = p + o.toUpperCase();
-        if (t[o][p] === '' && !c[cle]) return;
-        if (num(t[o][p]) !== num(c[cle])) diff.push(cle);
-      });
+    var cc = COMMANDES[cmdActive], c = (cc || { corr: ORIGINE }).corr, diff = [], brut = {};
+    ['od', 'og'].forEach(function (o) { ['sph', 'cyl', 'axe', 'add'].forEach(function (p) { brut[p + o.toUpperCase()] = t[o][p]; }); });
+    var v = corrPourType(brut, famille(cc ? (cc.verre || cc.type) : ORIGINE.type));
+    Object.keys(v).forEach(function (cle) {
+      if (v[cle] === '' && !c[cle]) return;
+      if (num(v[cle]) !== num(c[cle])) diff.push(cle);
     });
     return diff;
   }
@@ -3731,7 +4497,7 @@ button.pr:active { transform: scale(.99); }
     if (window.fr3dMonter) window.fr3dMonter(box);
     document.getElementById('ficheCause').innerHTML = p.fin ? issueHtml(p) + (Object.keys(etat.extraMotifs || {}).length
       ? '<div class="cause"><span class="cause-lib">À corriger aussi</span><b>' + Object.keys(etat.extraMotifs).map(function (id) { return esc(MOTIF[id].nom); }).join(' + ') + '</b><p>' +
-        (Object.keys(etat.extraMotifs).some(function (id) { return etat.extraMotifs[id] === 2 || MOTIF[id].el === 'equipement'; }) ? 'Monture changée et paire complète refaite.' : 'Monture changée, verres conservés.') + '</p></div>'
+        (!Object.keys(etat.extraMotifs).some(function (id) { return MOTIF[id].monture; }) ? 'Corrigé dans la même RAZ.' : Object.keys(etat.extraMotifs).some(function (id) { return etat.extraMotifs[id] === 2 || MOTIF[id].el === 'equipement'; }) ? 'Monture changée et paire complète refaite.' : 'Monture changée, verres conservés.') + '</p></div>'
       : '') : '';
     document.getElementById('ficheCause').insertAdjacentHTML('beforeend', walletFicheHtml(p));
     majFlow(p);
@@ -3774,9 +4540,12 @@ button.pr:active { transform: scale(.99); }
     if (p.fin) {
       var v = [];
       p.cartes.forEach(function (c) { c.verdicts.forEach(function (x) { v.push(x); }); });
-      document.getElementById('ficheCause').insertAdjacentHTML('afterbegin', '<ul class="a-bilan">' + v.map(function (x) {
+      var nOk = v.filter(function (x) { return x[0] === 'ok'; }).length, nPb = v.length - nOk;
+      var bilan = '<details class="res-detail"><summary>Ce qui a été vérifié<span>' + nOk + ' conforme' + (nOk > 1 ? 's' : '') + (nPb ? ' · ' + nPb + ' à revoir' : '') + '</span></summary><ul class="a-bilan">' + v.map(function (x) {
         return '<li class="b-' + x[0] + '"><i>' + (x[0] === 'ok' ? '✓' : x[0] === 'err' ? '✕' : '!') + '</i>' + esc(x[1]) + '</li>';
-      }).join('') + '</ul>');
+      }).join('') + '</ul></details>';
+      var hero = document.querySelector('#ficheCause .res-hero');
+      if (hero) hero.insertAdjacentHTML('afterend', bilan); else document.getElementById('ficheCause').insertAdjacentHTML('afterbegin', bilan);
     }
     // Glissement quand on change d'étape
     var cle = p.fin ? 'fin' : cour.id;
@@ -3855,8 +4624,10 @@ button.pr:active { transform: scale(.99); }
     if (!num) champCmd.value = trouve;
     cmdActive = trouve;
     var c = COMMANDES[trouve];
-    ORIGINE.type = c.type; ORIGINE.traitement = c.traitement; ORIGINE.monture = c.monture;
+    ORIGINE.type = c.verre || c.type; ORIGINE.traitement = c.traitement; ORIGINE.monture = c.monture;
     Object.assign(ORIGINE, c.corr);
+    ['prismeOD', 'baseOD', 'prismeOG', 'baseOG'].forEach(function (k) { ORIGINE[k] = c.corr[k] || ''; });
+    ORIGINE.typeOG = c.verreOG || ORIGINE.type;
     etat.diag = diagVide(); etat.resolu = false; etat.decisionEnregistree = false; etat.photos = {}; etat.ticket = null;
     aideCmd.textContent = num ? '' : '1 commande trouvée pour ce numéro.';
     document.getElementById('blocRecherche').hidden = true;
@@ -3918,7 +4689,13 @@ button.pr:active { transform: scale(.99); }
         etat.diag = diag;
         etat.photos = photos;
         etat.extraMotifs = extras;
-        montrer('constat');
+        // Le tunnel vient d'être fait en magasin, sur la commande du client : rien à reconfirmer.
+        document.getElementById('cstPresentes').checked = true;
+        document.getElementById('cstIdentite').checked = true;
+        majDiag();
+        fermerFlow();
+        if (!document.getElementById('btnVersRecommande').disabled) document.getElementById('btnVersRecommande').click();
+        else montrer('constat');
       }
     }
   });
@@ -4170,13 +4947,14 @@ button.pr:active { transform: scale(.99); }
     sphOD: '-2,25', cylOD: '+0,50', axeOD: '180', addOD: '+2,00',
     sphOG: '-2,75', cylOG: '+0,75', axeOG: '175', addOG: '+2,00',
     ecartOD: '31,5', hautOD: '20', ecartOG: '32,0', hautOG: '20',
-    type: 'Progressif', traitement: 'Dioblue Plus', monture: 'Mattia SLPT015-EFO · écaille · 54□20'
+    type: 'Prog Next', traitement: 'Digital Protect Pro', monture: 'Mattia SLPT015-EFO · écaille · 54□20'
   };
   var LIBELLES = {
     sphOD: 'Sphère OD', cylOD: 'Cylindre OD', axeOD: 'Axe OD', addOD: 'Addition OD',
     sphOG: 'Sphère OG', cylOG: 'Cylindre OG', axeOG: 'Axe OG', addOG: 'Addition OG',
     ecartOD: 'Écart OD', hautOD: 'Hauteur OD', ecartOG: 'Écart OG', hautOG: 'Hauteur OG',
-    type: 'Type de verre', traitement: 'Traitement', monture: 'Monture'
+    type: 'Type de vision', traitement: 'Verres', monture: 'Monture', typeOG: 'Type de vision OG',
+    prismeOD: 'Prisme OD', baseOD: 'Base OD', prismeOG: 'Prisme OG', baseOG: 'Base OG'
   };
   var etat = { motifs: {}, photos: {}, validation: '' };
 
@@ -4226,7 +5004,7 @@ button.pr:active { transform: scale(.99); }
       if (m.validation) validation = true;
       if (m.prix) paie = m.prix;
       if (m.payant && typeof c === 'number') {
-        paie = c === 2 ? (ORIGINE.type === 'Progressif' ? '100 € (équipement complet progressif)' : '50 € (équipement complet unifocal)')
+        paie = c === 2 ? (famille(ORIGINE.type) === 'Progressif' ? '100 € (équipement complet progressif)' : '50 € (équipement complet unifocal)')
           : c === 1 ? 'Prix réel, 30 € maximum (monture seule)' : 'Tarif verres seuls à confirmer';
       }
     });
@@ -4645,7 +5423,7 @@ button.pr:active { transform: scale(.99); }
   // Unifocal VP : sphère de près = loin + addition (ou ordonnance « vision de près » reprise telle quelle), sans addition.
   // Proximité : soit sphère + addition, soit VP + dégression 80 ou 150.
   function regleOrdo() {
-    var t = valeurDe(document.getElementById('recoType')) || ORIGINE.type;
+    var t = famille(valeurDe(document.getElementById('recoType')) || ORIGINE.type);
     var pres = t === 'Unifocal VP' || t === 'Proximité';
     var fmt = pres ? (etat.ordoFmt || 'loin') : 'loin';
     var meth = t === 'Proximité' ? (fmt === 'pres' ? 'degr' : (etat.proxMeth || 'add')) : '';
@@ -4665,7 +5443,7 @@ button.pr:active { transform: scale(.99); }
   function majSaisieOrdo(sansModifs) {
     var g = regleOrdo();
     var marque = function (sel, attr, val) { document.querySelectorAll(sel).forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute(attr) === val ? 'true' : 'false'); }); };
-    document.getElementById('osVerre').innerHTML = 'Verre de la commande : <b>' + esc(g.type) + '</b>';
+    document.getElementById('osVerre').innerHTML = 'Verre de la commande : <b>' + esc(valeurDe(document.getElementById('recoType')) || ORIGINE.type) + '</b>';
     document.getElementById('osFormat').hidden = !g.formats;
     document.getElementById('osMethode').hidden = !(g.type === 'Proximité' && g.fmt === 'loin');
     document.getElementById('osDegr').hidden = !g.degr;
@@ -4789,7 +5567,25 @@ button.pr:active { transform: scale(.99); }
     }[id] || '';
   }
 
+  var RES_IC = {
+    raz: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 16.5l4.5 4.5L23 11" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    ok: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 16.5l5 5L24 10" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    attente: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 9v9" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><circle cx="16" cy="23" r="2" fill="currentColor"/></svg>'
+  };
+  function heroHtml(cl, lib, titre, chips, texte) {
+    return '<div class="cause res-hero ' + cl + '"><span class="res-ic">' + RES_IC[cl === 'ok' ? 'ok' : cl === 'attente' ? 'attente' : 'raz'] + '</span>' +
+      '<span class="cause-lib">' + lib + '</span><b>' + titre + '</b>' +
+      (chips && chips.length ? '<div class="res-motifs">' + chips.map(function (c) { return '<span>' + esc(c) + '</span>'; }).join('') + '</div>' : '') +
+      (texte ? '<p>' + texte + '</p>' : '') + '</div>';
+  }
   function issueHtml(p) {
+    if (p.issue === 'resolu' && Object.keys(etat.extraMotifs || {}).length) return heroHtml('ok', 'Corrections vérifiées', 'Les verres sont bons', null, 'Seule la monture est à refaire.');
+    if (p.issue === 'resolu') return heroHtml('ok', 'Vérification terminée', 'Pas de SAV à ouvrir', null, 'Le réglage a suffi : le client peut repartir serein.');
+    if (p.issue === 'raz') return heroHtml('', 'Vérification terminée', 'RAZ justifiée', p.motifs.map(function (id) { return MOTIF[id].nom; }),
+      etat.diag.essai === 'oui' ? 'L\'ordonnance est confirmée en lunettes d\'essai : la RAZ corrigera tout en une fois.' : 'La nouvelle correction de l\'examen servira pour la RAZ.');
+    return heroHtml('attente', 'Vérification terminée', 'Aucune erreur trouvée', null, 'Correction, réglages et mesures sont conformes. Contactez la Supervision.');
+  }
+  function issueHtmlAncien(p) {
     if (p.issue === 'resolu' && Object.keys(etat.extraMotifs || {}).length) {
       return '<div class="cause ok"><span class="cause-lib">Corrections vérifiées</span><b>Les verres sont bons</b><p>Mesures et réglages conformes : la RAZ ne concerne que la monture.</p></div>';
     }
@@ -4887,6 +5683,7 @@ button.pr:active { transform: scale(.99); }
     if (!etat.type) choisirType('vision');
     document.querySelectorAll('.numCmd').forEach(function (e) { e.textContent = numero(); });
     document.getElementById('cstMagasin').textContent = 'Bayonne';
+    var cc = COMMANDES[cmdActive]; var st = document.querySelector('#modaleConstat .modale-tete small'); if (st && cc) st.textContent = cc.client + ' · nouveau dossier';
     var t = document.getElementById('cstTexte');
     if (!t.value) t.value = document.getElementById('probleme').value;
     majDiag();
@@ -4951,6 +5748,7 @@ button.pr:active { transform: scale(.99); }
       var cle = f.dataset.cle, avant = ORIGINE[cle], apres = valeurDe(f);
       var a = num(avant), b = num(apres);
       var change = (isNaN(a) || isNaN(b)) ? avant !== apres : a !== b;
+      if (cle === 'typeOG' && !etat.parOeil) return;
       if (change && apres !== '') liste.push({ cle: cle, groupe: f.closest('.sect').dataset.groupe, avant: avant, apres: apres });
     });
     return liste;
@@ -4969,7 +5767,12 @@ button.pr:active { transform: scale(.99); }
     var pdm = ch.filter(function (c) { return c.groupe === 'pdm'; });
     var ecartMax = pdm.reduce(function (m, c) { return Math.max(m, Math.abs(num(c.apres) - num(c.avant))); }, 0);
     document.getElementById('alerte1mm').hidden = !(pdm.length && ecartMax <= 1);
-    document.getElementById('btnLancer').disabled = !ch.length || (!document.getElementById('ordoSaisie').hidden && !etat.ordoComplet);
+    majDeux();
+    majVerres();
+    var dp = deuxPaires();
+    var ok1 = (ch.length > 0 || !!(dp && dp.concerne)) && !(!document.getElementById('ordoSaisie').hidden && !etat.ordoComplet);
+    document.getElementById('btnLancer').disabled = !ok1 || !prismeOk() || !deuxOk(dp) || !retraitOk() || !etat.cgv || !etat.signe;
+    majEtapes(ch, dp, ok1);
   }
   champsReco.forEach(function (f) {
     f.addEventListener(f.tagName === 'SELECT' ? 'change' : 'input', majModifs);
@@ -5008,17 +5811,23 @@ button.pr:active { transform: scale(.99); }
       var sect = document.querySelector('#modaleRecommande .sect[data-groupe="correction"]');
       sect.querySelectorAll('[data-cle]').forEach(function (f) { f.disabled = true; });
       sect.querySelector('.etiquette').innerHTML = CADENAS + 'Calculée depuis l\'ordonnance';
+      sect.querySelectorAll('#prismeBloc [data-cle]').forEach(function (f) { f.disabled = false; });
       majSaisieOrdo(true);
     }
     if (etat.nouvelleCorr && r.autorise.correction && !etat.nouvelleCorrAppliquee && !modeOrdo) {
-      Object.keys(etat.nouvelleCorr).forEach(function (k) {
-        var f = document.querySelector('#modaleRecommande [data-cle="' + k + '"]');
-        if (f) poser(f, etat.nouvelleCorr[k]);
-      });
+      poserNouvelleCorr();
       etat.nouvelleCorrAppliquee = true;
     }
+    if (!etat.nouvelleCorr || !r.autorise.correction || modeOrdo) document.getElementById('corrCalc').hidden = true;
+    document.getElementById('prismeBloc').open = !!(ORIGINE.prismeOD || ORIGINE.prismeOG);
     majModifs();
   };
+  // Changer le type de vision recalcule la correction de l'examen (VP : loin + addition ; VL : sans addition)
+  ['recoType', 'recoTypeOG'].forEach(function (id) {
+    document.getElementById(id).addEventListener('change', function () {
+      if (etat.nouvelleCorr && calcul().autorise.correction && document.getElementById('ordoSaisie').hidden) { poserNouvelleCorr(); majModifs(); }
+    });
+  });
   var confOrdo = document.getElementById('confOrdo');
   document.getElementById('btnLancer').addEventListener('click', function () {
     if (!saisieOrdoActive(calcul()) || etat.corrManuelleCmd === cmdActive) { montrer('fini'); return; }
@@ -5062,6 +5871,13 @@ button.pr:active { transform: scale(.99); }
   document.getElementById('confOrdoOui').addEventListener('click', function () { confOrdo.hidden = true; etat.ordoValide = true; montrer('fini'); });
 
   // ----- Recommande lancée -----
+  function finiHero(cl, gros, sous) {
+    var h = document.getElementById('finiHero');
+    h.className = 'fini-hero' + (cl === 'sup' ? ' sup' : '');
+    document.getElementById('finiGros').textContent = gros;
+    document.getElementById('finiDetailSous').textContent = sous || '';
+    document.getElementById('finiEnsuite').hidden = !document.getElementById('finiDecision').children.length;
+  }
   window.remplir_fini = function () {
     if (etat.resolu) {
       document.getElementById('titreFini').textContent = 'SAV clos';
@@ -5071,6 +5887,8 @@ button.pr:active { transform: scale(.99); }
       document.getElementById('finiPaie').textContent = '0,00 € · pièces au tarif normal';
       document.getElementById('finiModifs').innerHTML = '<li class="aucune">Aucune modification de la commande.</li>';
       document.getElementById('finiDecision').innerHTML = '';
+      document.getElementById('finiRegle').innerHTML = '';
+      finiHero('ok', 'SAV clos', '');
       return;
     }
     document.getElementById('titreFini').textContent = 'Recommande lancée';
@@ -5086,22 +5904,33 @@ button.pr:active { transform: scale(.99); }
       ? ch.map(function (c) { return '<li><span>' + esc(LIBELLES[c.cle]) + '</span><span><span class="avant">' + esc(c.avant) + '</span><span class="apres">' + esc(c.apres) + '</span></span></li>'; }).join('')
       : '<li class="aucune">Recommande à l\'identique : ' + esc(r.elLib.toLowerCase()) + '.</li>';
     var d = decider();
-    document.getElementById('finiDecision').innerHTML = decisionHtml(d);
+    document.getElementById('finiRegle').innerHTML = decisionHtml(d);
+    document.getElementById('finiDecision').innerHTML = '';
     document.getElementById('titreFini').textContent = d.auto ? 'Recommande lancée' : 'SAV transmis à Supervision';
     document.getElementById('finiTexte').innerHTML = d.auto
-      ? 'Accord automatique : la commande <b>' + esc(numero()) + '</b> repart en fabrication.'
+      ? 'La commande <b>' + esc(numero()) + '</b> repart en fabrication.'
       : 'La recommande de la commande <b>' + esc(numero()) + '</b> partira dès l\'accord de Supervision.';
     enregistrerDecision(d);
     var cl = COMMANDES[cmdActive] ? COMMANDES[cmdActive].client : 'Camille Durand';
     document.getElementById('finiSous').textContent = cl + ' · ' + (etat.dernierId || 'nouveau dossier');
-    if (etat.walletId) {
+    if (etat.walletId && d.auto && etat.premierAutre) {
+      var wp = attente.filter(function (x) { return x.id === etat.walletId; })[0];
+      document.getElementById('finiTexte').innerHTML = 'La ' + esc(paireDe(wp.cmdLie).toLowerCase()) + ' <b>' + esc(wp.cmdLie) + '</b> part en fabrication en premier, comme le client le souhaite.';
+    }
+    if (etat.walletId && etat.walletEnsemble) {
+      var we = attente.filter(function (x) { return x.id === etat.walletId; })[0];
+      document.getElementById('finiDecision').insertAdjacentHTML('beforeend', '<div class="wallet-bloc"><span class="wb-lib">' + we.paire + ' ' + we.cmd + ' · 1=1</span><b>Refaite en même temps</b>' +
+        '<p>Unifocal 10 minutes : les deux paires partent ensemble en fabrication.</p><button type="button" data-dossier="' + we.id + '">Voir le dossier · ' + we.id + ' ›</button></div>');
+    } else if (etat.walletId) {
       var wd = attente.filter(function (x) { return x.id === etat.walletId; })[0];
       document.getElementById('finiDecision').insertAdjacentHTML('beforeend', etat.walletAvantFab
         ? '<div class="wallet-bloc"><span class="wb-lib">' + wd.paire + ' ' + wd.cmd + ' · 1=1</span><b>Corrigée avant sa fabrication</b><p>Sa commande reprend les mêmes corrections. Aucune RAZ nécessaire.</p></div>'
         : '<div class="wallet-bloc"><span class="wb-lib">' + wd.paire + ' ' + wd.cmd + ' · 1=1</span><b>RAZ préparée, en attente du client</b>' +
-          '<p>Le client recevra un SMS ' + (wd.delai ? '48 h après le' : 'au') + ' retrait de cette paire. S\'il répond Oui, la ' + wd.paire.toLowerCase() + ' part en fabrication toute seule.</p>' +
+          '<p>Le client recevra un SMS ' + (wd.delai ? '48 h après le' : 'au') + ' retrait de sa ' + esc(paireDe(wd.cmdLie).toLowerCase()) + ' ' + esc(wd.cmdLie) + '. S\'il répond Oui, la ' + wd.paire.toLowerCase() + ' part en fabrication toute seule.</p>' +
           '<button type="button" data-dossier="' + wd.id + '">Suivre dans « Mes dossiers » · ' + wd.id + ' ›</button></div>');
     }
+    finiHero(d.auto ? 'ok' : 'sup', d.auto ? 'RAZ validée' : 'Envoyé à la Supervision', d.auto ? 'accord automatique' : 'réponse en 15 min environ');
+    if (etat.signe) document.getElementById('finiTexte').insertAdjacentHTML('beforeend', '<br><span class="fini-rt">Retrait ' + esc(libRetrait()) + '</span>');
   };
 
   document.querySelectorAll('[data-fermer]').forEach(function (b) {
