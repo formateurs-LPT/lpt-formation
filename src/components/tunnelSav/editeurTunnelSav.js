@@ -104,7 +104,7 @@ export function monterEditeur(racine, ctx) {
     t.parentNode.insertBefore(b, t.nextSibling);
     var d = document.createElement('span'); d.className = 'en-direct'; d.textContent = 'En direct'; b.parentNode.insertBefore(d, b);
     var tl = document.createElement('span'); tl.className = 'tele-lien';
-    tl.innerHTML = 'Sur la télé : <b>' + location.host + '/diffusion-sav</b><button type="button" class="mini" id="btnTeleIci">Ouvrir ici</button>';
+    tl.innerHTML = 'Ou sur la télé : <b>' + location.host + '/diffusion-sav</b><button type="button" class="mini" id="btnTeleIci">Rouvrir la fenêtre</button>';
     b.parentNode.insertBefore(tl, d);
     var p = document.createElement('aside'); p.className = 'com-panel'; p.id = 'comPanel'; p.setAttribute('aria-label', 'Commentaires sur la maquette');
     p.innerHTML = '<div class="cp-tete"><b>Commentaires</b><span>Ils s\'accrochent à l\'écran affiché dans la maquette.</span></div>' +
@@ -924,6 +924,7 @@ export function monterEditeur(racine, ctx) {
         diff.canal = new BroadcastChannel('lpt-sav-diffusion');
         diff.canal.onmessage = function (e) { diffBonjour(e.data); };
       }
+      ouvrirTele(); // comme l'app formation : l'écran de diffusion s'ouvre dans une nouvelle fenêtre
       ecouterComs();
       var t = document.querySelector('[data-telvue="maq"]'); if (t && t.getAttribute('aria-selected') !== 'true') t.click();
       $('telZone').hidden = false;
@@ -935,10 +936,11 @@ export function monterEditeur(racine, ctx) {
     setTimeout(function () { var f = $('maqFrame'); try { cadrerMaq(f, f.contentDocument); } catch (e) {} }, 60);
   }
   $('btnDiff').addEventListener('click', basculerDiffusion);
-  $('btnTeleIci').addEventListener('click', function () {
-    diff.fen = window.open('/diffusion-sav/', 'lpt-sav-diffusion', 'popup,width=1280,height=720');
+  function ouvrirTele() {
+    diff.fen = window.open('/diffusion-sav/', 'lpt-sav-diffusion');
     if (!diff.fen) etat('Autorise les fenêtres pop-up pour ouvrir l\'écran de diffusion.', true);
-  });
+  }
+  $('btnTeleIci').addEventListener('click', ouvrirTele);
   window.addEventListener('resize', function () { if (!diff.on) return; var f = $('maqFrame'); try { cadrerMaq(f, f.contentDocument); } catch (e) {} });
   $('comPanel').addEventListener('click', function (e) {
     var t = e.target.closest('[data-cpt]');
