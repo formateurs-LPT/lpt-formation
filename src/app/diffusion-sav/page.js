@@ -10,7 +10,11 @@ export default function DiffusionSav() {
       sb: process.env.NEXT_PUBLIC_SUPABASE_URL ?? '',
       k: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '',
     })
-    window.location.replace('/maquette-sav/diffusion.html?' + p.toString())
+    // En ligne, Vercel sert la page sans extension (/maquette-sav/diffusion/) ; en local, avec (.html)
+    fetch('/maquette-sav/diffusion/', { method: 'HEAD', cache: 'no-store' })
+      .then(r => r.ok ? '/maquette-sav/diffusion/' : '/maquette-sav/diffusion.html')
+      .catch(() => '/maquette-sav/diffusion.html')
+      .then(adresse => window.location.replace(adresse + '?' + p.toString()))
   }, [])
   return <div style={{ position: 'fixed', inset: 0, background: '#10141f' }} />
 }
