@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Diffusion · maquette app SAV</title>
+<style>
+  /* Écran de diffusion de l'atelier SAV (01/12) : la maquette du téléphone, seule, en grand.
+     L'atelier (ordinateur) envoie chaque clic, saisie, défilement et trait de signature
+     par BroadcastChannel ; cette page les rejoue sur sa propre maquette. */
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #10141f; color: #fff; font: 500 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; cursor: none; }
+  .fond { position: fixed; inset: 0; background-color: #10141f; background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px); background-size: 36px 36px; }
+  .fond::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(16,20,31,0) 45%, #10141f 100%); }
+  .zone { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 300px; height: 600px; overflow: hidden; }
+  .zone iframe { position: absolute; left: 0; top: 0; width: 520px; height: 1000px; border: 0; transform-origin: 0 0; background: transparent; }
+  .logo { position: fixed; left: 32px; top: 26px; font-weight: 800; font-size: 20px; letter-spacing: -.01em; }
+  .logo i { font-style: normal; color: #00abe9; }
+  .etat { position: fixed; left: 32px; bottom: 26px; font-size: 14px; color: #aeb4c8; display: flex; align-items: center; gap: 8px; }
+  .etat::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: #5a6178; }
+  .etat.direct::before { background: #e0452b; animation: pulse 1.4s ease-in-out infinite; }
+  .attente { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; color: #aeb4c8; }
+  .attente b { display: block; color: #fff; font-size: 26px; margin-bottom: 6px; }
+  [hidden] { display: none !important; }
+  @keyframes pulse { 50% { opacity: .3; } }
+  @media (prefers-reduced-motion: reduce) { .etat.direct::before { animation: none; } }
+</style>
+</head>
+<body>
+<div class="fond"></div>
+<div class="zone" id="zone" hidden><iframe id="maq" title="Maquette de l'app SAV"></iframe></div>
+<span class="logo">LPT <i>SAV</i></span>
+<span class="etat" id="etat">En attente de l'ordinateur</span>
+<div class="attente" id="attente"><div><b>En attente de diffusion</b>Lance « Diffusion » depuis l'atelier SAV, sur l'ordinateur.</div></div>
+<script>
+(function () {
+  // Deux chemins possibles : la même machine (BroadcastChannel) ou internet (connexion en direct de l'atelier,
+  // quand la télé a ouvert /diffusion-sav/ sur son propre navigateur : ?sb=…&k=…).
+  var canal = 'BroadcastChannel' in window ? new BroadcastChannel('lpt-sav-diffusion') : null;
+  var q = new URLSearchParams(location.search), SB = q.get('sb'), CLE = q.get('k');
+  var f = document.getElementById('maq'), zone = document.getElementById('zone');
+  var adresse = null, file = [], enCours = false, pret = false, doc = null;
+  var session = null, dernier = -1; // chaque geste est numéroté : jamais appliqué deux fois
+  function etat(t, direct) { var e = document.getElementById('etat'); e.textContent = t; e.className = 'etat' + (direct ? ' direct' : ''); }
+  if (!canal && !SB) { etat('Navigateur trop ancien pour la diffusion'); return; }
+
+  function trouver(d, sel) {
+    var m = sel.match(/^(.*)::texte\((.*)\)$/);
+    if (!m) { try { return d.querySelector(sel); } catch (e) { return null; } }
+    var l; try { l = d.querySelectorAll(m[1]); } catch (e) { return null; }
+    return [].filter.call(l, function (x) { return (x.textContent || '').trim().slice(0, 40) === m[2]; })[0] || null;
+  }
+  // Cadre le téléphone de la maquette dans la zone, d'après sa taille réelle
+  function cadrer() {
+    if (!doc) return;
+    var tel = doc.getElementById('phoneWrap') || doc.querySelector('.phone'); if (!tel) return;
+    var r = tel.getBoundingClientRect();
+    if (!r.width) return;
+    // la zone suit la forme du téléphone, avec une marge pour son ombre : rien n'est rogné
+    var m = 40, H = Math.round(window.innerHeight * 0.98), k = (H - 2 * m) / r.height, W = Math.round(r.width * k + 2 * m);
+    if (W > window.innerWidth * 0.9) { W = Math.round(window.innerWidth * 0.9); k = (W - 2 * m) / r.width; H = Math.round(r.height * k + 2 * m); }
+    zone.style.width = W + 'px'; zone.style.height = H + 'px';
+    var x = r.left + (doc.defaultView.scrollX || 0), y = r.top + (doc.defaultView.scrollY || 0);
+    f.style.transform = 'translate(' + m + 'px,' + m + 'px) scale(' + k + ') translate(' + (-x) + 'px,' + (-y) + 'px)';
+  }
+  function charger(journal) {
+    pret = false; file = (journal || []).slice(); enCours = false;
+    document.getElementById('attente').hidden = true; zone.hidden = false;
+    var go = function () { f.src = adresse + '?diffusion=' + Date.now(); };
+    if (adresse) return go();
+    fetch('/maquette-sav/', { method: 'HEAD', cache: 'no-store' })
+      .then(function (r) { adresse = r.ok ? '/maquette-sav/' : '/maquette-sav/index.html'; })
+      .catch(function () { adresse = '/maquette-sav/index.html'; })
+      .then(go);
+  }
+  f.addEventListener('load', function () {
+    try { doc = f.contentDocument; } catch (e) { doc = null; }
+    if (doc) {
+      var st = doc.createElement('style'); st.textContent = 'html, body, #scene { background: transparent !important; }'; doc.head.appendChild(st);
+      // seul le téléphone reste visible : on masque les boutons de démo et le texte d'aide autour
+      var tel = doc.getElementById('phoneWrap');
+      for (var n = tel; n && n !== doc.body; n = n.parentElement) {
+        [].forEach.call(n.parentElement.children, function (frere) { if (frere !== n && frere.tagName !== 'SCRIPT' && frere.tagName !== 'STYLE') frere.style.visibility = 'hidden'; });
+      }
+    }
+    cadrer(); setTimeout(cadrer, 400);
+    setTimeout(function () { pret = true; suivant(); }, 300);
+  });
+  window.addEventListener('resize', cadrer);
+
+  // Rejoue les actions dans l'ordre ; un clic attend que son bouton existe (scan, animations…)
+  function suivant() {
+    if (enCours || !pret || !file.length || !doc) return;
+    enCours = true;
+    var a = file.shift(), essais = 0;
+    (function tenter() {
+      var el = a.sel ? trouver(doc, a.sel) : null;
+      if (a.t === 'clic') {
+        // on attend que le bouton soit affiché et actif (ex. « Utiliser ces corrections » après la lecture du ticket)
+        var pret = el && !el.disabled && !el.closest('[hidden]') && el.getClientRects().length > 0;
+        if (!pret && essais++ < 60) { setTimeout(tenter, 80); return; }
+        if (el) el.click();
+      } else if (a.t === 'saisie') {
+        if (el) { el.value = a.v; el.dispatchEvent(new Event('input', { bubbles: true })); }
+      } else if (a.t === 'defil') {
+        var rang = a.sel.match(/^(.*)@@(\d+)$/), cible = el;
+        if (rang) { try { cible = doc.querySelectorAll(rang[1])[+rang[2]]; } catch (e) { cible = null; } }
+        if (cible) cible.scrollTop = a.top; else if (a.sel === 'page') doc.defaultView.scrollTo(0, a.top);
+      } else if (a.t === 'sig') {
+        var cv = doc.getElementById('sigCanvas');
+        if (cv) {
+          var r = cv.getBoundingClientRect(), W = doc.defaultView;
+          var ev = new W.PointerEvent(a.ty, { bubbles: true, cancelable: true, clientX: r.left + r.width * a.fx, clientY: r.top + r.height * a.fy });
+          (a.ty === 'pointerup' ? W : cv).dispatchEvent(ev);
+        }
+      }
+      enCours = false;
+      setTimeout(suivant, a.t === 'clic' ? 40 : 0);
+    })();
+  }
+
+  /* ---------- réception ---------- */
+  var relance = null, essaisBonjour = 0;
+  function recu(m) {
+    if (!m || !m.t) return;
+    if (m.t === 'reset' || m.t === 'etat' || m.t === 'action') { clearTimeout(relance); relance = null; }
+    if (m.t === 'reset') { session = m.s; dernier = -1; etat('En direct', true); charger([]); return; }
+    if (m.t === 'etat') {
+      var n = (m.journal || []).length - 1;
+      if (m.s === session && n === dernier) return; // déjà reçu par l'autre chemin
+      session = m.s; dernier = n; etat('En direct', true); charger(m.journal); return;
+    }
+    if (m.t === 'fin') { session = null; dernier = -1; etat('Diffusion terminée'); zone.hidden = true; document.getElementById('attente').hidden = false; file = []; return; }
+    if (m.t === 'action') {
+      if (m.s !== session) { bonjour(); return; }     // diffusion déjà en cours : on demande où elle en est
+      if (m.n <= dernier) return;                     // doublon
+      if (m.n > dernier + 1) { bonjour(); return; }   // un geste a été perdu : on resynchronise
+      dernier = m.n; file.push(m.a); suivant();
+    }
+  }
+  if (canal) canal.onmessage = function (e) { recu(e.data); };
+
+  /* ---------- internet : connexion en direct de l'atelier ---------- */
+  var ws = null, ref = 1, battement = null, SUJET = 'realtime:atelier-tunnel-sav';
+  function envoyerRt(m) {
+    if (!ws || ws.readyState !== 1) return;
+    ws.send(JSON.stringify({ topic: SUJET, event: 'broadcast', payload: { type: 'broadcast', event: 'diff', payload: m }, ref: String(ref++) }));
+  }
+  function connecter() {
+    if (!SB || !CLE) return;
+    try { ws = new WebSocket(SB.replace(/^http/, 'ws') + '/realtime/v1/websocket?apikey=' + CLE + '&vsn=1.0.0'); } catch (e) { setTimeout(connecter, 3000); return; }
+    ws.onopen = function () {
+      ws.send(JSON.stringify({ topic: SUJET, event: 'phx_join', ref: String(ref++), payload: { config: { broadcast: { self: false, ack: false }, presence: { key: '' }, private: false }, access_token: CLE } }));
+      clearInterval(battement);
+      battement = setInterval(function () { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(ref++) })); }, 25000);
+      setTimeout(bonjour, 400);
+    };
+    ws.onmessage = function (e) {
+      var m; try { m = JSON.parse(e.data); } catch (x) { return; }
+      if (m.event === 'broadcast' && m.payload && m.payload.event === 'diff') recu(m.payload.payload);
+    };
+    ws.onclose = function () { clearInterval(battement); setTimeout(connecter, 3000); };
+    ws.onerror = function () { try { ws.close(); } catch (x) {} };
+  }
+  connecter();
+
+  // Demande l'état à l'ordinateur jusqu'à obtenir une réponse (télé ouverte ou rouverte en cours de route)
+  function bonjour() {
+    if (canal) canal.postMessage({ t: 'bonjour' });
+    envoyerRt({ t: 'bonjour' });
+    clearTimeout(relance);
+    relance = setTimeout(bonjour, essaisBonjour++ < 20 ? 1500 : 5000);
+  }
+  bonjour();
+  // Un clic sur l'écran de la télé passe en plein écran
+  document.addEventListener('click', function () { var d = document.documentElement; if (!document.fullscreenElement && d.requestFullscreen) d.requestFullscreen().catch(function () {}); });
+})();
+</script>
+</body>
+</html>

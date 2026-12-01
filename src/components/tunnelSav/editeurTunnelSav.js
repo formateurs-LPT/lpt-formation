@@ -30,8 +30,51 @@ const STYLES_MODIFS = `
 .tsav .modif-item span { font-size: 13px; color: #6b3d00; white-space: pre-wrap; }
 `
 
+// Mode diffusion (01/12) : la maquette en grand pour piloter, la télé qui suit, les commentaires sur le côté
+const STYLES_DIFF = `
+.tsav .btn.diff { background: #00abe9; border-color: #00abe9; color: #fff; }
+.tsav .btn.diff.on { background: #fbe5e0; border-color: #f3c4b8; color: #a3301a; }
+.tsav .en-direct { display: none; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 800; color: #a3301a; }
+.tsav .en-direct::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: #e0452b; animation: tsavPulse 1.4s ease-in-out infinite; }
+@keyframes tsavPulse { 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .tsav .en-direct::before { animation: none; } }
+.tsav .app.pilotage .en-direct { display: inline-flex; }
+.tsav .tele-lien { display: none; align-items: center; gap: 8px; font-size: 12.5px; color: var(--doux); }
+.tsav .tele-lien b { font-family: var(--mono); color: var(--encre); font-size: 12.5px; }
+.tsav .app.pilotage .tele-lien { display: inline-flex; }
+.tsav .app.pilotage .tete > :not(.retour):not(.marque):not(.espace):not(.etat):not(.btn.diff):not(.en-direct):not(.tele-lien) { display: none; }
+.tsav .app.pilotage .plan, .tsav .app.pilotage .panneau, .tsav .app.pilotage .essai, .tsav .app.pilotage .menu, .tsav .app.pilotage .tel-onglets, .tsav .app.pilotage .tel-note { display: none !important; }
+.tsav .app.pilotage .tel-zone { display: flex !important; flex: 1; width: auto; border-left: 0; justify-content: center; padding: 18px 20px 14px; background: #e9ebf2; }
+.tsav .app.pilotage .tel-maq { width: auto; height: calc(100% - 46px); aspect-ratio: 268 / 568; border-radius: 0; }
+.tsav .com-panel { display: none; flex: none; width: 340px; border-left: 1px solid var(--trait); background: var(--papier); flex-direction: column; min-height: 0; }
+.tsav .app.pilotage .com-panel { display: flex; }
+.tsav .cp-tete { padding: 16px 16px 8px; }
+.tsav .cp-tete b { display: block; font-size: 16px; }
+.tsav .cp-tete span { font-size: 12.5px; color: var(--doux); }
+.tsav .cp-saisie { display: grid; gap: 8px; padding: 0 16px 14px; border-bottom: 1px solid var(--trait); }
+.tsav .cp-cible { font-size: 12.5px; font-weight: 700; background: #e6f6fd; color: #075c7c; border-radius: 9px; padding: 7px 10px; }
+.tsav .cp-types { display: flex; gap: 6px; flex-wrap: wrap; }
+.tsav .cp-types button { height: 30px; border-radius: 99px; border: 1px solid var(--trait-fort); background: var(--papier); padding: 0 11px; font: 700 12px var(--f); cursor: pointer; }
+.tsav .cp-types button[aria-pressed="true"] { background: var(--encre); border-color: var(--encre); color: #fff; }
+.tsav .cp-saisie textarea { width: 100%; box-sizing: border-box; height: 84px; resize: none; border-radius: 10px; border: 1px solid var(--trait-fort); background: var(--fond); padding: 9px 10px; font: 500 13.5px/1.4 var(--f); color: var(--encre); }
+.tsav .cp-saisie .btn { width: 100%; }
+.tsav .cp-outils { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 16px; font-size: 12px; color: var(--doux); }
+.tsav .cp-outils label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.tsav .cp-liste { flex: 1; overflow-y: auto; padding: 0 16px 16px; display: grid; gap: 8px; align-content: start; }
+.tsav .cp-item { border-radius: 12px; padding: 10px 11px; background: var(--fond); display: grid; gap: 4px; font-size: 13px; }
+.tsav .cp-item.fait { opacity: .55; }
+.tsav .cp-item .h { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--doux); }
+.tsav .cp-item .h b { color: var(--encre); font-size: 12.5px; }
+.tsav .cp-item .ty { font: 800 10.5px var(--f); letter-spacing: .05em; text-transform: uppercase; }
+.tsav .ty.mod { color: #0086b8; } .tsav .ty.sup { color: var(--rouge); } .tsav .ty.idee { color: #5b3fd6; }
+.tsav .cp-item p { margin: 0; white-space: pre-wrap; }
+.tsav .cp-item .act { display: flex; gap: 12px; font-size: 12px; }
+.tsav .cp-item .act button { border: 0; background: none; padding: 0; font: 700 12px var(--f); color: #0086b8; cursor: pointer; }
+.tsav .cp-item .act button.sup { color: var(--rouge); }
+.tsav .cp-vide { font-size: 12.5px; color: var(--doux); }
+`
 export function monterEditeur(racine, ctx) {
-  racine.innerHTML = '<style>' + STYLES + STYLES_MODIFS + '</style>' + "<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap\">" + MARKUP
+  racine.innerHTML = '<style>' + STYLES + STYLES_MODIFS + STYLES_DIFF + '</style>' + "<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap\">" + MARKUP
   var ecoutes = []
   function ecouteDoc(type, fn, opt) { document.addEventListener(type, fn, opt); ecoutes.push([type, fn, opt]) }
   var claude = { use: ctx.use }
@@ -55,6 +98,23 @@ export function monterEditeur(racine, ctx) {
     var b = document.createElement('button'); b.type = 'button'; b.className = 'btn modifs'; b.dataset.a = 'modifs'; b.id = 'btnModifs'; b.textContent = '✎ Modifs à faire';
     var t = document.querySelector('.tsav [data-a="tel"]'); t.parentNode.insertBefore(b, t.nextSibling);
     var l = document.createElement('div'); l.className = 'essai'; l.id = 'listeModifs'; l.hidden = true; $('essai').parentNode.appendChild(l);
+  })();
+  (function () {
+    var t = $('btnModifs'), b = document.createElement('button'); b.type = 'button'; b.className = 'btn diff'; b.id = 'btnDiff'; b.textContent = '📺 Diffusion';
+    t.parentNode.insertBefore(b, t.nextSibling);
+    var d = document.createElement('span'); d.className = 'en-direct'; d.textContent = 'En direct'; b.parentNode.insertBefore(d, b);
+    var tl = document.createElement('span'); tl.className = 'tele-lien';
+    tl.innerHTML = 'Sur la télé : <b>' + location.host + '/diffusion-sav</b><button type="button" class="mini" id="btnTeleIci">Ouvrir ici</button>';
+    b.parentNode.insertBefore(tl, d);
+    var p = document.createElement('aside'); p.className = 'com-panel'; p.id = 'comPanel'; p.setAttribute('aria-label', 'Commentaires sur la maquette');
+    p.innerHTML = '<div class="cp-tete"><b>Commentaires</b><span>Ils s\'accrochent à l\'écran affiché dans la maquette.</span></div>' +
+      '<div class="cp-saisie"><span class="cp-cible" id="cpCible">Sur l\'écran : …</span>' +
+      '<div class="cp-types" role="group" aria-label="Type de remarque"><button type="button" data-cpt="mod" aria-pressed="true">À modifier</button><button type="button" data-cpt="sup" aria-pressed="false">À supprimer</button><button type="button" data-cpt="idee" aria-pressed="false">Idée</button></div>' +
+      '<textarea id="cpTexte" placeholder="Ex. : cette page saute, je veux plutôt ça à la place"></textarea>' +
+      '<button type="button" class="btn plein" id="cpAjouter">Ajouter le commentaire</button></div>' +
+      '<div class="cp-outils"><label><input type="checkbox" id="cpFaits"> Voir aussi les faits</label><button type="button" class="mini" id="cpCopier">Copier tout</button></div>' +
+      '<div class="cp-liste" id="cpListe"></div>';
+    $('telZone').parentNode.appendChild(p);
   })();
   var plan = $('plan'), monde = $('monde'), svg = $('liens'), panneau = $('panneau'), menu = $('menu'), essai = $('essai'), listeModifs = $('listeModifs');
   var db = null, room = null, user = null, moi = null;
@@ -639,11 +699,26 @@ export function monterEditeur(racine, ctx) {
     f.addEventListener('load', function suite() {
       f.removeEventListener('load', suite);
       var doc = f.contentDocument, i = 0;
+      if (diff.on) chemin.forEach(function (etape) {
+        var v = etape.match(/^=([^=]+)=(.*)$/);
+        if (/^~\d+$/.test(etape)) return;
+        diffEnvoyer(v ? { t: 'saisie', sel: '#' + v[1], v: v[2] } : { t: 'clic', sel: etape });
+      });
       (function pas() {
         if (i >= chemin.length) { rejeu = false; return; }
-        var etape = chemin[i++], v = etape.match(/^=([^=]+)=(.*)$/);
+        var etape = chemin[i++], v = etape.match(/^=([^=]+)=(.*)$/), pause = etape.match(/^~(\d+)$/);
+        if (pause) { setTimeout(pas, +pause[1]); return; }
         if (v) { var inp = doc && doc.getElementById(v[1]); if (inp) { inp.value = v[2]; inp.dispatchEvent(new Event('input', { bubbles: true })); } }
-        else { var el = doc && trouver(doc, etape); if (el) el.click(); }
+        else {
+          var essais = 0;
+          (function cliquer() {
+            var el = doc && trouver(doc, etape), pret = el && !el.disabled && !el.closest('[hidden]') && el.getClientRects().length > 0;
+            if (!pret && essais++ < 25) { setTimeout(cliquer, 120); return; }
+            if (el) el.click();
+            setTimeout(pas, 140);
+          })();
+          return;
+        }
         setTimeout(pas, 140);
       })();
     });
@@ -661,8 +736,9 @@ export function monterEditeur(racine, ctx) {
     if (fl && fl.classList.contains('on')) {
       var cause = doc.getElementById('ficheCause'), lib = cause && cause.querySelector('.cause-lib');
       if (lib) {
-        var t = lib.textContent, tout = cause.textContent;
-        if (/Conforme/.test(t)) return ['tunnel_voitmal', 'al_16'];
+        // verdict : grand titre (« RAZ justifiée », « Pas de SAV à ouvrir »…) ; ancien format : petit titre
+        var titre = cause.querySelector('.res-hero > b'), t = (titre || lib).textContent, tout = cause.textContent;
+        if (/Conforme|Pas de SAV|verres sont bons/.test(t)) return ['tunnel_voitmal', 'al_16'];
         if (/Aucune erreur/.test(t)) return ['tunnel_voitmal', 'al_20'];
         if (/RAZ justifiée/.test(t)) return ['tunnel_voitmal', /Erreur examen de vue/.test(tout) ? 'al_23' : /Erreur ordonnance/.test(tout) ? 'al_24' : 'al_19'];
       }
@@ -749,7 +825,145 @@ export function monterEditeur(racine, ctx) {
       setTimeout(function () { if (jeton === jetonClic) synchroniser(); }, 80);
     }, true);
     doc.addEventListener('change', function () { var j = jetonClic; setTimeout(function () { if (j === jetonClic) synchroniser(); }, 80); }, true);
+    brancherDiffusion(doc);
   });
+
+  /* ---------- diffusion sur la télé + commentaires ---------- */
+  var diff = { on: false, canal: null, journal: [], fen: null }, coms = {}, cpType = 'mod', desaboCom = null;
+  var FLUX_COM = 'zz_commentaires_maquette';
+  // Deux chemins : la fenêtre du même ordinateur (BroadcastChannel) et internet (connexion en direct de l'atelier, pour une télé qui a ouvert /diffusion-sav/).
+  // Chaque geste porte un numéro : la télé ne l'applique qu'une fois, même s'il arrive par les deux chemins.
+  function diffPoster(m) { if (diff.canal) diff.canal.postMessage(m); if (room && room.diffuser) room.diffuser(m); }
+  function diffEnvoyer(a) { if (!diff.on) return; diff.journal.push(a); diffPoster({ t: 'action', s: diff.session, n: diff.journal.length - 1, a: a }); }
+  function diffEtat() { if (diff.on) diffPoster({ t: 'etat', s: diff.session, journal: diff.journal }); }
+  function diffBonjour(m) { if (m && m.t === 'bonjour') diffEtat(); }
+  function selDefil(el, doc) {
+    if (el === doc || el === doc.documentElement || el === doc.body) return 'page';
+    if (el.id) return '#' + el.id;
+    var anc = el.parentElement && el.parentElement.closest('[id]'), c = el.classList[0];
+    var sel = (anc ? '#' + anc.id + ' ' : '') + el.tagName.toLowerCase() + (c ? '.' + cssEsc(c) : '');
+    var tous; try { tous = doc.querySelectorAll(sel); } catch (e) { return sel; }
+    return tous.length > 1 ? sel + '@@' + [].indexOf.call(tous, el) : sel; // plusieurs blocs pareils : on garde le rang
+  }
+  function brancherDiffusion(doc) {
+    if (diff.on) { diff.journal = []; diff.session = uid('s'); diffPoster({ t: 'reset', s: diff.session }); }
+    // seulement les vrais gestes : les clics que la maquette fait elle-même (ex. sauter le Constat) se refont tout seuls sur la télé
+    var vrai = function (e) { if (e.isTrusted) return true; if (window.__diffusionTest > 0) { window.__diffusionTest--; return true; } return false; }; // (le compteur ne sert qu'aux tests automatiques)
+    doc.addEventListener('click', function (e) { if (diff.on && vrai(e)) diffEnvoyer({ t: 'clic', sel: selecteur(e.target, doc) }); }, true);
+    doc.addEventListener('input', function (e) {
+      var f = e.target; if (!diff.on || !vrai(e) || !f || !('value' in f) || f.type === 'checkbox' || f.type === 'radio') return;
+      diffEnvoyer({ t: 'saisie', sel: f.id ? '#' + f.id : selecteur(f, doc), v: f.value });
+    }, true);
+    var defil = {};
+    doc.addEventListener('scroll', function (e) {
+      if (!diff.on) return;
+      var el = e.target, s = selDefil(el, doc), top = el === doc ? doc.defaultView.scrollY : el.scrollTop;
+      clearTimeout(defil[s]); defil[s] = setTimeout(function () { diffEnvoyer({ t: 'defil', sel: s, top: top }); }, 60);
+    }, true);
+    ['pointerdown', 'pointermove', 'pointerup'].forEach(function (ty) {
+      doc.addEventListener(ty, function (e) {
+        if (!diff.on || !vrai(e) || !e.target || e.target.id !== 'sigCanvas') return;
+        if (ty === 'pointermove' && !e.buttons && e.pointerType === 'mouse') return;
+        var r = e.target.getBoundingClientRect(); if (!r.width) return;
+        diffEnvoyer({ t: 'sig', ty: ty, fx: (e.clientX - r.left) / r.width, fy: (e.clientY - r.top) / r.height });
+      }, true);
+    });
+    setTimeout(majCible, 300);
+    doc.addEventListener('click', function () { setTimeout(majCible, 250); }, true);
+  }
+  // Nom lisible de l'écran affiché dans la maquette
+  function nomEcran() {
+    var doc; try { doc = $('maqFrame').contentDocument; } catch (e) { return 'Maquette'; }
+    if (!doc) return 'Maquette';
+    var vis = function (el) { return el && !el.hidden && !el.closest('[hidden]'); }, txt = function (el) { return el ? (el.textContent || '').replace(/\s+/g, ' ').trim() : ''; };
+    var sig = doc.getElementById('sigVue'); if (vis(sig)) return 'Signature du client';
+    var fl = doc.getElementById('aFlow');
+    if (fl && fl.classList.contains('on')) {
+      var hero = doc.querySelector('#ficheCause .res-hero > b'); if (hero && txt(hero)) return 'Tunnel · verdict « ' + txt(hero) + ' »';
+      return 'Tunnel · ' + (txt(doc.getElementById('flowEtape')) || 'vérification');
+    }
+    var modale = [].filter.call(doc.querySelectorAll('.modale'), function (m) { return !m.hidden; })[0];
+    if (modale) {
+      var h3 = txt(modale.querySelector('.modale-tete h3')), pas = modale.id === 'modaleRecommande' ? txt(doc.querySelector('#rcPas h4')) : '';
+      if (modale.id === 'modaleSav') { var cmd = doc.querySelector('#numCommande'); if (doc.getElementById('ouvrirFlow')) return 'Fiche commande' + (cmd && cmd.value ? ' ' + cmd.value : ''); }
+      return (h3 || 'Écran') + (pas ? ' · ' + pas : '');
+    }
+    var page = doc.getElementById('acPage'); if (page && page.classList.contains('on')) return 'Page · ' + (txt(page.querySelector('h3, h2, b')) || 'détail');
+    var vues = [].filter.call(doc.querySelectorAll('[data-vue]'), function (v) { return !v.hidden; });
+    if (vues.length) return vues[0].dataset.vue === 'connexion' ? 'Connexion' : 'Accueil de l\'app SAV';
+    return 'Écran d\'accueil du téléphone';
+  }
+  function majCible() { var c = $('cpCible'); if (c) c.textContent = 'Sur l\'écran : ' + nomEcran(); }
+  function afficherComs() {
+    var l = $('cpListe'); if (!l) return;
+    var tous = $('cpFaits') && $('cpFaits').checked, LIB = { mod: 'À modifier', sup: 'À supprimer', idee: 'Idée' };
+    var liste = Object.values(coms).filter(function (c) { return tous || !c.fait; }).sort(function (a, b) { return (b.le || '').localeCompare(a.le || ''); });
+    l.innerHTML = liste.length ? liste.map(function (c) {
+      var quand = c.le ? new Date(c.le).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+      return '<div class="cp-item' + (c.fait ? ' fait' : '') + '"><div class="h"><b>' + esc(c.ecran) + '</b><span class="ty ' + esc(c.type) + '">' + (LIB[c.type] || '') + '</span></div>' +
+        '<p>' + esc(c.texte) + '</p><div class="h"><span>' + esc(noms[c.par] || (c.par ? c.par.charAt(0).toUpperCase() + c.par.slice(1) : '')) + ' · ' + quand + '</span></div>' +
+        '<div class="act">' + (c.chemin && c.chemin.length ? '<button type="button" data-cpvoir="' + esc(c.id) + '">Voir cet écran</button>' : '') +
+        '<button type="button" data-cpfait="' + esc(c.id) + '">' + (c.fait ? 'Rouvrir' : 'Marquer fait') + '</button>' +
+        '<button type="button" class="sup" data-cpsup="' + esc(c.id) + '">Supprimer</button></div></div>';
+    }).join('') : '<p class="cp-vide">Aucun commentaire pour l\'instant. Navigue dans la maquette, puis écris ce qui ne va pas.</p>';
+  }
+  function ecrireCom(c) { if (db) db.doc('tunnels/' + FLUX_COM + '/cases/' + c.id).set(JSON.parse(JSON.stringify(c))).catch(function () { etat('Le commentaire n\'a pas pu être enregistré.', true); }); }
+  function ecouterComs() {
+    if (!db || desaboCom) return;
+    desaboCom = db.collection('tunnels/' + FLUX_COM + '/cases').onSnapshot(function (snap) {
+      var recu = {}; snap.docs.forEach(function (d) { recu[d.id] = d.data(); }); coms = recu; afficherComs();
+    }, function () {});
+  }
+  function basculerDiffusion() {
+    var app = document.querySelector('.tsav .app'), b = $('btnDiff');
+    diff.on = !diff.on;
+    app.classList.toggle('pilotage', diff.on);
+    b.classList.toggle('on', diff.on); b.textContent = diff.on ? 'Arrêter la diffusion' : '📺 Diffusion';
+    if (diff.on) {
+      if (!diff.canal && 'BroadcastChannel' in window) {
+        diff.canal = new BroadcastChannel('lpt-sav-diffusion');
+        diff.canal.onmessage = function (e) { diffBonjour(e.data); };
+      }
+      ecouterComs();
+      var t = document.querySelector('[data-telvue="maq"]'); if (t && t.getAttribute('aria-selected') !== 'true') t.click();
+      $('telZone').hidden = false;
+      diff.journal = []; chargerMaq(); // la maquette repart de zéro des deux côtés
+    } else {
+      diffPoster({ t: 'fin' });
+      setTimeout(function () { var f = $('maqFrame'); try { cadrerMaq(f, f.contentDocument); } catch (e) {} }, 50);
+    }
+    setTimeout(function () { var f = $('maqFrame'); try { cadrerMaq(f, f.contentDocument); } catch (e) {} }, 60);
+  }
+  $('btnDiff').addEventListener('click', basculerDiffusion);
+  $('btnTeleIci').addEventListener('click', function () {
+    diff.fen = window.open('/diffusion-sav/', 'lpt-sav-diffusion', 'popup,width=1280,height=720');
+    if (!diff.fen) etat('Autorise les fenêtres pop-up pour ouvrir l\'écran de diffusion.', true);
+  });
+  window.addEventListener('resize', function () { if (!diff.on) return; var f = $('maqFrame'); try { cadrerMaq(f, f.contentDocument); } catch (e) {} });
+  $('comPanel').addEventListener('click', function (e) {
+    var t = e.target.closest('[data-cpt]');
+    if (t) { cpType = t.dataset.cpt; [].forEach.call(this.querySelectorAll('[data-cpt]'), function (x) { x.setAttribute('aria-pressed', x === t ? 'true' : 'false'); }); return; }
+    if (e.target.closest('#cpAjouter')) {
+      var txt = $('cpTexte').value.trim(); if (!txt) { $('cpTexte').focus(); return; }
+      var c = { id: uid('cm_'), ecran: nomEcran(), chemin: histoMaq.slice(), type: cpType, texte: txt, par: (pairs.filter(function (p) { return p.isMe; })[0] || {}).by || '', le: new Date().toISOString(), fait: false };
+      coms[c.id] = c; ecrireCom(c); $('cpTexte').value = ''; afficherComs(); return;
+    }
+    var v = e.target.closest('[data-cpvoir]'); if (v && coms[v.dataset.cpvoir]) { rejouer(coms[v.dataset.cpvoir].chemin); return; }
+    var fa = e.target.closest('[data-cpfait]'); if (fa && coms[fa.dataset.cpfait]) { var c2 = coms[fa.dataset.cpfait]; c2.fait = !c2.fait; ecrireCom(c2); afficherComs(); return; }
+    var su = e.target.closest('[data-cpsup]');
+    if (su && coms[su.dataset.cpsup]) {
+      if (!su.classList.contains('confirme')) { su.classList.add('confirme'); su.textContent = 'Confirmer ?'; return; }
+      var id = su.dataset.cpsup; delete coms[id]; if (db) db.doc('tunnels/' + FLUX_COM + '/cases/' + id).delete().catch(function () {}); afficherComs(); return;
+    }
+    if (e.target.closest('#cpCopier')) {
+      var LIB = { mod: 'À modifier', sup: 'À supprimer', idee: 'Idée' }, parEcran = {};
+      Object.values(coms).filter(function (c) { return !c.fait; }).forEach(function (c) { (parEcran[c.ecran] = parEcran[c.ecran] || []).push(c); });
+      var texte = 'Commentaires sur la maquette SAV\n\n' + Object.keys(parEcran).map(function (k) { return k + '\n' + parEcran[k].map(function (c) { return '- [' + LIB[c.type] + '] ' + c.texte; }).join('\n'); }).join('\n\n');
+      var ok = function () { etat('Commentaires copiés'); };
+      if (navigator.clipboard) navigator.clipboard.writeText(texte).then(ok, function () { etat('Copie impossible : sélectionne le texte à la main.', true); }); return;
+    }
+  });
+  $('comPanel').addEventListener('change', function (e) { if (e.target.id === 'cpFaits') afficherComs(); });
 
   /* ---------- en direct : curseurs et cartes déplacées par les autres ---------- */
   var dernierEnvoi = 0, calqueCurseurs = document.createElement('div');
@@ -817,6 +1031,7 @@ export function monterEditeur(racine, ctx) {
   claude.use('room').then(function (r) {
     if (!r) return;
     room = r;
+    if (room.onDiffusion) room.onDiffusion(diffBonjour);
     room.presence({ tunnel: courant, carte: sel }).catch(function () {});
     var signature = '';
     room.onPeers(function (ch) {
@@ -828,6 +1043,8 @@ export function monterEditeur(racine, ctx) {
   });
 
   return function demonter() {
+    try { if (diff.on) diffPoster({ t: 'fin' }); if (diff.canal) diff.canal.close(); } catch (e) {}
+    if (desaboCom) desaboCom();
     ecoutes.forEach(function (e) { document.removeEventListener(e[0], e[1], e[2]) })
     racine.innerHTML = ''
   }
