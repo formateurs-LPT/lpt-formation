@@ -3182,6 +3182,9 @@ function SaisieInteractiveMobile({ page, pageIndex, total, pName, moduleId }) {
   const [results, setResults] = useState(null)
   const [activeField, setActiveField] = useState(null) // null | { eye:'od'|'og', field:'sph'|'cyl'|'axe'|'add' }
   const [roundTally, setRoundTally] = useState({ correct: 0, total: 0 })
+  // Détail de chaque cas du round (valeurs tapées + champs faux), envoyé avec
+  // le score pour que le formateur voie l'erreur et pas seulement le compte (24/11).
+  const [roundCases, setRoundCases] = useState([])
   const [roundDone, setRoundDone] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   // Le bouton "✓" du pavé numérique se trouve pile à l'endroit où apparaît
@@ -3211,6 +3214,7 @@ function SaisieInteractiveMobile({ page, pageIndex, total, pName, moduleId }) {
     setShowResult(false)
     setResults(null)
     setRoundTally({ correct: 0, total: 0 })
+    setRoundCases([])
     setRoundDone(false)
   }, [round]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -3266,8 +3270,11 @@ function SaisieInteractiveMobile({ page, pageIndex, total, pName, moduleId }) {
     if (submitting) return
     // On compte par CAS (juste ou faux), pas par champ
     const newTally = { correct: roundTally.correct + (perfect ? 1 : 0), total: roundTally.total + 1 }
+    const faux = ['od', 'og'].flatMap(eye => ['sph', 'cyl', 'axe', 'add'].filter(f => !results[eye][f]).map(f => `${eye}.${f}`))
+    const newCases = [...roundCases, { cas: ex.id, ok: perfect, saisie: vals, faux }]
     if (!isLastCase) {
       setRoundTally(newTally)
+      setRoundCases(newCases)
       setLocalCaseIdx(i => i + 1)
       setVals(initVals())
       setShowResult(false)
@@ -3286,8 +3293,12 @@ function SaisieInteractiveMobile({ page, pageIndex, total, pName, moduleId }) {
         score_total: newTally.total,
         xp: newTally.correct * 10,
         completed_at: new Date().toISOString(),
+        // Salle en cours : l'écran de correction ne compte que les formés de sa salle
+        session_code: getParticipantSessionCode() || null,
+        details: { cas: newCases },
       }, 'collaborateur,module_id,week_date')
     } catch (e) { console.error('[SaisieInteractive] submit', e) }
+    setRoundCases(newCases)
     setRoundTally(newTally)
     setRoundDone(true)
     setSubmitting(false)

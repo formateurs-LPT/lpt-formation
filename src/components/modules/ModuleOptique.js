@@ -819,6 +819,43 @@ const fmtCyl = (v) => {
 }
 const fmtAdd = (v) => v != null ? `Add +${v.toFixed(2).replace('.', ',')}` : null
 
+// Détail d'un cas mal saisi (vue formateur) : ce que le formé a tapé, les
+// cases fausses en rouge avec la bonne valeur dessous (demande de Thomas, 24/11).
+const SAISIE_CHAMPS = [['sph', 'Sph', 'sphere'], ['cyl', 'Cyl', 'cylindre'], ['axe', 'Axe', 'axe'], ['add', 'Add', 'add']]
+const fmtChamp = (f, v) => {
+  const n = Number(v) || 0
+  if (f === 'axe') return `${Math.round(n)}°`
+  if (f === 'add' && Math.abs(n) < 0.001) return '—'
+  return fmtSph(n)
+}
+
+function SaisieCasFaux({ detail }) {
+  const ex = SAISIE_EXERCISES.find(e => e.id === detail.cas)
+  if (!ex) return null
+  const faux = new Set(detail.faux || [])
+  return (
+    <div style={{ background: 'rgba(0,0,0,0.18)', borderRadius: 8, padding: '8px 10px' }}>
+      <div style={{ fontSize: 11, fontWeight: 800, color: 'rgba(255,255,255,0.6)', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 4 }}>{ex.label}</div>
+      <div style={{ display: 'grid', gridTemplateColumns: '34px repeat(4, 1fr)', gap: '3px 6px', fontSize: 12, fontVariantNumeric: 'tabular-nums', textAlign: 'center' }}>
+        <span />
+        {SAISIE_CHAMPS.map(([, l]) => <span key={l} style={{ fontSize: 10, color: 'rgba(255,255,255,0.4)', fontWeight: 700 }}>{l}</span>)}
+        {['od', 'og'].map(eye => [
+          <span key={eye} style={{ fontWeight: 800, color: 'rgba(255,255,255,0.55)', textAlign: 'left' }}>{eye.toUpperCase()}</span>,
+          ...SAISIE_CHAMPS.map(([f, , cle]) => {
+            const ko = faux.has(`${eye}.${f}`)
+            return (
+              <span key={eye + f} style={{ lineHeight: 1.25 }}>
+                <span style={{ fontWeight: ko ? 800 : 500, color: ko ? '#f87171' : 'rgba(255,255,255,0.7)', textDecoration: ko ? 'line-through' : 'none' }}>{fmtChamp(f, detail.saisie?.[eye]?.[f])}</span>
+                {ko && <span style={{ display: 'block', fontSize: 11, fontWeight: 800, color: '#4ade80' }}>✓ {fmtChamp(f, ex[eye][cle] ?? 0)}</span>}
+              </span>
+            )
+          }),
+        ])}
+      </div>
+    </div>
+  )
+}
+
 function PrescLine({ eye }) {
   const parts = [fmtSph(eye.sphere)]
   const cyl = fmtCyl(eye.cylindre)
@@ -870,12 +907,16 @@ function SaisieInteractivePage({ page, trainerAvatar, pName, onBack, onPrev, onN
     // on remontait les résultats de toutes les semaines passées, faisant
     // parfois avancer la correction automatiquement avant que les formés
     // présents aient fini (results.length dépassait onlineCount à tort).
+    // Depuis le 24/11 le téléphone envoie aussi la salle : sans ce filtre, les
+    // formés des autres salles du jour (même exercice) se mélangeaient ici.
     const today = new Date().toISOString().slice(0, 10)
     const poll = async () => {
       try {
+        const code = getActiveSessionCode()
+        const salle = code ? `&session_code=eq.${encodeURIComponent(code)}` : ''
         const [n, rows] = await Promise.all([
-          fetchOnlineParticipantCount(getActiveSessionCode()),
-          sbSelect('module_results', `module_id=eq.${moduleIdRound}&week_date=eq.${today}`),
+          fetchOnlineParticipantCount(code),
+          sbSelect('module_results', `module_id=eq.${moduleIdRound}&week_date=eq.${today}${salle}`),
         ])
         setOnlineCount(n || 0)
         setResults(rows || [])
@@ -929,20 +970,30 @@ function SaisieInteractivePage({ page, trainerAvatar, pName, onBack, onPrev, onN
           </div>
 
           {/* Détail nominatif — visible uniquement côté formateur */}
-          <div style={{ width: '100%', maxWidth: 560, display: 'flex', flexDirection: 'column', gap: 8, maxHeight: '32vh', overflowY: 'auto' }}>
+          <div style={{ width: '100%', maxWidth: 720, display: 'flex', flexDirection: 'column', gap: 8, maxHeight: '50vh', overflowY: 'auto' }}>
             {[...results].sort((a, b) => (a.score < a.score_total ? -1 : 1) - (b.score < b.score_total ? -1 : 1)).map(r => {
               const ok = r.score >= r.score_total
+              const casFaux = (r.details?.cas || []).filter(c => !c.ok)
               return (
                 <div key={r.collaborateur} style={{
-                  display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                   padding: '10px 16px', borderRadius: 10,
                   background: ok ? 'rgba(34,197,94,0.08)' : 'rgba(239,68,68,0.08)',
                   border: `1px solid ${ok ? 'rgba(34,197,94,0.25)' : 'rgba(239,68,68,0.25)'}`,
                 }}>
-                  <span style={{ fontSize: 13, fontWeight: 600, color: '#fff' }}>{r.collaborateur}</span>
-                  <span style={{ fontSize: 13, fontWeight: 800, color: ok ? '#4ade80' : '#f87171' }}>
-                    {ok ? 'Aucune erreur' : `${r.score_total - r.score} cas mal saisi${r.score_total - r.score > 1 ? 's' : ''}`}
-                  </span>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <span style={{ fontSize: 13, fontWeight: 600, color: '#fff' }}>{r.collaborateur}</span>
+                    <span style={{ fontSize: 13, fontWeight: 800, color: ok ? '#4ade80' : '#f87171' }}>
+                      {ok ? 'Aucune erreur' : `${r.score_total - r.score} cas mal saisi${r.score_total - r.score > 1 ? 's' : ''}`}
+                    </span>
+                  </div>
+                  {!ok && casFaux.length > 0 && (
+                    <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(casFaux.length, 3)}, 1fr)`, gap: 8, marginTop: 8 }}>
+                      {casFaux.map(c => <SaisieCasFaux key={c.cas} detail={c} />)}
+                    </div>
+                  )}
+                  {!ok && casFaux.length === 0 && (
+                    <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', marginTop: 4 }}>Détail indisponible (téléphone pas à jour)</div>
+                  )}
                 </div>
               )
             })}

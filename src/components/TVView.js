@@ -2732,7 +2732,8 @@ function TVSaisieCorrection({ moduleLabel, round, sessionCode }) {
     // formateurs ayant déjà fait cet exercice, pas seulement la session en cours.
     const today = new Date().toISOString().slice(0, 10)
     const poll = async () => {
-      const rows = await sbSelect('module_results', `module_id=eq.optique-saisie-r${round}&week_date=eq.${today}`)
+      const salle = sessionCode ? `&session_code=eq.${encodeURIComponent(sessionCode)}` : ''
+      const rows = await sbSelect('module_results', `module_id=eq.optique-saisie-r${round}&week_date=eq.${today}${salle}`)
       setResults(rows || [])
     }
     poll()
