@@ -5,7 +5,7 @@
 // formateur et la TV. Le contenu est statique (trameCompleteData.js) et
 // échappé : le HTML généré ne contient aucune donnée saisie par quelqu'un.
 import { useEffect, useRef, useState } from 'react'
-import { TC_SLIDES, TC_SECTIONS, TC_SECTION_COULEURS, TC_COULEURS as C } from '@/lib/trameCompleteData'
+import { TC_SLIDES, TC_SECTIONS, TC_SECTION_COULEURS, TC_COULEURS as C, TC_TEMPS_OBJECTION } from '@/lib/trameCompleteData'
 
 const CSS = `
 @import url('https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap');
@@ -184,7 +184,7 @@ function corps(i, r, fresh) {
       }).join('')}</div></div></div>`
 
     case 'objection': {
-      const K = [['Je comprends', C.cyan], ['Notre avantage', C.purple], ['Je relance', C.green]]
+      const K = TC_TEMPS_OBJECTION
       return `<div class="body">${pill('Objection ' + s.n + ' / 4 · ' + s.who, C.purple)}<div class="content"><div class="obj">
         <div class="client"><div class="who">💬</div><div><div class="label" style="margin-bottom:6px">Le client</div><div class="q">${esc(s.q)}</div></div></div>
         <div class="parts">${s.parts.map((p, k) => `<div class="part ${k < r ? (k === fresh ? 'in' : '') : 'ghost'}" style="--c:${K[k][1]}"><div class="k">${k + 1} · ${K[k][0]}</div><div class="t">${esc(p)}</div></div>`).join('')}</div>

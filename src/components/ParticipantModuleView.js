@@ -25,6 +25,7 @@ import { resolveParticipantSessionCode, participantJoinBlockedMessage } from '@/
 import { QuestionsGameParticipantView } from '@/components/QuestionsGamePanel'
 import { ModuleApresFormationParticipant } from '@/components/modules/ModuleApresFormationSession'
 import { moduleDeSession } from '@/lib/modulesApresFormation'
+import { tcReponsesAffichees, TC_TEMPS_OBJECTION } from '@/lib/trameCompleteData'
 import { chargerChronoQuiz, classerQuiz, calculerSeries, bonusSerie } from '@/lib/quizClassement'
 
 const OPTION_COLORS = ['#ef4444', '#3b82f6', '#f59e0b', '#22c55e']
@@ -4876,8 +4877,14 @@ function JeuObjectionsMobile({ page, pName, progObjectionIdx, progObjectionRespo
   )
 }
 
-function TrameCompleteMobile() {
-  return (
+// Trame d'accueil complète : dès que le formateur a tout révélé sur une
+// objection ou une question client, la réponse arrive aussi sur le téléphone
+// (la plus récente en haut, les précédentes restent consultables).
+const TC_TEMPS_COULEURS_TEL = ['#00abe9', '#9f67fa', '#22c55e']
+
+function TrameCompleteMobile({ slide, revele }) {
+  const reponses = tcReponsesAffichees(slide ?? 0, revele ?? 0)
+  if (!reponses.length) return (
     <div style={{ minHeight: '100dvh', background: 'linear-gradient(160deg, #03112a 0%, #001a3d 100%)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '40px 24px', textAlign: 'center' }}>
       <Image src="/assets/logo-lpt-blanc.png" alt="LPT" width={140} height={52} style={{ objectFit: 'contain', marginBottom: 40 }} />
       <div style={{ fontSize: 32, marginBottom: 16 }}>🤝</div>
@@ -4891,6 +4898,37 @@ function TrameCompleteMobile() {
       <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.45)', lineHeight: 1.6 }}>
         Suivez sur l&apos;écran.<br />Préparez vos réponses aux questions des clients.
       </p>
+    </div>
+  )
+  return (
+    <div style={{ minHeight: '100dvh', background: 'linear-gradient(160deg, #03112a 0%, #001a3d 100%)', padding: '28px 18px 40px' }}>
+      <div style={{ fontSize: 11, fontWeight: 700, color: '#00abe9', textTransform: 'uppercase', letterSpacing: 2, marginBottom: 4 }}>Trame d&apos;accueil complète</div>
+      <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.45)', marginBottom: 20 }}>Les réponses affichées par le formateur</div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        {reponses.map((s, k) => {
+          const objection = s.type === 'objection'
+          const couleur = objection ? '#9f67fa' : '#f59e0b'
+          return (
+            <div key={s.i} style={{ background: 'rgba(255,255,255,0.05)', border: `1px solid ${k === 0 ? couleur : 'rgba(255,255,255,0.1)'}`, borderRadius: 16, padding: 16 }}>
+              <div style={{ fontSize: 10, fontWeight: 700, color: couleur, textTransform: 'uppercase', letterSpacing: 1.5, marginBottom: 8 }}>
+                {objection ? `Objection ${s.n} / 4 · ${s.who}` : `Question client ${s.n} / 8`}{k === 0 ? ' · À l\'instant' : ''}
+              </div>
+              <div style={{ fontSize: 15, fontWeight: 700, color: '#fff', lineHeight: 1.4, marginBottom: 12 }}>💬 {s.q}</div>
+              {objection ? s.parts.map((p, j) => (
+                <div key={j} style={{ borderLeft: `3px solid ${TC_TEMPS_COULEURS_TEL[j]}`, padding: '4px 0 4px 10px', marginTop: j ? 10 : 0 }}>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: TC_TEMPS_COULEURS_TEL[j], marginBottom: 2 }}>{j + 1} · {TC_TEMPS_OBJECTION[j][0]}</div>
+                  <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.85)', lineHeight: 1.5 }}>{p}</div>
+                </div>
+              )) : (
+                <div style={{ borderLeft: '3px solid #22c55e', padding: '4px 0 4px 10px' }}>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: '#22c55e', marginBottom: 2 }}>La réponse</div>
+                  <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.85)', lineHeight: 1.5 }}>{s.a}</div>
+                </div>
+              )}
+            </div>
+          )
+        })}
+      </div>
     </div>
   )
 }
@@ -5041,12 +5079,12 @@ function WatchDiffuserMobile({ moduleLabel, titre }) {
   )
 }
 
-function ModuleScreen({ page, pageIndex, total, moduleLabel, moduleId, pName, belgique, progZoneQ, progZoneResponses, progObjectionIdx, progObjectionResponses, modelePoint, rembfrRevealed, rembfrDemarcheA, rembfrDemarcheB, entrainementQ, entrainementVfCorrect, entrainementClearTs, entrainementCustomQText, ordoRevealStep }) {
+function ModuleScreen({ page, pageIndex, total, moduleLabel, moduleId, pName, belgique, progZoneQ, progZoneResponses, progObjectionIdx, progObjectionResponses, modelePoint, rembfrRevealed, rembfrDemarcheA, rembfrDemarcheB, entrainementQ, entrainementVfCorrect, entrainementClearTs, entrainementCustomQText, ordoRevealStep, trameSlide, trameRevele }) {
   const [key, setKey] = useState(0)
   useEffect(() => { setKey(k => k + 1) }, [page.id])
 
   if (page.type === 'trame-accueil')    return <TrameAccueilMobile />
-  if (page.type === 'trame-complete')   return <TrameCompleteMobile />
+  if (page.type === 'trame-complete')   return <TrameCompleteMobile slide={trameSlide} revele={trameRevele} />
   if (page.type === 'offres-classique' || page.type === 'offres-1-1') return (
     <div style={{ minHeight: '100dvh', background: 'linear-gradient(160deg, #03112a 0%, #001e40 100%)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '40px 24px', textAlign: 'center' }}>
       <Image src="/assets/logo-lpt-blanc.png" alt="LPT" width={140} height={52} style={{ objectFit: 'contain', marginBottom: 40 }} />
@@ -6314,7 +6352,7 @@ function ParticipantModuleContent({ forcedModule, forcedPage, pName, sharedState
               : isPdmAnimation
                 ? <WatchDiffuserMobile moduleLabel={moduleData?.label} titre="Du verre brut à la paire parfaite" />
                 : page
-                  ? <ModuleScreen page={page} pageIndex={modulePage} total={pages.length} moduleLabel={moduleData?.label} moduleId={activeModule} pName={pName} belgique={!!sharedState?.session_belgique} progZoneQ={progZoneQ} progZoneResponses={progZoneResponses} progObjectionIdx={progObjectionIdx} progObjectionResponses={progObjectionResponses} modelePoint={modelePoint} rembfrRevealed={rembfrRevealed} rembfrDemarcheA={rembfrDemarcheA} rembfrDemarcheB={rembfrDemarcheB} entrainementQ={entrainementQ} entrainementVfCorrect={entrainementVfCorrect} entrainementClearTs={entrainementClearTs} entrainementCustomQText={entrainementCustomQText} ordoRevealStep={ordoRevealStep} />
+                  ? <ModuleScreen page={page} pageIndex={modulePage} total={pages.length} moduleLabel={moduleData?.label} moduleId={activeModule} pName={pName} belgique={!!sharedState?.session_belgique} progZoneQ={progZoneQ} progZoneResponses={progZoneResponses} progObjectionIdx={progObjectionIdx} progObjectionResponses={progObjectionResponses} modelePoint={modelePoint} rembfrRevealed={rembfrRevealed} rembfrDemarcheA={rembfrDemarcheA} rembfrDemarcheB={rembfrDemarcheB} entrainementQ={entrainementQ} entrainementVfCorrect={entrainementVfCorrect} entrainementClearTs={entrainementClearTs} entrainementCustomQText={entrainementCustomQText} ordoRevealStep={ordoRevealStep} trameSlide={sharedState?.tc_slide} trameRevele={sharedState?.tc_revele} />
                   : faqJournee
                     ? <FAQInputMobile journeeId={faqJournee} />
                     : <ParticipantDashboard pName={pName} sessionCode={sessionCode} />

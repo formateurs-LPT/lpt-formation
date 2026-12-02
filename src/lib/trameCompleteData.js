@@ -8,6 +8,8 @@ const C = { cyan: 'var(--cyan)', orange: 'var(--orange)', purple: 'var(--purple)
 export const TC_SECTIONS = ['Ouverture', 'Bloc 1 · La trame', "Bloc 2 · L'offre", 'Bloc 3 · Les objections', 'Bloc 4 · Mises en situation']
 export const TC_SECTION_COULEURS = [C.cyan, C.cyan, C.orange, C.purple, C.green]
 export const TC_COULEURS = C
+/** Les 3 temps de réponse à une objection (titre, couleur). */
+export const TC_TEMPS_OBJECTION = [['Je comprends', C.cyan], ['Notre avantage', C.purple], ['Je relance', C.green]]
 
 export const TC_SLIDES = [
   { sec: 0, type: 'cover' },
@@ -71,4 +73,14 @@ export function tcMaxRevele(s) {
     case 'qa': return 1
     default: return 0
   }
+}
+
+/** Objections et questions clients que le formateur a entièrement affichées
+ *  (diapos déjà passées + diapo en cours si tout est révélé), la plus récente
+ *  en premier : c'est ce que le téléphone du formé affiche. */
+export function tcReponsesAffichees(slide, revele) {
+  return TC_SLIDES
+    .map((s, i) => ({ ...s, i }))
+    .filter(s => (s.type === 'objection' || s.type === 'qa') && (s.i < slide || (s.i === slide && revele >= tcMaxRevele(s))))
+    .reverse()
 }
