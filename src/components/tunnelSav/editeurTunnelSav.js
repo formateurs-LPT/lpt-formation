@@ -30,22 +30,15 @@ const STYLES_MODIFS = `
 .tsav .modif-item span { font-size: 13px; color: #6b3d00; white-space: pre-wrap; }
 `
 
-// Mode diffusion (01/12) : la maquette en grand pour piloter, la télé qui suit, les commentaires sur le côté
+// Mode « travailler avec commentaires » (01/12) : la maquette en grand à gauche, les commentaires à droite
 const STYLES_DIFF = `
-.tsav .btn.diff { background: #00abe9; border-color: #00abe9; color: #fff; }
-.tsav .btn.diff.on { background: #fbe5e0; border-color: #f3c4b8; color: #a3301a; }
-.tsav .en-direct { display: none; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 800; color: #a3301a; }
-.tsav .en-direct::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: #e0452b; animation: tsavPulse 1.4s ease-in-out infinite; }
-@keyframes tsavPulse { 50% { opacity: .3; } }
-@media (prefers-reduced-motion: reduce) { .tsav .en-direct::before { animation: none; } }
-.tsav .app.pilotage .en-direct { display: inline-flex; }
-.tsav .tele-lien { display: none; align-items: center; gap: 8px; font-size: 12.5px; color: var(--doux); }
-.tsav .tele-lien b { font-family: var(--mono); color: var(--encre); font-size: 12.5px; }
-.tsav .app.pilotage .tele-lien { display: inline-flex; }
-.tsav .app.pilotage .tete > :not(.retour):not(.marque):not(.espace):not(.etat):not(.btn.diff):not(.en-direct):not(.tele-lien) { display: none; }
+.tsav .btn.diff { background: #0a7c94; border-color: #0a7c94; color: #fff; }
+.tsav .btn.diff.on { background: var(--encre); border-color: var(--encre); color: #fff; }
+.tsav .app.pilotage .tete > :not(.retour):not(.marque):not(.espace):not(.etat):not(.btn.diff) { display: none; }
 .tsav .app.pilotage .plan, .tsav .app.pilotage .panneau, .tsav .app.pilotage .essai, .tsav .app.pilotage .menu, .tsav .app.pilotage .tel-onglets, .tsav .app.pilotage .tel-note { display: none !important; }
 .tsav .app.pilotage .tel-zone { display: flex !important; flex: 1; width: auto; border-left: 0; justify-content: center; padding: 18px 20px 14px; background: #e9ebf2; }
-.tsav .app.pilotage .tel-maq { width: auto; height: calc(100% - 46px); aspect-ratio: 268 / 568; border-radius: 0; }
+.tsav .app.pilotage .tel-maq { flex: none; border-radius: 0; }
+.tsav .tel-maq { filter: drop-shadow(0 22px 26px rgba(16,19,42,.26)); } /* ombre qui suit la forme du téléphone */
 .tsav .com-panel { display: none; flex: none; width: 340px; border-left: 1px solid var(--trait); background: var(--papier); flex-direction: column; min-height: 0; }
 .tsav .app.pilotage .com-panel { display: flex; }
 .tsav .cp-tete { padding: 16px 16px 8px; }
@@ -100,12 +93,8 @@ export function monterEditeur(racine, ctx) {
     var l = document.createElement('div'); l.className = 'essai'; l.id = 'listeModifs'; l.hidden = true; $('essai').parentNode.appendChild(l);
   })();
   (function () {
-    var t = $('btnModifs'), b = document.createElement('button'); b.type = 'button'; b.className = 'btn diff'; b.id = 'btnDiff'; b.textContent = '📺 Diffusion';
+    var t = $('btnModifs'), b = document.createElement('button'); b.type = 'button'; b.className = 'btn diff'; b.id = 'btnDiff'; b.textContent = '💬 Travailler avec commentaires';
     t.parentNode.insertBefore(b, t.nextSibling);
-    var d = document.createElement('span'); d.className = 'en-direct'; d.textContent = 'En direct'; b.parentNode.insertBefore(d, b);
-    var tl = document.createElement('span'); tl.className = 'tele-lien';
-    tl.innerHTML = 'Ou sur la télé : <b>' + location.host + '/diffusion-sav</b><button type="button" class="mini" id="btnTeleIci">Rouvrir la fenêtre</button>';
-    b.parentNode.insertBefore(tl, d);
     var p = document.createElement('aside'); p.className = 'com-panel'; p.id = 'comPanel'; p.setAttribute('aria-label', 'Commentaires sur la maquette');
     p.innerHTML = '<div class="cp-tete"><b>Commentaires</b><span>Ils s\'accrochent à l\'écran affiché dans la maquette.</span></div>' +
       '<div class="cp-saisie"><span class="cp-cible" id="cpCible">Sur l\'écran : …</span>' +
@@ -699,11 +688,6 @@ export function monterEditeur(racine, ctx) {
     f.addEventListener('load', function suite() {
       f.removeEventListener('load', suite);
       var doc = f.contentDocument, i = 0;
-      if (diff.on) chemin.forEach(function (etape) {
-        var v = etape.match(/^=([^=]+)=(.*)$/);
-        if (/^~\d+$/.test(etape)) return;
-        diffEnvoyer(v ? { t: 'saisie', sel: '#' + v[1], v: v[2] } : { t: 'clic', sel: etape });
-      });
       (function pas() {
         if (i >= chemin.length) { rejeu = false; return; }
         var etape = chemin[i++], v = etape.match(/^=([^=]+)=(.*)$/), pause = etape.match(/^~(\d+)$/);
@@ -795,7 +779,27 @@ export function monterEditeur(racine, ctx) {
   // Cadre le téléphone de la maquette dans la zone, d'après sa taille réelle (rien de coupé)
   function cadrerMaq(f, doc) {
     var tel = doc.getElementById('phoneWrap') || doc.querySelector('.phone'); if (!tel) return;
-    var boite = f.parentNode, W = boite.clientWidth, H = boite.clientHeight, r = tel.getBoundingClientRect(), m = 3;
+    var pilote = typeof diff !== 'undefined' && diff && diff.on;
+    // Seul le téléphone est visible : boutons de démo et texte d'aide masqués, fond transparent
+    for (var n = tel; n && n.parentElement && n !== doc.body; n = n.parentElement) {
+      [].forEach.call(n.parentElement.children, function (frere) {
+        if (frere !== n && frere.tagName !== 'SCRIPT' && frere.tagName !== 'STYLE') frere.style.visibility = 'hidden';
+      });
+    }
+    if (!doc.getElementById('fondTransparent')) { var st = doc.createElement('style'); st.id = 'fondTransparent'; st.textContent = 'html, body, #scene { background: transparent !important; } .phone { box-shadow: 0 0 0 2px #2b2d33 !important; }'; doc.head.appendChild(st); }
+    if (pilote) {
+      // le cadre prend exactement la forme du téléphone, avec une marge pour son ombre : rien n'est rogné
+      var zone = $('telZone'), rp = tel.getBoundingClientRect(), mp = 22;
+      var dispoW = zone.clientWidth - 40, dispoH = zone.clientHeight - 32 - ($('maqRecharger').offsetHeight || 30) - 12;
+      if (!rp.width || dispoW <= 0 || dispoH <= 0) return;
+      var kp = Math.min((dispoW - 2 * mp) / rp.width, (dispoH - 2 * mp) / rp.height);
+      f.parentNode.style.width = Math.round(rp.width * kp + 2 * mp) + 'px'; f.parentNode.style.height = Math.round(rp.height * kp + 2 * mp) + 'px';
+      var xp = rp.left + (doc.defaultView.scrollX || 0), yp = rp.top + (doc.defaultView.scrollY || 0);
+      f.style.transform = 'translate(' + mp + 'px,' + mp + 'px) scale(' + kp + ') translate(' + (-xp) + 'px,' + (-yp) + 'px)';
+      return;
+    }
+    f.parentNode.style.width = ''; f.parentNode.style.height = '';
+    var boite = f.parentNode, W = boite.clientWidth, H = boite.clientHeight, r = tel.getBoundingClientRect(), m = 10;
     if (!r.width || !W) return;
     var x = r.left + (doc.defaultView.scrollX || 0), y = r.top + (doc.defaultView.scrollY || 0);
     var k = Math.min((W - 2 * m) / r.width, (H - 2 * m) / r.height);
@@ -828,46 +832,10 @@ export function monterEditeur(racine, ctx) {
     brancherDiffusion(doc);
   });
 
-  /* ---------- diffusion sur la télé + commentaires ---------- */
-  var diff = { on: false, canal: null, journal: [], fen: null }, coms = {}, cpType = 'mod', desaboCom = null;
+  /* ---------- travailler avec commentaires : maquette en grand + commentaires accrochés à l'écran ---------- */
+  var diff = { on: false }, coms = {}, cpType = 'mod', desaboCom = null;
   var FLUX_COM = 'zz_commentaires_maquette';
-  // Deux chemins : la fenêtre du même ordinateur (BroadcastChannel) et internet (connexion en direct de l'atelier, pour une télé qui a ouvert /diffusion-sav/).
-  // Chaque geste porte un numéro : la télé ne l'applique qu'une fois, même s'il arrive par les deux chemins.
-  function diffPoster(m) { if (diff.canal) diff.canal.postMessage(m); if (room && room.diffuser) room.diffuser(m); }
-  function diffEnvoyer(a) { if (!diff.on) return; diff.journal.push(a); diffPoster({ t: 'action', s: diff.session, n: diff.journal.length - 1, a: a }); }
-  function diffEtat() { if (diff.on) diffPoster({ t: 'etat', s: diff.session, journal: diff.journal }); }
-  function diffBonjour(m) { if (m && m.t === 'bonjour') diffEtat(); }
-  function selDefil(el, doc) {
-    if (el === doc || el === doc.documentElement || el === doc.body) return 'page';
-    if (el.id) return '#' + el.id;
-    var anc = el.parentElement && el.parentElement.closest('[id]'), c = el.classList[0];
-    var sel = (anc ? '#' + anc.id + ' ' : '') + el.tagName.toLowerCase() + (c ? '.' + cssEsc(c) : '');
-    var tous; try { tous = doc.querySelectorAll(sel); } catch (e) { return sel; }
-    return tous.length > 1 ? sel + '@@' + [].indexOf.call(tous, el) : sel; // plusieurs blocs pareils : on garde le rang
-  }
   function brancherDiffusion(doc) {
-    if (diff.on) { diff.journal = []; diff.session = uid('s'); diffPoster({ t: 'reset', s: diff.session }); }
-    // seulement les vrais gestes : les clics que la maquette fait elle-même (ex. sauter le Constat) se refont tout seuls sur la télé
-    var vrai = function (e) { if (e.isTrusted) return true; if (window.__diffusionTest > 0) { window.__diffusionTest--; return true; } return false; }; // (le compteur ne sert qu'aux tests automatiques)
-    doc.addEventListener('click', function (e) { if (diff.on && vrai(e)) diffEnvoyer({ t: 'clic', sel: selecteur(e.target, doc) }); }, true);
-    doc.addEventListener('input', function (e) {
-      var f = e.target; if (!diff.on || !vrai(e) || !f || !('value' in f) || f.type === 'checkbox' || f.type === 'radio') return;
-      diffEnvoyer({ t: 'saisie', sel: f.id ? '#' + f.id : selecteur(f, doc), v: f.value });
-    }, true);
-    var defil = {};
-    doc.addEventListener('scroll', function (e) {
-      if (!diff.on) return;
-      var el = e.target, s = selDefil(el, doc), top = el === doc ? doc.defaultView.scrollY : el.scrollTop;
-      clearTimeout(defil[s]); defil[s] = setTimeout(function () { diffEnvoyer({ t: 'defil', sel: s, top: top }); }, 60);
-    }, true);
-    ['pointerdown', 'pointermove', 'pointerup'].forEach(function (ty) {
-      doc.addEventListener(ty, function (e) {
-        if (!diff.on || !vrai(e) || !e.target || e.target.id !== 'sigCanvas') return;
-        if (ty === 'pointermove' && !e.buttons && e.pointerType === 'mouse') return;
-        var r = e.target.getBoundingClientRect(); if (!r.width) return;
-        diffEnvoyer({ t: 'sig', ty: ty, fx: (e.clientX - r.left) / r.width, fy: (e.clientY - r.top) / r.height });
-      }, true);
-    });
     setTimeout(majCible, 300);
     doc.addEventListener('click', function () { setTimeout(majCible, 250); }, true);
   }
@@ -918,29 +886,15 @@ export function monterEditeur(racine, ctx) {
     var app = document.querySelector('.tsav .app'), b = $('btnDiff');
     diff.on = !diff.on;
     app.classList.toggle('pilotage', diff.on);
-    b.classList.toggle('on', diff.on); b.textContent = diff.on ? 'Arrêter la diffusion' : '📺 Diffusion';
+    b.classList.toggle('on', diff.on); b.textContent = diff.on ? '← Revenir aux cartes' : '💬 Travailler avec commentaires';
     if (diff.on) {
-      if (!diff.canal && 'BroadcastChannel' in window) {
-        diff.canal = new BroadcastChannel('lpt-sav-diffusion');
-        diff.canal.onmessage = function (e) { diffBonjour(e.data); };
-      }
-      ouvrirTele(); // comme l'app formation : l'écran de diffusion s'ouvre dans une nouvelle fenêtre
-      ecouterComs();
+      ecouterComs(); majCible();
       var t = document.querySelector('[data-telvue="maq"]'); if (t && t.getAttribute('aria-selected') !== 'true') t.click();
       $('telZone').hidden = false;
-      diff.journal = []; chargerMaq(); // la maquette repart de zéro des deux côtés
-    } else {
-      diffPoster({ t: 'fin' });
-      setTimeout(function () { var f = $('maqFrame'); try { cadrerMaq(f, f.contentDocument); } catch (e) {} }, 50);
     }
     setTimeout(function () { var f = $('maqFrame'); try { cadrerMaq(f, f.contentDocument); } catch (e) {} }, 60);
   }
   $('btnDiff').addEventListener('click', basculerDiffusion);
-  function ouvrirTele() {
-    diff.fen = window.open('/diffusion-sav/', 'lpt-sav-diffusion');
-    if (!diff.fen) etat('Autorise les fenêtres pop-up pour ouvrir l\'écran de diffusion.', true);
-  }
-  $('btnTeleIci').addEventListener('click', ouvrirTele);
   window.addEventListener('resize', function () { if (!diff.on) return; var f = $('maqFrame'); try { cadrerMaq(f, f.contentDocument); } catch (e) {} });
   $('comPanel').addEventListener('click', function (e) {
     var t = e.target.closest('[data-cpt]');
@@ -1033,7 +987,6 @@ export function monterEditeur(racine, ctx) {
   claude.use('room').then(function (r) {
     if (!r) return;
     room = r;
-    if (room.onDiffusion) room.onDiffusion(diffBonjour);
     room.presence({ tunnel: courant, carte: sel }).catch(function () {});
     var signature = '';
     room.onPeers(function (ch) {
@@ -1045,7 +998,6 @@ export function monterEditeur(racine, ctx) {
   });
 
   return function demonter() {
-    try { if (diff.on) diffPoster({ t: 'fin' }); if (diff.canal) diff.canal.close(); } catch (e) {}
     if (desaboCom) desaboCom();
     ecoutes.forEach(function (e) { document.removeEventListener(e[0], e[1], e[2]) })
     racine.innerHTML = ''

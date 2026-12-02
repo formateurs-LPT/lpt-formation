@@ -59,7 +59,6 @@ export function creerBackend({ moi, cleFormateur }) {
   let maPresence = {}
   const pairs = new Map() // peer → { by, presence, vu }
   const ecouteursPairs = new Set()
-  const ecouteursDiff = new Set() // mode diffusion : messages de l'écran télé (« bonjour »)
 
   /* ---------- temps réel (Phoenix / Supabase Realtime) ---------- */
   function envoyer(event, payload) {
@@ -87,8 +86,6 @@ export function creerBackend({ moi, cleFormateur }) {
         signalerPairs()
       } else if (event === 'depart' && payload && payload.peer) {
         pairs.delete(payload.peer); signalerPairs()
-      } else if (event === 'diff' && payload) {
-        ecouteursDiff.forEach(fn => { try { fn(payload) } catch { /* écouteur fautif ignoré */ } })
       } else if (event === 'maj' && payload && payload.flux) {
         abonnements.forEach(a => { if (a.flux === payload.flux || a.flux === null) a.relire() })
       }
@@ -154,9 +151,6 @@ export function creerBackend({ moi, cleFormateur }) {
       return Promise.resolve()
     },
     onPeers(fn) { ecouteursPairs.add(fn); signalerPairs(); return () => ecouteursPairs.delete(fn) },
-    // Diffusion de la maquette sur une télé qui a ouvert /diffusion-sav/ sur son propre navigateur
-    diffuser(payload) { envoyer('diff', payload) },
-    onDiffusion(fn) { ecouteursDiff.add(fn); return () => ecouteursDiff.delete(fn) },
   }
 
   const user = {
@@ -177,7 +171,7 @@ export function creerBackend({ moi, cleFormateur }) {
       ferme = true
       envoyer('depart', { peer })
       clearInterval(relecture); clearInterval(presenceTimer); clearInterval(battement)
-      abonnements.clear(); ecouteursPairs.clear(); ecouteursDiff.clear()
+      abonnements.clear(); ecouteursPairs.clear()
       try { ws && ws.close() } catch { /* déjà fermé */ }
     },
   }
