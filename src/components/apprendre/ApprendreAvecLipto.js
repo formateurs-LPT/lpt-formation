@@ -10,13 +10,16 @@
 import { useEffect, useState } from 'react'
 import { LIPTO_POSES } from '@/lib/lipto'
 import LiptoAFK from './LiptoAFK'
+import { idEnLigne } from '@/lib/atelierSimulationApi'
 
 const NAVY = '#03112a', OR = '#c9a227', BLEU = '#00abe9', DOUX = '#5b6577', TRAIT = '#e3e6ee'
 
 // pays : formations où la simulation est proposée (Kevin précisera lesquelles
 // sont communes et lesquelles sont propres à la France ou à la Belgique)
 // jouable : par pays, la simulation de l'Atelier Lipto qui est jouée (id du
-// projet, relu à chaque lancement) et son auteur
+// projet) et son auteur. Les formateurs jouent la version envoyée depuis
+// l'atelier (« Envoyer en ligne », cf. AtelierEnLigne.js) ; tant que rien n'a
+// été envoyé, le projet tel qu'il est dans l'atelier.
 export const SIMULATIONS_LIPTO = [
   {
     id: 'accueille-moi', titre: 'Accueille-moi si tu peux !', categorie: 'Accueil', pays: ['fr', 'be'],
@@ -161,7 +164,7 @@ function MenuPays({ pays, onChangerPays, onFiche }) {
   const [categorie, setCategorie] = useState('Tout')
   const duPays = SIMULATIONS_LIPTO.filter(s => s.pays.includes(pays)).map(s => {
     const j = s.jouable?.[pays]
-    return j ? { ...s, statut: 'disponible', projet: j.projet, meta: `Simulation de ${j.auteur}` } : s
+    return j ? { ...s, statut: 'disponible', projet: j.projet, enLigne: idEnLigne(s.id, pays), meta: `Simulation de ${j.auteur}` } : s
   })
   const liste = duPays.filter(s => categorie === 'Tout' || s.categorie === categorie)
   return (

@@ -25,7 +25,7 @@ import AuditFormateursReporting from './AuditFormateursReporting'
 import AtelierSimulation from './atelier/AtelierSimulation'
 import ApprendreAvecLipto, { PAYS as PAYS_LIPTO, MODES as MODES_LIPTO } from './apprendre/ApprendreAvecLipto'
 import AtelierApercu from './atelier/AtelierApercu'
-import { chargerProjet } from '@/lib/atelierSimulationApi'
+import { chargerProjet, chargerEnLigne } from '@/lib/atelierSimulationApi'
 import { peutUtiliserAtelier } from '@/lib/atelierSimulation'
 import AtelierTunnelSav from './tunnelSav/AtelierTunnelSav'
 import { peutUtiliserTunnelSav } from '@/lib/tunnelSavApi'
@@ -1385,7 +1385,8 @@ export default function Dashboard({ pName, onLaunchModule, onOpenRoom, onOpenTv,
   const [simulationLipto, setSimulationLipto] = useState(null) // { projet, jeu }
   const lancerSimulationLipto = async (s, mode, pays) => {
     try {
-      const projet = s.projet && await chargerProjet(s.projet)
+      // La version envoyée depuis l'atelier ; à défaut, le projet de l'atelier
+      const projet = (s.enLigne && await chargerEnLigne(s.enLigne)) || (s.projet && await chargerProjet(s.projet))
       if (!projet) return onToast(`« ${s.titre} » n’est pas disponible pour le moment.`)
       setSimulationLipto({ projet, jeu: { mode, etiquette: `${PAYS_LIPTO[pays].formation} · ${s.titre} · ${MODES_LIPTO[mode].nom}` } })
     } catch {
@@ -1858,7 +1859,7 @@ export default function Dashboard({ pName, onLaunchModule, onOpenRoom, onOpenTv,
 
   // Apprendre avec Lipto (23/11) : mini-simulations Lipto (France / Belgique,
   // mode score ou libre), même accès que l'Atelier Lipto. Une simulation
-  // jouable est un projet de l'atelier, relu au lancement (02/12).
+  // jouable est un projet de l'atelier, dans sa version envoyée en ligne (02/12).
   if (activeView === 'apprendre-lipto') {
     return (
       <TrainerPage activeView={activeView} {...trainerPageProps}>

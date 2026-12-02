@@ -19,6 +19,7 @@ import AtelierOrthographe from './AtelierOrthographe'
 import { corrigerCase } from '@/lib/atelierOrthographe'
 import AtelierTuto, { tutoDejaVu } from './AtelierTuto'
 import { Avatar, couleurFormateur } from './AtelierEquipe'
+import AtelierEnLigne, { peutEnvoyerEnLigne } from './AtelierEnLigne'
 
 const NAVY = '#03112a', BLEU = '#00abe9', TRAIT = '#e3e6ee', DOUX = '#64748b', FOND = '#f5f6fa'
 const fr = t => (t || '').replace(/ ([?!:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0')
@@ -411,7 +412,7 @@ function BarreProjet({ projet, moi, enregistrement, onTitre, onStatut, onTester,
   const [ouvert, setOuvert] = useState(false)
   const aRegler = b.suitesManquantes > 0 || b.problemes > 0
   return (
-    <div style={{ height: 62, flexShrink: 0, borderBottom: `1px solid ${TRAIT}`, background: '#fff', display: 'flex', alignItems: 'center', gap: 10, padding: '0 16px' }}>
+    <div style={{ height: 62, flexShrink: 0, borderBottom: `1px solid ${TRAIT}`, background: '#fff', display: 'flex', alignItems: 'center', gap: 8, padding: '0 14px' }}>
       <input value={projet.titre} onChange={e => onTitre(e.target.value)} className="at-titre" size={Math.max(8, projet.titre.length)} />
       <span title={projet.auteur === moi ? 'Tu es l’auteur de ce projet' : `Projet créé par ${projet.auteur}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 7, flexShrink: 0, fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap', padding: '3px 10px 3px 4px', borderRadius: 999, background: couleurFormateur(projet.auteur) + '14', color: NAVY }}>
         <Avatar nom={projet.auteur} taille={24} /><span className="at-etroit">{projet.auteur === moi ? 'Mon projet' : `Projet de ${projet.auteur}`}</span>
@@ -455,10 +456,12 @@ function BarreProjet({ projet, moi, enregistrement, onTitre, onStatut, onTester,
       <span className={enregistrement === 'erreur' ? '' : 'at-etroit'} style={{ fontSize: 12, color: enregistrement === 'erreur' ? '#dc2626' : '#94a3b8', fontWeight: enregistrement === 'erreur' ? 700 : 400, whiteSpace: 'nowrap' }}>
         {{ ok: 'Enregistré ✓', 'en-cours': 'Enregistrement…', erreur: '⚠ Non enregistré, nouvel essai…' }[enregistrement]}
       </span>
-      <button onClick={onScenario} style={btnBarre}>+ Scénario</button>
-      <button onClick={onDupliquer} style={btnBarre} title="Faire une copie de ce projet à mon nom">Dupliquer</button>
+      <button onClick={onScenario} style={btnBarre} title="Ajouter un scénario">+<span className="at-etroit"> Scénario</span></button>
+      <button onClick={onDupliquer} style={btnBarre} title="Dupliquer : faire une copie de ce projet à mon nom">⧉<span className="at-etroit"> Dupliquer</span></button>
       <button onClick={onSupprimer} style={{ ...btnBarre, color: '#dc2626', padding: '8px 10px' }} title="Supprimer le projet" aria-label="Supprimer le projet">🗑</button>
       <button onClick={onTester} style={btnPlein}>▶ Tester</button>
+      {/* Simulation branchée sur Apprendre avec Lipto : son auteur l'envoie aux formateurs */}
+      {!lectureSeule && peutEnvoyerEnLigne(projet, moi) && <AtelierEnLigne projet={projet} moi={moi} style={{ ...btnBarre, background: '#16a34a', borderColor: '#16a34a', color: '#fff', whiteSpace: 'nowrap' }} />}
     </div>
   )
 }
@@ -658,14 +661,14 @@ const CSS = `
 .at-alerte:hover { background: #fff7ed; border-color: #fed7aa; }
 .at-projet { display: block; width: 100%; text-align: left; border: 1px solid transparent; border-radius: 10px; padding: 9px 10px; margin-bottom: 2px; cursor: pointer; font-family: inherit; color: ${NAVY}; }
 .at-projet:hover { background: rgba(255,255,255,0.6) !important; }
-@media (max-width: 1400px) { .at-etroit { display: none; } }
+@media (max-width: 1600px) { .at-etroit { display: none; } }
 .at-groupe { display: flex; width: 100%; align-items: center; gap: 8px; border: none; background: none; padding: 10px 6px 6px; cursor: pointer; font-family: inherit; color: ${NAVY}; border-radius: 8px; }
 .at-groupe:hover { background: rgba(255,255,255,0.5); }
 .at-recherche { width: 100%; border: 1px solid ${TRAIT}; border-radius: 9px; padding: 7px 10px; font-size: 13px; font-family: inherit; color: ${NAVY}; background: #fff; }
 .at-recherche:focus { outline: none; border-color: ${BLEU}; box-shadow: 0 0 0 3px ${BLEU}22; }
 .at-tuto { border: none; border-top: 1px solid ${TRAIT}; background: none; padding: 9px 16px; font-size: 13px; font-weight: 700; color: ${DOUX}; cursor: pointer; font-family: inherit; text-align: left; }
 .at-tuto:hover { background: rgba(255,255,255,0.6); color: ${NAVY}; }
-.at-titre { font-size: 18px; font-weight: 800; color: ${NAVY}; border: 1px solid transparent; border-radius: 8px; padding: 5px 8px; background: transparent; font-family: inherit; min-width: 120px; max-width: 440px; flex-shrink: 1; }
+.at-titre { font-size: 18px; font-weight: 800; color: ${NAVY}; border: 1px solid transparent; border-radius: 8px; padding: 5px 8px; background: transparent; font-family: inherit; min-width: 90px; max-width: 440px; flex-shrink: 1; }
 .at-titre:hover { border-color: ${TRAIT}; }
 .at-titre:focus { outline: none; border-color: ${BLEU}; background: #fff; }
 `

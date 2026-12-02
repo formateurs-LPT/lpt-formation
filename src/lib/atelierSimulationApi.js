@@ -30,6 +30,26 @@ export async function chargerProjet(id) {
   return lignes?.[0] ? versProjet(lignes[0]) : null
 }
 
+// Version en ligne d'une simulation d'« Apprendre avec Lipto » (02/12) : une
+// copie figée du projet, envoyée depuis l'atelier par son auteur (bouton
+// « Envoyer en ligne »). Les formateurs jouent cette copie : les modifications
+// en cours dans l'atelier n'arrivent en formation qu'une fois envoyées.
+// Rangée dans la même table sous son propre id, masquée de la liste de
+// l'atelier (supprime = true).
+export const idEnLigne = (simulationId, pays) => `en-ligne-${simulationId}-${pays}`
+
+export async function chargerEnLigne(id) {
+  const lignes = await sbSelect(TABLE, `id=eq.${encodeURIComponent(id)}`)
+  return lignes?.[0] ? versProjet(lignes[0]) : null
+}
+
+export async function envoyerEnLigne(id, projet, moi) {
+  await sbUpsertOrThrow(TABLE, {
+    id, titre: projet.titre, auteur: projet.auteur, maj_par: moi, statut: 'pret',
+    cases: projet.cases, supprime: true, maj_le: new Date().toISOString(),
+  }, 'id')
+}
+
 export async function enregistrerProjet(projet) {
   await sbUpsertOrThrow(TABLE, versLigne(projet), 'id')
 }
