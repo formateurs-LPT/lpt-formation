@@ -15,11 +15,15 @@ const NAVY = '#03112a', OR = '#c9a227', BLEU = '#00abe9', DOUX = '#5b6577', TRAI
 
 // pays : formations où la simulation est proposée (Kevin précisera lesquelles
 // sont communes et lesquelles sont propres à la France ou à la Belgique)
+// jouable : par pays, la simulation de l'Atelier Lipto qui est jouée (id du
+// projet, relu à chaque lancement) et son auteur
 export const SIMULATIONS_LIPTO = [
   {
     id: 'accueille-moi', titre: 'Accueille-moi si tu peux !', categorie: 'Accueil', pays: ['fr', 'be'],
     description: 'Lipto entre en magasin : à toi de bien l’accueillir.', meta: 'Simulation à écrire', statut: 'preparation',
     vignette: 'accueil',
+    // Belgique (02/12) : la simulation de Thomas (3 scénarios)
+    jouable: { be: { projet: 'cbl46u01', auteur: 'Thomas' } },
   },
   {
     id: 'recherche-besoins', titre: 'Recherche des besoins', categorie: 'Vente', pays: ['fr', 'be'],
@@ -50,8 +54,8 @@ export const PAYS = {
 }
 
 export const MODES = {
-  score: { nom: 'Mode score', icone: '🏆', texte: 'Les réponses sont notées : le score de chaque collaborateur compte pour le rapport de fin de formation.' },
-  libre: { nom: 'Mode libre', icone: '🎮', texte: 'Pour s’entraîner sans pression : rien n’est noté ni enregistré.' },
+  score: { nom: 'Mode score', icone: '🏆', texte: 'Les bonnes réponses de l’équipe sont comptées : le score s’affiche à la fin.' },
+  libre: { nom: 'Mode libre', icone: '🎮', texte: 'Pour s’entraîner sans pression : les corrections s’affichent, rien n’est compté.' },
 }
 
 // Pour chaque miniature : son décor, la pose de Lipto et de quel côté il sort de la tuile
@@ -75,7 +79,7 @@ export default function ApprendreAvecLipto({ onLancer, integre = false }) {
         : <MenuPays pays={pays} onChangerPays={() => setPays(null)} onFiche={setFiche} />}
       {/* Simulation pas encore prête : Lipto joue à GTA VI (clin d'œil) */}
       {fiche && fiche.statut !== 'disponible' && <LiptoAFK titre={fiche.titre} onFermer={() => setFiche(null)} />}
-      {fiche && fiche.statut === 'disponible' && <FicheJeu s={fiche} pays={pays} onFermer={() => setFiche(null)} onLancer={mode => onLancer?.(fiche, mode, pays)} />}
+      {fiche && fiche.statut === 'disponible' && <FicheJeu s={fiche} pays={pays} onFermer={() => setFiche(null)} onLancer={mode => { onLancer?.(fiche, mode, pays); setFiche(null) }} />}
     </div>
   )
 }
@@ -155,7 +159,10 @@ function Drapeau({ code, taille = 30 }) {
 // ── Écran 2 : les simulations du pays ──
 function MenuPays({ pays, onChangerPays, onFiche }) {
   const [categorie, setCategorie] = useState('Tout')
-  const duPays = SIMULATIONS_LIPTO.filter(s => s.pays.includes(pays))
+  const duPays = SIMULATIONS_LIPTO.filter(s => s.pays.includes(pays)).map(s => {
+    const j = s.jouable?.[pays]
+    return j ? { ...s, statut: 'disponible', projet: j.projet, meta: `Simulation de ${j.auteur}` } : s
+  })
   const liste = duPays.filter(s => categorie === 'Tout' || s.categorie === categorie)
   return (
     <>
@@ -165,7 +172,7 @@ function MenuPays({ pays, onChangerPays, onFiche }) {
             <Drapeau code={pays} taille={22} /> {PAYS[pays].formation} <span style={{ color: DOUX, fontWeight: 600 }}>· changer</span>
           </button>
           <h1 style={{ fontSize: 40, fontWeight: 800, letterSpacing: -0.8, margin: '12px 0 6px', lineHeight: 1.05 }}>Apprendre avec Lipto</h1>
-          <p style={{ fontSize: 16, color: DOUX, maxWidth: 560, margin: 0, lineHeight: 1.5 }}>Des situations du magasin à jouer en équipe : Lipto fait le client, tes collaborateurs répondent sur leur téléphone.</p>
+          <p style={{ fontSize: 16, color: DOUX, maxWidth: 560, margin: 0, lineHeight: 1.5 }}>Des situations du magasin à jouer en équipe : Lipto fait le client, tes collaborateurs lui répondent.</p>
         </div>
         <div style={{ width: 110, flexShrink: 0 }}><LiptoPays code={pays} /></div>
       </header>

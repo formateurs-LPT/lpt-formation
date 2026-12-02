@@ -2,6 +2,10 @@
 // Atelier Lipto — aperçu jouable : la simulation telle que le diffuseur la
 // montrera, avec les boutons du formateur en dessous. Rien n'est envoyé aux
 // téléphones : c'est un test.
+// jeu = { mode: 'score' | 'libre', etiquette } : la même simulation jouée en
+// formation depuis « Apprendre avec Lipto » (02/12). Le groupe répond, le
+// formateur saisit la réponse ; en mode score, les bonnes réponses sont
+// comptées et le score s'affiche à la fin.
 import { useEffect, useState } from 'react'
 import Lipto from '@/components/lipto/Lipto'
 import { THEMES_TEL } from '@/lib/themeTelephone'
@@ -14,11 +18,17 @@ const SALLE = '/assets/magasins/salle-examen.webp'
 // Espaces insécables avant « ? ! : ; » : jamais un « ? » seul à la ligne
 const fr = t => (t || '').replace(/ ([?!:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0')
 
-export default function AtelierApercu({ projet, depart, onFermer, onEditer }) {
+export default function AtelierApercu({ projet, depart, onFermer, onEditer, jeu = null }) {
   const { cases } = projet
   const departs = Object.values(cases).filter(c => c.type === 'depart')
   const [etat, setEtat] = useState({ id: null, etape: 'scene', manque: null })
   const [historique, setHistorique] = useState([])
+  // Mode score : résultat de chaque question jouée (id de case → 'juste' | 'faux')
+  const modeScore = jeu?.mode === 'score'
+  const [points, setPoints] = useState({})
+  const noter = (id, v) => setPoints(p => ({ ...p, [id]: v }))
+  const bonnes = Object.values(points).filter(v => v === 'juste').length
+  const jouees = Object.keys(points).length
 
   // replique : la réplique choisie par le formateur, que Lipto dit à l'écran
   const aller = (id, depuis, garder = true, replique = null) => {
@@ -44,7 +54,7 @@ export default function AtelierApercu({ projet, depart, onFermer, onEditer }) {
   const c = etat.id ? cases[etat.id] : null
   const correction = etat.etape === 'correction'
   const retour = () => { const h = [...historique]; const p = h.pop(); setHistorique(h); if (p) setEtat(p) }
-  const recommencer = () => { setHistorique([]); setEtat({ id: null, etape: 'scene', manque: null }); if (departs.length === 1) aller(departs[0].id, null, false) }
+  const recommencer = () => { setHistorique([]); setPoints({}); setEtat({ id: null, etape: 'scene', manque: null }); if (departs.length === 1) aller(departs[0].id, null, false) }
 
   let contenu, actions
   // Le formateur a choisi une réplique : Lipto la dit sur le diffuseur. Si la
@@ -69,7 +79,7 @@ export default function AtelierApercu({ projet, depart, onFermer, onEditer }) {
         </Centre>
       </Ecran>
     )
-    actions = <>{source && <Bouton plein onClick={() => onEditer(source.id)}>Aller à cette case dans l’éditeur</Bouton>}<Bouton onClick={recommencer}>↺ Recommencer</Bouton></>
+    actions = <>{source && onEditer && <Bouton plein onClick={() => onEditer(source.id)}>Aller à cette case dans l’éditeur</Bouton>}<Bouton onClick={recommencer}>↺ Recommencer</Bouton></>
   } else if (c.type === 'fin') {
     contenu = (
       <Ecran fond="/assets/magasins/magasin-10-minutes.webp">
@@ -77,6 +87,13 @@ export default function AtelierApercu({ projet, depart, onFermer, onEditer }) {
           <Lipto pose="bravo" anim="celebration" confettis taille={200} t={THEMES_TEL.clair} />
           <div style={{ fontSize: '3cqw', fontWeight: 800, marginTop: '1.5cqw' }}>🏁 Fin de la simulation</div>
           {c.message && <div style={{ fontSize: '1.7cqw', opacity: 0.85, marginTop: 8 }}>{c.message}</div>}
+          {modeScore && (
+            <div style={{ marginTop: '2cqw', background: 'rgba(3,17,42,0.7)', border: `2px solid ${OR}`, borderRadius: '1.4cqw', padding: '1.2cqw 3cqw' }}>
+              <div style={{ fontSize: '1.2cqw', letterSpacing: 4, textTransform: 'uppercase', color: OR, fontWeight: 800 }}>🏆 Score de l’équipe</div>
+              <div style={{ fontSize: '4.4cqw', fontWeight: 900, lineHeight: 1.1, marginTop: '0.4cqw' }}>{bonnes} / {jouees}</div>
+              <div style={{ fontSize: '1.5cqw', opacity: 0.85 }}>bonne{bonnes > 1 ? 's' : ''} réponse{bonnes > 1 ? 's' : ''}</div>
+            </div>
+          )}
         </Centre>
       </Ecran>
     )
@@ -110,21 +127,35 @@ export default function AtelierApercu({ projet, depart, onFermer, onEditer }) {
     const repondu = aRepondu(c, reponse)
     const cAffichee = etat.replique && !c.bulle?.trim() ? { ...c, bulle: etat.replique.texte } : c
     contenu = <Scene c={cAffichee} correction={correction} reponse={reponse} onReponse={rep => setEtat(e => ({ ...e, reponse: rep }))} key={etat.id + etat.etape} />
+    const v = c.type === 'question' && correction ? verdict(c, reponse) : null
+    const suivante = <Bouton plein onClick={() => aller(c.suites[0], c.id)}>Scène suivante →</Bouton>
     actions = c.type === 'question' && !correction
       ? <>
-          <Bouton onClick={() => setEtat({ ...etat, reponse: null, etape: 'correction' })}>Voir la correction sans répondre</Bouton>
-          <Bouton plein desactive={!repondu} onClick={() => setEtat({ ...etat, etape: 'correction' })}>Valider ma réponse</Bouton>
+          <Bouton onClick={() => { if (modeScore) noter(c.id, 'faux'); setEtat({ ...etat, reponse: null, etape: 'correction' }) }}>{modeScore ? 'Pas de réponse (compte faux)' : 'Voir la correction sans répondre'}</Bouton>
+          <Bouton plein desactive={!repondu} onClick={() => {
+            const r = verdict(c, reponse)
+            if (modeScore && r !== 'a-valider') noter(c.id, r)
+            setEtat({ ...etat, etape: 'correction' })
+          }}>{jeu ? 'Valider la réponse' : 'Valider ma réponse'}</Bouton>
         </>
-      : <Bouton plein onClick={() => aller(c.suites[0], c.id)}>Scène suivante →</Bouton>
+      // Réponse libre sans mots obligatoires : le formateur tranche
+      : modeScore && v === 'a-valider' && !points[c.id]
+        ? <>
+            <Bouton onClick={() => noter(c.id, 'faux')}>✗ Je refuse</Bouton>
+            <Bouton plein onClick={() => noter(c.id, 'juste')}>✓ Je valide</Bouton>
+          </>
+        : suivante
   }
 
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 60, background: 'rgba(3,17,42,0.94)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, padding: 20 }}>
+    <div style={{ position: 'fixed', inset: 0, zIndex: jeu ? 400 : 60, background: 'rgba(3,17,42,0.94)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, padding: 20 }}>
       <style>{CSS}</style>
       <div style={{ width: 'min(1180px, 94vw, calc((100vh - 150px) * 16 / 9))', display: 'flex', alignItems: 'center', color: '#fff', gap: 12 }}>
-        <span style={{ fontSize: 12, letterSpacing: 3, textTransform: 'uppercase', color: OR, fontWeight: 800 }}>Test · {projet.titre}</span>
+        <span style={{ fontSize: 12, letterSpacing: 3, textTransform: 'uppercase', color: OR, fontWeight: 800 }}>{jeu ? jeu.etiquette : `Test · ${projet.titre}`}</span>
         <span style={{ flex: 1 }} />
-        <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)' }}>Aperçu du diffuseur · rien n’est envoyé aux téléphones</span>
+        {jeu
+          ? <span style={{ fontSize: 14, fontWeight: 800, color: '#fff', background: 'rgba(255,255,255,0.12)', borderRadius: 20, padding: '5px 14px' }}>{modeScore ? `🏆 Mode score · ${bonnes} / ${jouees}` : '🎮 Mode libre'}</span>
+          : <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)' }}>Aperçu du diffuseur · rien n’est envoyé aux téléphones</span>}
         <button onClick={onFermer} style={{ ...styleBouton, background: 'rgba(255,255,255,0.12)', color: '#fff', border: 'none' }}>Fermer ✕</button>
       </div>
       <div className="aa-cadre">{contenu}</div>

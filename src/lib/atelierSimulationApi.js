@@ -24,6 +24,12 @@ export async function chargerProjetsEquipe() {
   return (lignes || []).map(versProjet)
 }
 
+// Une simulation jouée depuis « Apprendre avec Lipto » : toujours sa dernière version
+export async function chargerProjet(id) {
+  const lignes = await sbSelect(TABLE, `id=eq.${encodeURIComponent(id)}&supprime=eq.false`)
+  return lignes?.[0] ? versProjet(lignes[0]) : null
+}
+
 export async function enregistrerProjet(projet) {
   await sbUpsertOrThrow(TABLE, versLigne(projet), 'id')
 }

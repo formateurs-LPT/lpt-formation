@@ -23,7 +23,9 @@ import { getQuizResultats, periodBounds } from '@/lib/collaborateursApi'
 import AuditFormateursView from './AuditFormateursView'
 import AuditFormateursReporting from './AuditFormateursReporting'
 import AtelierSimulation from './atelier/AtelierSimulation'
-import ApprendreAvecLipto from './apprendre/ApprendreAvecLipto'
+import ApprendreAvecLipto, { PAYS as PAYS_LIPTO, MODES as MODES_LIPTO } from './apprendre/ApprendreAvecLipto'
+import AtelierApercu from './atelier/AtelierApercu'
+import { chargerProjet } from '@/lib/atelierSimulationApi'
 import { peutUtiliserAtelier } from '@/lib/atelierSimulation'
 import AtelierTunnelSav from './tunnelSav/AtelierTunnelSav'
 import { peutUtiliserTunnelSav } from '@/lib/tunnelSavApi'
@@ -1379,6 +1381,17 @@ export default function Dashboard({ pName, onLaunchModule, onOpenRoom, onOpenTv,
   // tout seul. Lu une seule fois (valeurs d'init de useState), au moment du
   // montage qui suit justement ce retour.
   const [activeView, setActiveView] = useState(() => dashboardResume?.activeView || 'home') // home | sessions | entrees | modules | onboarding | onboarding-belgique | planning | retour-formation | auto-eval | global-ratings | mes-avis | free-quiz
+  // Apprendre avec Lipto : la simulation de l'atelier en cours de jeu
+  const [simulationLipto, setSimulationLipto] = useState(null) // { projet, jeu }
+  const lancerSimulationLipto = async (s, mode, pays) => {
+    try {
+      const projet = s.projet && await chargerProjet(s.projet)
+      if (!projet) return onToast(`« ${s.titre} » n’est pas disponible pour le moment.`)
+      setSimulationLipto({ projet, jeu: { mode, etiquette: `${PAYS_LIPTO[pays].formation} · ${s.titre} · ${MODES_LIPTO[mode].nom}` } })
+    } catch {
+      onToast('Impossible de charger la simulation. Vérifiez la connexion.')
+    }
+  }
   // Remonte en haut à chaque sous-écran — sur mobile, le conteneur de
   // défilement (coquille d'app, [data-app-scroll] dans page.js) est partagé
   // entre toutes les vues du Dashboard, donc sans ça la position de scroll
@@ -1844,13 +1857,18 @@ export default function Dashboard({ pName, onLaunchModule, onOpenRoom, onOpenTv,
   }
 
   // Apprendre avec Lipto (23/11) : mini-simulations Lipto (France / Belgique,
-  // mode score ou libre), même accès que l'Atelier Lipto. Aucune n'est encore
-  // jouable : elles seront écrites dans l'atelier.
+  // mode score ou libre), même accès que l'Atelier Lipto. Une simulation
+  // jouable est un projet de l'atelier, relu au lancement (02/12).
   if (activeView === 'apprendre-lipto') {
     return (
       <TrainerPage activeView={activeView} {...trainerPageProps}>
         {peutUtiliserAtelier(pName) ? (
-          <ApprendreAvecLipto integre onLancer={s => onToast(`« ${s.titre} » est en préparation.`)} />
+          <>
+            <ApprendreAvecLipto integre onLancer={lancerSimulationLipto} />
+            {simulationLipto && (
+              <AtelierApercu projet={simulationLipto.projet} jeu={simulationLipto.jeu} onFermer={() => setSimulationLipto(null)} />
+            )}
+          </>
         ) : (
           <div style={{ maxWidth: 460, margin: '60px auto', textAlign: 'center', background: '#fff', border: '1px solid var(--border)', borderRadius: 16, padding: '36px 28px' }}>
             <div style={{ fontSize: 40 }}>🔒</div>
