@@ -1939,22 +1939,22 @@ button.pr:active { transform: scale(.99); }
 .ac-wal-tete .ac-nb { width: 28px; height: 28px; border-radius: 8px; background: #00abe9; color: #fff; display: grid; place-items: center; font-size: 15px; letter-spacing: 0; }
 .ac-wal-tete b { font-size: 16px; font-weight: 600; color: #1d1d1f; }
 .ac-wal-tete b { font-size: 0; } .ac-wal-tete b::after { content: "À suivre aujourd'hui"; font-size: 16px; }
-.ac-leg i:nth-child(1) { background: #00abe9 !important; } .ac-leg i:nth-child(2) { background: #ff3b30 !important; } .ac-leg i:nth-child(3) { background: #34c759 !important; }
+.ac-leg i:nth-child(1) { background: #0077b6 !important; } .ac-leg i:nth-child(2) { background: #e5402b !important; } .ac-leg i:nth-child(3) { background: #1f9a5a !important; }
 .ac-cherche { border-radius: 10px; background: #eeeef3; height: 36px; color: #8a8a8e; }
 .vue.menu label.ac-cherche { font-size: 15px; }
 .ac-cherche input { font: 400 15px var(--font-ui); color: #1d1d1f; }
 .ac-cherche:focus-within { background: #fff; box-shadow: inset 0 0 0 1.5px #0077b6 !important; }
-.ac-wc { --wc: #0077b6; width: 80%; border-radius: 12px; padding: 11px 12px; background: #f7f7fa !important; color: #1d1d1f; }
-.ac-wc.prog { --wc: #00abe9; } .ac-wc.unif { --wc: #ff3b30; } .ac-wc.prox { --wc: #34c759; }
+/* Cartes wallet : couleur pleine selon le type de verre (bleu progressif, rouge unifocal, vert proximité) */
+.ac-wc { width: 80%; border-radius: 12px; padding: 11px 12px; color: #fff; }
+.ac-wc.prog { background: #0077b6 !important; } .ac-wc.unif { background: #e5402b !important; } .ac-wc.prox { background: #1f9a5a !important; }
 .ac-wc b { font-size: 15.5px; font-weight: 600; }
-.ac-wc small { font-size: 12.5px; color: #8a8a8e; opacity: 1; }
-.ac-wc svg circle:first-child { stroke: #e5e5ea; }
-.ac-wc svg circle + circle { stroke: var(--wc); }
-.ac-wc svg text { fill: #3a3a3c; font-family: -apple-system, sans-serif; }
-.ac-etape { font-size: 12.5px; font-weight: 600; color: #3a3a3c; margin-top: 6px; }
-.ac-seg i { background: #e5e5ea; } .ac-seg i.f { background: var(--wc); }
-.ac-wc.ko .ac-etape { background: none; padding: 0; color: #d70015; }
-.ac-wc.ko .ac-etape::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #d70015; flex: none; }
+.ac-wc small { font-size: 12.5px; color: rgba(255,255,255,.85); opacity: 1; }
+.ac-wc svg circle:first-child { stroke: rgba(255,255,255,.28); }
+.ac-wc svg circle + circle { stroke: #fff; }
+.ac-wc svg text { fill: #fff; font-family: -apple-system, sans-serif; }
+.ac-etape { font-size: 12.5px; font-weight: 600; color: #fff; margin-top: 6px; }
+.ac-seg i { background: rgba(255,255,255,.3); } .ac-seg i.f { background: #fff; }
+.ac-wc.ko .ac-etape { background: #fff; color: #d70015; border-radius: 8px; padding: 3px 8px; width: fit-content; }
 .ac-vide { background: #f7f7fa; color: #8a8a8e; }
 .ac-wal-pied button { font: 400 15px var(--font-ui); color: #0077b6; }
 .ac-points i.on { background: #0077b6; }
