@@ -386,6 +386,203 @@ const COMMENTAIRE_OPTS = [
   { key: 'attention',     label: 'Attention',         color: '#dc2626', bg: '#fee2e2', border: '#fecaca' },
 ]
 
+// ── Nouveau design de l'outil (maquette 2 « liste + fiche », 03/12) ──
+
+const PONCTUALITE_OPTS = [
+  { key: 'heure',   label: 'À l’heure', ton: 'v' },
+  { key: 'retard',  label: 'Retards',   ton: 'o' },
+  { key: 'absence', label: 'Absences',  ton: 'r' },
+]
+const TON_STATUT = { maitrise: 'v', 'en-cours': 'o', notions: 'o2', 'non-compris': 'r' }
+// Couleur du % de quiz d'un thème : mêmes seuils que le niveau posé automatiquement
+const TON_PC = { maitrise: 'bon', 'en-cours': 'moyen', notions: 'notions', 'non-compris': 'faible' }
+const COULEURS_FORMES = ['#5e5ce6', '#ff9f0a', '#30b0c7', '#34c759', '#ff375f', '#af52de', '#0a84ff', '#a2845e']
+const initiales = (nm) => (nm || '').split(/\s+/).filter(Boolean).slice(0, 2).map(m => m[0]).join('').toUpperCase()
+const sansAccent = (t) => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+// Libellé lisible d'un résultat (les exercices de saisie n'ont pas d'entrée dans MODULE_DATA)
+function libelleModule(moduleId, label) {
+  const saisie = /^optique-saisie-r(\d+)$/.exec(moduleId || '')
+  if (saisie) return `Saisie d’ordonnances · round ${saisie[1]}`
+  return label && label !== moduleId ? label : (MODULE_DATA[moduleId]?.label || moduleId)
+}
+
+const RF_CSS = `
+.rf-plein { position: fixed; inset: 0; z-index: 300; background: #f5f5f7; overflow-y: auto; overscroll-behavior: contain; }
+.rf-plein-barre { position: sticky; top: 0; z-index: 30; height: 52px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 16px; background: rgba(255,255,255,.85); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-bottom: .5px solid rgba(0,0,0,.1); font: 600 15px -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif; color: #1d1d1f; }
+.rf-quitter { justify-self: start; border: none; background: #f0f0f3; color: #1d1d1f; border-radius: 980px; padding: 7px 14px; font: inherit; font-size: 14px; cursor: pointer; }
+.rf-quitter:hover { background: #e5e5ea; }
+.rf-split { min-height: calc(100vh - 52px); display: grid; grid-template-columns: 270px minmax(0, 1fr); background: #f5f5f7; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif; -webkit-font-smoothing: antialiased; color: #1d1d1f; letter-spacing: -.01em; }
+.rf-split button { font-family: inherit; cursor: pointer; }
+.rf-cote { background: #f6f6f8; border-right: .5px solid #d2d2d7; display: flex; flex-direction: column; position: sticky; top: 52px; align-self: start; height: calc(100vh - 52px); }
+.rf-cote-haut { padding: 16px 14px 8px; }
+.rf-cote-haut h3 { font-size: 21px; font-weight: 700; letter-spacing: -.3px; margin: 6px 0 0; }
+.rf-meta { font-size: 13.5px; color: #515154; margin-top: 2px; }
+.rf-meta .rf-alerte { color: #d70015; }
+.rf-recherche { width: 100%; box-sizing: border-box; margin-top: 12px; background: #e3e3e8; border: none; border-radius: 9px; padding: 7px 10px; font: inherit; font-size: 14px; color: #1d1d1f; outline: none; }
+.rf-recherche:focus { box-shadow: 0 0 0 3px rgba(0,113,227,.3); }
+.rf-liste { padding: 4px 8px; overflow: auto; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.rf-item { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px; }
+.rf-item:hover { background: rgba(0,0,0,.04); }
+.rf-item.on { background: #0071e3; color: #fff; }
+.rf-item .ini { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 12px; font-weight: 700; flex-shrink: 0; }
+.rf-item .txt { min-width: 0; flex: 1; display: flex; flex-direction: column; }
+.rf-item .n { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rf-item .s { font-size: 12.5px; color: #515154; font-variant-numeric: tabular-nums; }
+.rf-item.on .s { color: rgba(255,255,255,.85); }
+.rf-item .etat { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 20px; white-space: nowrap; }
+.etat.afinir { background: #ececf0; color: #6e6e73; } .etat.prete { background: #e9f6ec; color: #248a3d; } .etat.envoyee { background: #e8f1fc; color: #0071e3; }
+.rf-item.on .etat { background: rgba(255,255,255,.22); color: #fff; }
+.rf-cote-bas { padding: 12px 14px 14px; border-top: .5px solid #d2d2d7; }
+.rf-prog { height: 4px; border-radius: 4px; background: #e3e3e8; overflow: hidden; margin-top: 8px; }
+.rf-prog i { display: block; height: 100%; background: #34c759; border-radius: 4px; }
+.rf-detail { min-width: 0; padding-bottom: 40px; }
+.rf-btn { border: none; border-radius: 980px; padding: 8px 16px; font-size: 13.5px; font-weight: 600; white-space: nowrap; transition: filter .15s; }
+.rf-btn:hover { filter: brightness(.96); }
+.rf-btn.p { background: #0071e3; color: #fff; }
+.rf-btn.s { background: #e8e8ed; color: #1d1d1f; }
+.rf-btn.ok { background: #e9f6ec; color: #248a3d; }
+.rf-btn.off { background: transparent; color: #a1a1a6; border: 1px dashed #d2d2d7; cursor: default; }
+.rf-btn.plein { width: 100%; margin-top: 12px; padding: 10px; }
+.rf-btn:disabled { opacity: .6; cursor: default; }
+.rf-lien { all: unset; cursor: pointer; color: #0071e3; font-size: 13.5px; font-weight: 500; }
+.rf-fiche { min-width: 0; }
+.rf-chargement { padding: 60px 20px; text-align: center; color: #a1a1a6; font-size: 14px; }
+.rf-tete { position: sticky; top: 58px; z-index: 5; background: rgba(245,245,247,.85); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-bottom: .5px solid rgba(0,0,0,.08); padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.rf-tete h2 { font-size: 24px; font-weight: 700; letter-spacing: -.3px; margin: 0; }
+.rf-tete-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.rf-corps { max-width: 820px; margin: 0 auto; padding: 18px 24px 0; }
+.rf-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.rf-stat { background: #fff; border-radius: 14px; padding: 12px 14px; }
+.rf-stat .t { font-size: 13.5px; color: #515154; font-weight: 500; }
+.rf-stat .v { font-size: 30px; font-weight: 600; letter-spacing: -.5px; margin-top: 2px; }
+.rf-stat .v.bon { color: #248a3d; } .rf-stat .v.moyen { color: #c46b00; } .rf-stat .v.faible { color: #d70015; } .rf-stat .v.vide { color: #c7c7cc; }
+.rf-stat .s { font-size: 13px; color: #515154; margin-top: 2px; }
+.rf-stat.xp { background: #1d1d1f; color: #fff; }
+.rf-stat.xp .t, .rf-stat.xp .s { color: rgba(255,255,255,.85); }
+.rf-info { margin-top: 12px; border-radius: 12px; padding: 10px 14px; font-size: 12.5px; line-height: 1.45; }
+.rf-info b { display: block; font-size: 13px; }
+.rf-info.orange { background: #fdf2e3; color: #8a4b00; }
+.rf-seg { display: inline-flex; background: #eeeef0; border-radius: 9px; padding: 2px; gap: 2px; flex-shrink: 0; }
+.rf-seg button { border: none; background: transparent; font-size: 13.5px; font-weight: 500; color: #515154; padding: 6px 11px; border-radius: 7px; white-space: nowrap; transition: background .15s, color .15s; }
+.rf-seg button:hover:not(.on) { background: rgba(0,0,0,.05); color: #1d1d1f; }
+.rf-seg button.on { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 0 0 .5px rgba(0,0,0,.04); font-weight: 600; }
+.rf-seg button.on.v { background: #28a745; color: #fff; } .rf-seg button.on.o { background: #f29100; color: #fff; } .rf-seg button.on.o2 { background: #e8590c; color: #fff; } .rf-seg button.on.r { background: #e5262d; color: #fff; }
+.rf-seg.large { display: flex; margin-top: 18px; } .rf-seg.large button { flex: 1; padding: 7px 10px; font-size: 13px; }
+.rf-titre { font-size: 13px; font-weight: 700; color: #3a3a3c; text-transform: uppercase; letter-spacing: .4px; margin: 24px 14px 8px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.rf-titre > span { text-transform: none; letter-spacing: 0; font-weight: 400; color: #515154; display: inline-flex; align-items: center; gap: 6px; }
+.rf-titre-btns { gap: 12px !important; }
+.rf-point { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #0071e3; flex-shrink: 0; }
+.rf-groupe { background: #fff; border-radius: 14px; overflow: hidden; }
+.rf-groupe.pad { padding: 14px 16px; }
+.rf-ligne { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px 12px 18px; border-bottom: .5px solid #e5e5ea; }
+.rf-ligne:last-child { border-bottom: none; }
+.rf-ligne.col { flex-direction: column; align-items: stretch; gap: 8px; }
+.rf-ligne-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.rf-ligne.bas { background: #fafafc; }
+.rf-ligne-t { font-size: 16px; font-weight: 500; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.rf-ligne-t .pc { font-size: 12.5px; font-weight: 600; padding: 2px 8px; border-radius: 20px; font-variant-numeric: tabular-nums; background: #eeeef0; color: #515154; }
+.rf-ligne-t .pc.bon { background: #e3f5e8; color: #1e7a35; } .rf-ligne-t .pc.moyen { background: #fdf0dc; color: #a35a00; } .rf-ligne-t .pc.faible { background: #fde4e5; color: #c01018; } .rf-ligne-t .pc.notions { background: #fde8d8; color: #b3440a; }
+.rf-taux { font-size: 14px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; color: #6e6e73; }
+.rf-taux.bon { color: #248a3d; } .rf-taux.moyen { color: #c46b00; } .rf-taux.faible { color: #d70015; }
+.rf-taux span { color: #6e6e73; font-weight: 400; }
+.rf-barre { flex: 1; height: 6px; background: #eeeef0; border-radius: 6px; overflow: hidden; max-width: 260px; }
+.rf-barre i { display: block; height: 100%; border-radius: 6px; } .rf-barre i.bon { background: #34c759; } .rf-barre i.moyen { background: #ff9f0a; } .rf-barre i.faible { background: #ff3b30; }
+.rf-details { margin-top: 12px; }
+.rf-details summary { cursor: pointer; list-style: none; color: #0071e3; font-size: 14.5px; font-weight: 500; padding: 4px 14px 8px; }
+.rf-details summary::-webkit-details-marker { display: none; }
+.rf-details summary::after { content: ' ›'; } .rf-details[open] summary::after { content: ' ⌄'; }
+.rf-details.groupe-faible { margin: 16px auto 0; max-width: 820px; padding: 0 24px; box-sizing: border-box; }
+.rf-note { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.rf-texte { width: 100%; box-sizing: border-box; border: none; background: #f5f5f7; border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 15px; color: #1d1d1f; resize: vertical; outline: none; line-height: 1.5; }
+.rf-texte:focus { box-shadow: 0 0 0 3px rgba(0,113,227,.25); background: #fff; }
+.rf-texte.nu { background: transparent; padding: 0; } .rf-texte.nu:focus { box-shadow: none; }
+.rf-aide { font-size: 13.5px; color: #515154; line-height: 1.5; margin-bottom: 10px; }
+.rf-choix { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 12px; width: 100%; padding: 13px 18px; border-bottom: .5px solid #e5e5ea; font-size: 16px; color: #3a3a3c; }
+.rf-choix:last-child { border-bottom: none; }
+.rf-choix:hover { background: #fafafc; }
+.rf-choix i { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; opacity: .3; }
+.rf-choix.on { font-weight: 700; color: #1d1d1f; background: #f0f6ff; } .rf-choix.on i { opacity: 1; }
+.rf-choix b { margin-left: auto; color: #0071e3; }
+.rf-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; margin-top: 16px; }
+.rf-suivant { max-width: 820px; margin: 22px auto 0; padding: 0 24px; display: flex; justify-content: flex-end; box-sizing: border-box; }
+/* ── Fiche en étapes, tuiles de niveaux (maquettes B + C, 03/12) ── */
+.rf-corps { max-width: 860px; }
+.rf-voile { position: fixed; inset: 0; z-index: 20; }
+.rf-tete2 { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding-top: 8px; }
+.rf-tete2 h2 { font-size: 28px; font-weight: 700; letter-spacing: -.6px; margin: 0; }
+.rf-avatar { width: 54px; height: 54px; border-radius: 50%; background: #5e5ce6; color: #fff; display: grid; place-items: center; font-size: 18px; font-weight: 700; flex-shrink: 0; }
+.rf-btn.actif { background: #1d1d1f; color: #fff; }
+.rf-resume { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; margin-top: 22px; background: #fff; border-radius: 18px; padding: 16px 22px; }
+.rf-anneau { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0; }
+.rf-anneau b { width: 56px; height: 56px; border-radius: 50%; background: #fff; display: grid; place-items: center; font-size: 19px; font-weight: 700; }
+.rf-resume-t .t { font-size: 13px; color: #515154; }
+.rf-resume-t .g { font-size: 17px; font-weight: 600; margin-top: 2px; }
+.rf-resume-q { margin-left: auto; display: flex; gap: 24px; text-align: right; }
+.rf-resume-q b { display: block; font-size: 21px; font-weight: 600; letter-spacing: -.4px; }
+.rf-resume-q span { font-size: 12.5px; color: #515154; white-space: nowrap; }
+.rf-etapes { scroll-margin-top: 64px; display: flex; justify-content: center; align-items: center; gap: 6px; margin: 26px 0 16px; flex-wrap: wrap; }
+.rf-etapes > span > i { width: 26px; height: 1px; background: #d1d1d6; }
+.rf-etapes button { border: none; background: none; display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 500; color: #86868b; padding: 4px 2px; }
+.rf-etapes button b { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; background: #e8e8ed; color: #6e6e73; }
+.rf-etapes button.ok b { background: #34c759; color: #fff; }
+.rf-etapes button.on { color: #1d1d1f; font-weight: 600; }
+.rf-etapes button.on b { background: #0071e3; color: #fff; }
+.rf-carte { background: #fff; border-radius: 22px; padding: 22px 24px; box-shadow: 0 1px 3px rgba(0,0,0,.03), 0 10px 30px rgba(0,0,0,.05); margin-bottom: 14px; }
+.rf-carte-h { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.rf-carte-h h3 { font-size: 19px; font-weight: 700; letter-spacing: -.3px; margin: 0; }
+.rf-aide-h { font-size: 13px; color: #6e6e73; }
+.rf-tuiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.rf-tuile-zone { position: relative; }
+.rf-tuile { width: 100%; border: none; border-radius: 14px; padding: 12px 13px; min-height: 84px; display: flex; flex-direction: column; justify-content: space-between; text-align: left; transition: transform .1s, box-shadow .15s; }
+.rf-tuile:hover { box-shadow: 0 0 0 2px rgba(0,0,0,.08); }
+.rf-tuile:active { transform: scale(.98); }
+.rf-tuile .n { font-size: 14.5px; font-weight: 600; line-height: 1.25; color: #1d1d1f; }
+.rf-tuile .b { display: flex; justify-content: space-between; gap: 6px; margin-top: 10px; font-size: 13px; font-weight: 600; }
+.rf-tuile .b span:last-child { font-weight: 500; opacity: .8; font-variant-numeric: tabular-nums; }
+.t-v { background: #e6f6ea; color: #1e7a35; } .t-o { background: #fff2de; color: #a35a00; } .t-o2 { background: #ffe9dc; color: #b3440a; } .t-r { background: #fde6e7; color: #c01018; } .t-g { background: #f2f2f5; color: #86868b; }
+.rf-menu { position: absolute; top: calc(100% + 4px); left: 0; z-index: 21; width: 180px; background: rgba(255,255,255,.97); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,.16), 0 0 0 .5px rgba(0,0,0,.08); padding: 5px; }
+.rf-menu button { width: 100%; border: none; background: none; display: flex; align-items: center; gap: 9px; padding: 8px 10px; border-radius: 8px; font-size: 14.5px; text-align: left; color: #1d1d1f; }
+.rf-menu button:hover { background: #f2f2f5; }
+.rf-menu button.on { background: #0071e3; color: #fff; }
+.rf-menu i, .rf-pastilles i { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+.p-v { background: #34c759; } .p-o { background: #ff9f0a; } .p-o2 { background: #ff6b1a; } .p-r { background: #ff3b30; }
+.rf-liste-res { display: flex; flex-direction: column; margin-top: 4px; }
+.rf-liste-res > div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 14px; font-size: 14.5px; border-bottom: .5px solid #f0f0f2; }
+.rf-se { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.rf-se-carte { background: #f5f5f7; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; }
+.rf-se-carte .t { font-size: 13px; color: #515154; }
+.rf-se-carte .x { font-size: 16.5px; font-weight: 600; margin: 4px 0 12px; color: #a1a1a6; }
+.rf-se-carte.c-v .x { color: #1e7a35; } .rf-se-carte.c-o .x { color: #b35f00; } .rf-se-carte.c-r .x { color: #c01018; }
+.rf-pastilles { display: flex; flex-direction: column; gap: 5px; margin-top: auto; }
+.rf-pastilles button { border: none; background: #fff; border-radius: 9px; padding: 7px 10px; font-size: 13px; text-align: left; color: #3a3a3c; }
+.rf-pastilles button:hover:not(.on) { background: #ececf0; }
+.rf-pastilles button.on { color: #fff; font-weight: 600; }
+.rf-pastilles button.on.p-v { background: #28a745; } .rf-pastilles button.on.p-o { background: #f29100; } .rf-pastilles button.on.p-r { background: #e5262d; }
+.rf-note { margin-top: 14px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.rf-note label { align-self: flex-start; font-size: 13px; font-weight: 600; color: #3a3a3c; }
+.rf-appr { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px; }
+.rf-appr button { border: none; display: flex; align-items: center; gap: 9px; padding: 13px 16px; border-radius: 14px; text-align: left; background: #f2f2f5; font-size: 14.5px; color: #3a3a3c; }
+.rf-appr button:hover:not(.on) { background: #e8e8ed; }
+.rf-appr button i { width: 10px; height: 10px; border-radius: 50%; }
+.rf-appr button.on { background: #1d1d1f; color: #fff; font-weight: 600; }
+.rf-envoi { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.rf-carte .rf-texte + .rf-envoi { margin-top: 12px; }
+.rf-nav { display: flex; justify-content: space-between; margin-top: 22px; }
+@media (max-width: 860px) {
+  .rf-resume-q { margin-left: 0; width: 100%; justify-content: space-between; text-align: left; }
+  .rf-carte { padding: 18px 16px; }
+}
+@media (max-width: 860px) {
+  .rf-split { grid-template-columns: 1fr; }
+  .rf-cote { position: static; max-height: none; border-right: none; border-bottom: .5px solid #d2d2d7; }
+  .rf-liste { max-height: 240px; }
+  .rf-tete { padding: 10px 16px; }
+  .rf-corps { padding: 14px 12px 0; }
+  .rf-ligne { flex-wrap: wrap; }
+  .rf-seg { flex-wrap: wrap; }
+}
+`
+
 /**
  * Fusionne plusieurs lignes `formation_reports` d'un même formé (fiche partagée
  * entre formateurs, plusieurs lignes possibles si chaque formateur a sauvegardé
@@ -415,7 +612,7 @@ export function mergeFormationReports(rows) {
   return { snapshot, trainerName: latest.trainer_name, weekDate: latest.week_date, latestRow: latest }
 }
 
-function FicheCollab({ entree, categoryKey, trainerName, weekDate, rank, rankOf, pointsRank, totalPoints = 0, pointsRankOf, myActiveSeconds = 0, groupAvgActiveSeconds = 0 }) {
+function FicheCollab({ entree, categoryKey, trainerName, weekDate, rank, rankOf, pointsRank, totalPoints = 0, pointsRankOf, myActiveSeconds = 0, groupAvgActiveSeconds = 0, moyennesGroupe = {}, onSaved }) {
   const [quizData, setQuizData]                 = useState([])
   // Taux de compréhension par thème calculé depuis les vraies réponses aux quiz
   // — { theme: { correct, total } } — affiché à côté de l'évaluation manuelle
@@ -433,6 +630,9 @@ function FicheCollab({ entree, categoryKey, trainerName, weekDate, rank, rankOf,
   const [comprehensionStatus, setComprehensionStatus] = useState(null)
   const [comprehensionNote, setComprehensionNote]     = useState('')
   const [appreciation, setAppreciation]         = useState(null)
+  // Retards / absences, notés par le formateur pour le manager (03/12)
+  const [ponctualite, setPonctualite]           = useState(null) // 'heure' | 'retard' | 'absence'
+  const [ponctualiteNote, setPonctualiteNote]   = useState('')
   const [commentaireLibre, setCommentaireLibre] = useState('')
   const [autoEval, setAutoEval]                 = useState(null)
   const [saving, setSaving]                     = useState(false)
@@ -443,6 +643,14 @@ function FicheCollab({ entree, categoryKey, trainerName, weekDate, rank, rankOf,
   const [mailFormeSentAt, setMailFormeSentAt]   = useState(null)
   const [showFormePreview, setShowFormePreview] = useState(false)
   const [activeTab, setActiveTab]               = useState('retour') // 'retour' | 'notes'
+  const [etape, setEtape]                       = useState(1) // 1 Acquis · 2 Savoir-être · 3 Appréciation · 4 Envoi
+  const [menuTheme, setMenuTheme]               = useState(null) // tuile dont le menu de niveau est ouvert
+  const etapesRef = useRef(null)
+  const allerEtape = (n) => {
+    setEtape(n)
+    const el = etapesRef.current
+    if (el && el.getBoundingClientRect().top < 60) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
   const [notesSemaine, setNotesSemaine]         = useState('')
   const [globalRate, setGlobalRate]             = useState(null)
   const [globalCounts, setGlobalCounts]         = useState({ correct: 0, total: 0 })
@@ -652,6 +860,8 @@ function FicheCollab({ entree, categoryKey, trainerName, weekDate, rank, rankOf,
       setComprehensionStatus(snap.comprehension_status || null)
       setComprehensionNote(snap.comprehension_note || '')
       setAppreciation(snap.appreciation || null)
+      setPonctualite(snap.ponctualite || null)
+      setPonctualiteNote(snap.ponctualite_note || '')
       setCommentaireLibre(snap.commentaire_libre || '')
       setMailSentAt(snap.mail_sent_at || null)
       setMessageFormé(snap.message_formateur_forme || '')
@@ -677,6 +887,8 @@ function FicheCollab({ entree, categoryKey, trainerName, weekDate, rank, rankOf,
     comprehension_status: comprehensionStatus,
     comprehension_note: comprehensionNote,
     appreciation,
+    ponctualite,
+    ponctualite_note: ponctualiteNote,
     commentaire_libre: commentaireLibre,
     magasin: entree.magasin || '',
     mail_sent_at: mailSentAt,
@@ -708,6 +920,7 @@ function FicheCollab({ entree, categoryKey, trainerName, weekDate, rank, rankOf,
         },
         'collaborateur,week_date,trainer_name'
       )
+      onSaved?.(patch) // tient à jour l'état « À finir / Prête / Envoyée » de la liste
     } catch (e) {
       console.error('[RetourFormation] save', e)
     } finally {
@@ -762,6 +975,19 @@ function FicheCollab({ entree, categoryKey, trainerName, weekDate, rank, rankOf,
   const handleComprehensionNote = async (val) => {
     setComprehensionNote(val)
     await saveSnapshot(buildSnap({ comprehension_note: val }))
+  }
+
+  const handlePonctualite = async (key) => {
+    const next = ponctualite === key ? null : key
+    const note = next === 'heure' ? '' : ponctualiteNote
+    setPonctualite(next)
+    if (next === 'heure') setPonctualiteNote('')
+    await saveSnapshot(buildSnap({ ponctualite: next, ponctualite_note: note }))
+  }
+
+  const handlePonctualiteNote = async (val) => {
+    setPonctualiteNote(val)
+    await saveSnapshot(buildSnap({ ponctualite_note: val }))
   }
 
   const toggleAppreciation = async (key) => {
@@ -825,6 +1051,8 @@ function FicheCollab({ entree, categoryKey, trainerName, weekDate, rank, rankOf,
     comprehensionStatus,
     comprehensionNote,
     appreciation,
+    ponctualite,
+    ponctualiteNote,
     commentaireLibre,
     autoEval,
     pointsRank,
@@ -980,7 +1208,7 @@ function FicheCollab({ entree, categoryKey, trainerName, weekDate, rank, rankOf,
   }
 
   if (loading) return (
-    <div style={{ padding: 40, textAlign: 'center', color: '#9aa1ac', fontSize: 14 }}>Chargement…</div>
+    <div className="rf-fiche"><div className="rf-chargement">Chargement…</div></div>
   )
 
   return (
@@ -1072,701 +1300,313 @@ function FicheCollab({ entree, categoryKey, trainerName, weekDate, rank, rankOf,
       </div>
     )}
 
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20, paddingBottom: 32 }}>
+    <div className="rf-fiche">
+      {/* Menu ouvert sur une tuile : un clic à côté le referme */}
+      {menuTheme && <div className="rf-voile" onClick={() => setMenuTheme(null)} />}
 
-      {/* Nom + classements */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-            <div style={{ fontSize: 17, fontWeight: 800, color: '#14161a' }}>{name}</div>
-            <span style={{
-              fontSize: 11, fontWeight: 700, color: entree.magasin ? '#38bdf8' : '#f87171',
-              background: entree.magasin ? 'rgba(56,189,248,0.12)' : 'rgba(248,113,113,0.12)',
-              border: `1px solid ${entree.magasin ? 'rgba(56,189,248,0.35)' : 'rgba(248,113,113,0.35)'}`,
-              borderRadius: 20, padding: '3px 10px',
-            }}>
-              {entree.magasin ? canonicalMagasinLabel(entree.magasin) : 'Magasin non renseigné'}
-            </span>
-            {lastEditor && lastEditor !== trainerName && (
-              <span style={{ fontSize: 11, color: '#6366f1', fontWeight: 600 }}>
-                🔄 dernière saisie par {lastEditor}
-              </span>
-            )}
+      <div className="rf-corps">
+
+      {/* En-tête : formé, magasin, rang, XP, état d'enregistrement, actions */}
+      <div className="rf-tete2">
+        <span className="rf-avatar">{initiales(name)}</span>
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <h2>{name}</h2>
+          <div className="rf-meta">
+            <span className={entree.magasin ? '' : 'rf-alerte'}>{entree.magasin ? canonicalMagasinLabel(entree.magasin) : 'Magasin non renseigné'}</span>
+            {pointsRank && pointsRankOf ? <span> · {pointsRank}{ordFR(pointsRank)} du groupe sur {pointsRankOf}</span> : null}
+            <span> · {totalPoints} XP</span>
+            <span> · {saving ? 'Enregistrement…' : '✓ enregistré'}</span>
+            {lastEditor && lastEditor !== trainerName && <span> · dernière saisie par {lastEditor}</span>}
           </div>
-          {rank && rankOf && (
-            <div style={{
-              display: 'flex', alignItems: 'center', gap: 6,
-              background: rank === 1 ? 'rgba(22,163,74,0.15)' : 'rgba(100,116,139,0.15)',
-              border: `1px solid ${rank === 1 ? 'rgba(22,163,74,0.3)' : '#e5e7eb'}`,
-              borderRadius: 20, padding: '4px 12px',
-            }}>
-              <span style={{ fontSize: 13, fontWeight: 800, color: rank === 1 ? '#16a34a' : '#9aa1ac' }}>
-                {rank}{ordFR(rank)}
-              </span>
-              <span style={{ fontSize: 11, color: '#6b7280' }}>du groupe sur {rankOf}</span>
-            </div>
-          )}
         </div>
-
-        {/* Alerte activité écran — signal RELATIF au groupe uniquement, jamais
-            une preuve absolue de ce que fait le formé (voir échange du 13/08) */}
-        {groupAvgActiveSeconds >= 300 && myActiveSeconds > 0 && myActiveSeconds < groupAvgActiveSeconds * 0.6 && (
-          <div style={{
-            display: 'flex', alignItems: 'center', gap: 10,
-            background: 'rgba(217,119,6,0.12)', border: '1px solid rgba(217,119,6,0.35)',
-            borderRadius: 12, padding: '10px 14px',
-          }}>
-            <span style={{ fontSize: 18 }}>📱</span>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: '#d97706' }}>
-                Activité écran nettement en dessous du groupe
-              </div>
-              <div style={{ fontSize: 11, color: '#9aa1ac', marginTop: 1 }}>
-                {formatDuration(myActiveSeconds)} sur l'app cette semaine, contre {formatDuration(groupAvgActiveSeconds)} en moyenne dans le groupe
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Bande points / niveau / classement points */}
-        {(() => {
-          const lvl = getLevelInfo(totalPoints)
-          return (
-            <div style={{
-              display: 'flex', alignItems: 'center', gap: 10,
-              background: lvl.levelDef.bg, border: `1px solid ${lvl.levelDef.border}`,
-              borderRadius: 12, padding: '10px 14px',
-            }}>
-              <span style={{ fontSize: 22 }}>{lvl.levelDef.icon}</span>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 11, fontWeight: 700, color: lvl.levelDef.color, textTransform: 'uppercase', letterSpacing: '0.07em' }}>
-                  {lvl.levelDef.name}
-                </div>
-                <div style={{ fontSize: 18, fontWeight: 900, color: lvl.levelDef.color, lineHeight: 1.1 }}>
-                  {totalPoints} pts
-                </div>
-              </div>
-              {pointsRank && pointsRankOf && (
-                <div style={{
-                  display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 2,
-                  background: 'rgba(0,0,0,0.06)', borderRadius: 8, padding: '6px 10px',
-                }}>
-                  <span style={{ fontSize: 14, fontWeight: 800, color: '#14161a' }}>
-                    {pointsRank}{ordFR(pointsRank)}
-                  </span>
-                  <span style={{ fontSize: 10, color: '#6b7280' }}>
-                    classement pts / {pointsRankOf}
-                  </span>
-                </div>
-              )}
-            </div>
-          )
-        })()}
+        <div className="rf-tete-btns">
+          <button className={`rf-btn s${activeTab === 'notes' ? ' actif' : ''}`} onClick={() => setActiveTab(activeTab === 'notes' ? 'retour' : 'notes')}>
+            Notes{notesSemaine.trim() ? ' •' : ''}
+          </button>
+          <button className="rf-btn s" onClick={() => setShowReport(true)}>Aperçu</button>
+        </div>
       </div>
 
-      {/* Onglets */}
-      <div style={{ display: 'flex', gap: 8 }}>
-        <button
-          onClick={() => setActiveTab('retour')}
-          style={{
-            flex: 1, padding: '10px 14px', borderRadius: 10, fontSize: 12, fontWeight: 700,
-            cursor: 'pointer', fontFamily: 'inherit', transition: 'all .15s',
-            border: `1.5px solid ${activeTab === 'retour' ? '#0089ba' : '#e5e7eb'}`,
-            background: activeTab === 'retour' ? 'rgba(0,137,186,0.15)' : '#ffffff',
-            color: activeTab === 'retour' ? '#00abe9' : '#6b7280',
-          }}
-        >
-          📋 Retour de formation
-        </button>
-        <button
-          onClick={() => setActiveTab('notes')}
-          style={{
-            flex: 1, padding: '10px 14px', borderRadius: 10, fontSize: 12, fontWeight: 700,
-            cursor: 'pointer', fontFamily: 'inherit', transition: 'all .15s',
-            border: `1.5px solid ${activeTab === 'notes' ? '#7c3aed' : '#e5e7eb'}`,
-            background: activeTab === 'notes' ? 'rgba(124,58,237,0.15)' : '#ffffff',
-            color: activeTab === 'notes' ? '#a78bfa' : '#6b7280',
-          }}
-        >
-          📝 Notes de la semaine {notesSemaine.trim() && '•'}
-        </button>
-      </div>
-
-      {activeTab === 'notes' ? (
-        <section style={{ background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: 14, overflow: 'hidden' }}>
-          <div style={{ padding: '14px 18px', borderBottom: '1px solid #e5e7eb', background: '#f7f8fa', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: 12, fontWeight: 700, color: '#9aa1ac', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-              Notes prises pendant la semaine
-            </span>
-            {saving && <span style={{ fontSize: 11, color: '#4b5563', fontStyle: 'italic' }}>Sauvegarde…</span>}
-          </div>
-          <div style={{ padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <div style={{ fontSize: 12, color: '#6b7280', lineHeight: 1.5 }}>
-              Notes libres à prendre au fil de la semaine sur ce formé (une remarque après un module, un point à ne pas oublier…).
-              Elles ne sont visibles que par les formateurs et sont reprises automatiquement par le bouton
-              "🪄 Pré-remplir" du "Mot du formateur" dans l'onglet Retour de formation.
+      {/* Résumé : anneau d'acquisition + quiz du parcours comparés au groupe */}
+      {(() => {
+        const parId = Object.fromEntries(quizData.map(q => [q.moduleId, q]))
+        const idJ3 = parId['quiz-final-belgique'] ? 'quiz-final-belgique' : 'quiz-final'
+        const cartes = [
+          ['quiz-j1', 'J1'],
+          ['quiz-j2', 'J2'],
+          [idJ3, 'J3'],
+          ...(parId['simulation-accueil'] ? [['simulation-accueil', 'Simulation']] : []),
+        ]
+        const ton = rate === null ? '#d1d1d6' : rate >= 75 ? '#34c759' : rate >= 50 ? '#ff9f0a' : '#ff3b30'
+        return (
+          <div className="rf-resume">
+            <div className="rf-anneau" style={{ background: `conic-gradient(${ton} 0 ${rate ?? 0}%, #e5e5ea 0)` }}><b>{rate ?? '—'}</b></div>
+            <div className="rf-resume-t">
+              <div className="t">Acquisition globale</div>
+              <div className="g">{rate === null ? 'À évaluer' : rate >= 75 ? 'Bonne acquisition' : rate >= 50 ? 'Acquisition partielle' : 'À renforcer'}</div>
             </div>
-            <textarea
-              value={notesSemaine}
-              onChange={e => setNotesSemaine(e.target.value)}
-              onBlur={async e => {
-                const val = e.target.value
-                setNotesSemaine(val)
-                await saveSnapshot(buildSnap({ notes_semaine: val }))
-              }}
-              placeholder="Ex : Lundi — un peu perdu sur les verres progressifs, à revoir. Mercredi — bonne participation à l'oral…"
-              rows={10}
-              style={{
-                width: '100%', padding: '10px 12px', borderRadius: 10,
-                border: '1.5px solid #e5e7eb', background: '#f5f6f8',
-                fontSize: 13, color: '#14161a', resize: 'vertical',
-                fontFamily: 'inherit', outline: 'none', boxSizing: 'border-box', lineHeight: 1.6,
-              }}
-              onFocus={e => { e.target.style.borderColor = '#4b5563' }}
-              onBlurCapture={e => { e.target.style.borderColor = '#e5e7eb' }}
-            />
-          </div>
-        </section>
-      ) : (
-      <>
-
-      {/* Quiz results */}
-      <section style={{ background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: 14, overflow: 'hidden' }}>
-        <div style={{ padding: '14px 18px', borderBottom: '1px solid #e5e7eb', background: '#f7f8fa' }}>
-          <span style={{ fontSize: 12, fontWeight: 700, color: '#9aa1ac', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-            Résultats aux Quiz
-          </span>
-        </div>
-        <div style={{ padding: '12px 18px' }}>
-          {quizData.length === 0 ? (
-            <div style={{ color: '#6b7280', fontSize: 13, fontStyle: 'italic', padding: '8px 0' }}>
-              Aucun résultat de quiz enregistré pour ce collaborateur.
-            </div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {quizData.map(({ moduleId, label, score, total }) => {
-                const pct = total > 0 ? Math.round((score / total) * 100) : null
-                const barColor = pct === null ? '#4b5563' : pct >= 70 ? '#16a34a' : pct >= 50 ? '#d97706' : '#dc2626'
-                const badgeBg  = pct === null ? '#e5e7eb' : pct >= 70 ? '#14532d' : pct >= 50 ? '#78350f' : '#7f1d1d'
-                const badgeColor = pct === null ? '#9aa1ac' : barColor
+            <div className="rf-resume-q">
+              {cartes.map(([mid, titre]) => {
+                const q = parId[mid]
+                const pct = q?.total ? Math.round((q.score / q.total) * 100) : null
+                const moy = moyennesGroupe?.[mid]
                 return (
-                  <div key={moduleId}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 5 }}>
-                      <span style={{ fontSize: 13, fontWeight: 600, color: '#14161a' }}>{label}</span>
-                      <span style={{
-                        fontSize: 12, fontWeight: 700, color: badgeColor,
-                        background: badgeBg, borderRadius: 20, padding: '2px 10px',
-                      }}>
-                        {pct !== null ? `${score}/${total} — ${pct}%` : `${score}/${total}`}
-                      </span>
-                    </div>
-                    {total > 0 && (
-                      <div style={{ height: 6, background: '#e5e7eb', borderRadius: 99, overflow: 'hidden' }}>
-                        <div style={{ width: `${pct}%`, height: '100%', background: barColor, borderRadius: 99, transition: 'width .4s' }} />
-                      </div>
-                    )}
+                  <div key={mid}>
+                    <b>{pct === null ? '—' : `${pct} %`}</b>
+                    <span>{titre}{moy != null ? ` · groupe ${moy}` : ''}</span>
                   </div>
                 )
               })}
             </div>
-          )}
-        </div>
-      </section>
+          </div>
+        )
+      })()}
 
-      {/* Theme assessments */}
-      <section style={{ background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: 14, overflow: 'hidden' }}>
-        <div style={{ padding: '14px 18px', borderBottom: '1px solid #e5e7eb', background: '#f7f8fa', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span style={{ fontSize: 12, fontWeight: 700, color: '#9aa1ac', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-            Thèmes abordés
-          </span>
-          {saving && (
-            <span style={{ fontSize: 11, color: '#4b5563', fontStyle: 'italic' }}>Sauvegarde…</span>
-          )}
+      {/* Alerte activité écran — signal RELATIF au groupe uniquement, jamais
+          une preuve absolue de ce que fait le formé (voir échange du 13/08) */}
+      {groupAvgActiveSeconds >= 300 && myActiveSeconds > 0 && myActiveSeconds < groupAvgActiveSeconds * 0.6 && (
+        <div className="rf-info orange">
+          <b>Activité écran nettement en dessous du groupe</b>
+          {formatDuration(myActiveSeconds)} sur l'app cette semaine, contre {formatDuration(groupAvgActiveSeconds)} en moyenne dans le groupe.
         </div>
-        <div style={{ padding: '8px 0' }}>
-          {themes.map((moduleId, idx) => {
-            const meta = MODULE_DATA[moduleId]
-            if (!meta) return null
-            const current = assessments[moduleId] || null
-            const activeSt = STATUS_OPTIONS.find(o => o.key === current)
-            const qStats = themeQuizStats[moduleId]
-            const qRate = qStats?.total ? Math.round((qStats.correct / qStats.total) * 100) : null
-            const qColor = qRate === null ? null : qRate >= 70 ? '#16a34a' : qRate >= 40 ? '#d97706' : '#dc2626'
-            const isSuggested = autoSuggestedThemes.has(moduleId)
-            return (
-              <div
-                key={moduleId}
-                style={{
-                  display: 'flex', alignItems: 'center', gap: 12,
-                  padding: '10px 18px',
-                  borderBottom: idx < themes.length - 1 ? '1px solid #e5e7eb' : 'none',
-                  background: activeSt ? `${activeSt.color}18` : 'transparent',
-                  boxShadow: isSuggested ? `inset 3px 0 0 ${activeSt?.color || '#4b5563'}` : 'none',
-                  transition: 'background .15s',
-                }}
-              >
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: '#14161a' }}>{meta.label}</div>
-                  {meta.sub && <div style={{ fontSize: 11, color: '#6b7280', marginTop: 1 }}>{meta.sub}</div>}
-                  {isSuggested && (
-                    <div style={{ fontSize: 10, fontWeight: 700, color: '#6366f1', marginTop: 3 }}>
-                      🤖 suggéré via le taux de quiz — à vérifier
-                    </div>
-                  )}
+      )}
+
+      {activeTab === 'notes' ? (
+        <div className="rf-carte">
+          <div className="rf-carte-h"><h3>Notes de la semaine</h3><button className="rf-lien" onClick={() => setActiveTab('retour')}>Fermer</button></div>
+          <div className="rf-aide">
+            Notes libres à prendre au fil de la semaine sur ce formé (une remarque après un module, un point à ne pas oublier…).
+            Visibles seulement par les formateurs, et reprises par « Pré-remplir » dans le mot du formateur.
+          </div>
+          <textarea
+            className="rf-texte"
+            value={notesSemaine}
+            onChange={e => setNotesSemaine(e.target.value)}
+            onBlur={async e => {
+              const val = e.target.value
+              setNotesSemaine(val)
+              await saveSnapshot(buildSnap({ notes_semaine: val }))
+            }}
+            placeholder="Ex : Lundi — un peu perdu sur les verres progressifs, à revoir. Mercredi — bonne participation à l'oral…"
+            rows={10}
+          />
+        </div>
+      ) : (() => {
+        const seFait = [attitudeStatus, participationStatus, comprehensionStatus, ponctualite].every(Boolean)
+        const etapes = [
+          { n: 1, titre: 'Acquis', fait: themes.every(t => !MODULE_DATA[t] || assessments[t]) },
+          { n: 2, titre: 'Savoir-être', fait: seFait },
+          { n: 3, titre: 'Appréciation', fait: !!appreciation },
+          { n: 4, titre: 'Envoi', fait: !!mailSentAt },
+        ]
+        const nav = (
+          <div className="rf-nav">
+            {etape > 1 ? <button className="rf-btn s" onClick={() => allerEtape(etape - 1)}>‹ {etapes[etape - 2].titre}</button> : <span />}
+            {etape < 4 && <button className="rf-btn p" onClick={() => allerEtape(etape + 1)}>{etapes[etape].titre} ›</button>}
+          </div>
+        )
+        return (
+          <>
+            <div className="rf-etapes" ref={etapesRef}>
+              {etapes.map((e, k) => (
+                <span key={e.n} style={{ display: 'contents' }}>
+                  {k > 0 && <i />}
+                  <button className={`${e.n === etape ? 'on' : ''}${e.fait ? ' ok' : ''}`} onClick={() => allerEtape(e.n)}>
+                    <b>{e.fait && e.n !== etape ? '✓' : e.n}</b>{e.titre}
+                  </button>
+                </span>
+              ))}
+            </div>
+
+            {etape === 1 && (
+              <div className="rf-carte">
+                <div className="rf-carte-h">
+                  <h3>Acquis par thème</h3>
+                  <span className="rf-aide-h">Touche une tuile pour changer le niveau{autoSuggestedThemes.size > 0 ? ' · ● posé d’après les quiz' : ''}</span>
                 </div>
-                <div style={{ display: 'flex', gap: 6, flexShrink: 0, alignItems: 'center' }}>
-                  {STATUS_OPTIONS.map(opt => {
-                    const active = current === opt.key
+                <div className="rf-tuiles">
+                  {themes.map(moduleId => {
+                    const meta = MODULE_DATA[moduleId]
+                    if (!meta) return null
+                    const niveau = assessments[moduleId] || null
+                    const qStats = themeQuizStats[moduleId]
+                    const qRate = qStats?.total ? Math.round((qStats.correct / qStats.total) * 100) : null
+                    const opt = STATUS_OPTIONS.find(o => o.key === niveau)
                     return (
-                      <button
-                        key={opt.key}
-                        onClick={() => setThemeStatus(moduleId, opt.key)}
-                        title={opt.label}
-                        style={{
-                          padding: '5px 12px', borderRadius: 20, fontSize: 12, fontWeight: 600,
-                          cursor: 'pointer', transition: 'all .15s', whiteSpace: 'nowrap',
-                          border: `1.5px solid ${active ? opt.border : '#e5e7eb'}`,
-                          background: active ? opt.bg : '#f3f4f6',
-                          color: active ? opt.color : '#6b7280',
-                          boxShadow: active ? `0 1px 3px ${opt.border}` : 'none',
-                        }}
-                      >
-                        {opt.icon} {opt.label}
-                      </button>
+                      <div key={moduleId} className="rf-tuile-zone">
+                        <button
+                          className={`rf-tuile ${niveau ? `t-${TON_STATUT[niveau]}` : 't-g'}`}
+                          onClick={() => setMenuTheme(menuTheme === moduleId ? null : moduleId)}
+                          title={qStats?.total ? `${qStats.correct} bonne${qStats.correct > 1 ? 's' : ''} réponse${qStats.correct > 1 ? 's' : ''} sur ${qStats.total} aux quiz` : 'Pas de question de quiz sur ce thème'}
+                        >
+                          <span className="n">{meta.label}</span>
+                          <span className="b">
+                            <span>{opt ? (opt.key === 'notions' ? 'Notions' : opt.label) : 'À évaluer'}{autoSuggestedThemes.has(moduleId) ? ' ●' : ''}</span>
+                            <span>{qRate !== null ? `${qRate} %` : ''}</span>
+                          </span>
+                        </button>
+                        {menuTheme === moduleId && (
+                          <div className="rf-menu">
+                            {STATUS_OPTIONS.map(o => (
+                              <button key={o.key} className={niveau === o.key ? 'on' : ''} onClick={() => { setThemeStatus(moduleId, o.key); setMenuTheme(null) }}>
+                                <i className={`p-${TON_STATUT[o.key]}`} />{o.key === 'notions' ? 'Notions' : o.label}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
                     )
                   })}
                 </div>
-                <ThemeTrendSparkline byDay={themeQuizByDay[moduleId]} />
-                <div
-                  title="Taux de bonnes réponses aux quiz sur ce thème — calculé automatiquement à partir des réponses du formé, indépendant de ton évaluation ci-contre"
-                  style={{
-                    flexShrink: 0, minWidth: 64, textAlign: 'right',
-                    fontSize: 11, fontWeight: 700,
-                    color: qRate === null ? '#4b5563' : qColor,
-                  }}
-                >
-                  {qRate !== null ? `📊 ${qStats.correct}/${qStats.total} (${qRate}%)` : '—'}
+                {quizData.length > 0 && (
+                  <details className="rf-details">
+                    <summary>Tous les résultats ({quizData.length})</summary>
+                    <div className="rf-liste-res">
+                      {quizData.map(({ moduleId, label, score, total }) => {
+                        const pct = total > 0 ? Math.round((score / total) * 100) : null
+                        return (
+                          <div key={moduleId}>
+                            <span>{libelleModule(moduleId, label)}</span>
+                            <span className={`rf-taux ${pct === null ? '' : pct >= 70 ? 'bon' : pct >= 50 ? 'moyen' : 'faible'}`}>{score}/{total}{pct !== null ? ` · ${pct} %` : ''}</span>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </details>
+                )}
+                {nav}
+              </div>
+            )}
+
+            {etape === 2 && (
+              <div className="rf-carte">
+                <div className="rf-carte-h"><h3>Savoir-être</h3><span className="rf-aide-h">Comment s'est passée la semaine de {formePrenom} ?</span></div>
+                <div className="rf-se">
+                  {[
+                    { cle: 'attitude', titre: 'Attitude', statut: attitudeStatus, onStatut: handleAttitudeStatus, opts: COMMENTAIRE_OPTS.map((o, k) => ({ ...o, ton: ['v', 'o', 'r'][k] })), ok: 'ras' },
+                    { cle: 'participation', titre: 'Participation', statut: participationStatus, onStatut: handleParticipationStatus, opts: COMMENTAIRE_OPTS.map((o, k) => ({ ...o, ton: ['v', 'o', 'r'][k] })), ok: 'ras' },
+                    { cle: 'comprehension', titre: 'Compréhension', statut: comprehensionStatus, onStatut: handleComprehensionStatus, opts: COMMENTAIRE_OPTS.map((o, k) => ({ ...o, ton: ['v', 'o', 'r'][k] })), ok: 'ras' },
+                    { cle: 'ponctualite', titre: 'Ponctualité', statut: ponctualite, onStatut: handlePonctualite, opts: PONCTUALITE_OPTS, ok: 'heure' },
+                  ].map(l => {
+                    const choisi = l.opts.find(o => o.key === l.statut)
+                    return (
+                      <div key={l.cle} className={`rf-se-carte${choisi ? ` c-${choisi.ton}` : ''}`}>
+                        <div className="t">{l.titre}</div>
+                        <div className="x">{choisi ? choisi.label : 'À renseigner'}</div>
+                        <div className="rf-pastilles">
+                          {l.opts.map(o => (
+                            <button key={o.key} className={l.statut === o.key ? `on p-${o.ton}` : ''} onClick={() => l.onStatut(o.key)}>{o.label}</button>
+                          ))}
+                        </div>
+                      </div>
+                    )
+                  })}
                 </div>
+                {[
+                  { cle: 'attitude', titre: 'Attitude', statut: attitudeStatus, ok: 'ras', note: attitudeNote, setNote: setAttitudeNote, onNote: handleAttitudeNote, onCorriger: handleCorrectAttitude },
+                  { cle: 'participation', titre: 'Participation', statut: participationStatus, ok: 'ras', note: participationNote, setNote: setParticipationNote, onNote: handleParticipationNote, onCorriger: handleCorrectParticipation },
+                  { cle: 'comprehension', titre: 'Compréhension', statut: comprehensionStatus, ok: 'ras', note: comprehensionNote, setNote: setComprehensionNote, onNote: handleComprehensionNote, onCorriger: handleCorrectComprehension },
+                  { cle: 'ponctualite', titre: 'Ponctualité', statut: ponctualite, ok: 'heure', note: ponctualiteNote, setNote: setPonctualiteNote, onNote: handlePonctualiteNote },
+                ].filter(l => l.statut && l.statut !== l.ok).map(l => (
+                  <div key={l.cle} className="rf-note">
+                    <label>{l.titre} — précisez pour le manager</label>
+                    <textarea
+                      className="rf-texte"
+                      value={l.note}
+                      onChange={e => l.setNote(e.target.value)}
+                      onBlur={e => l.onNote(e.target.value)}
+                      placeholder={l.cle === 'ponctualite' ? (ponctualite === 'retard' ? 'Ex : 20 min de retard lundi matin, 10 min mercredi…' : 'Ex : absent mardi après-midi (rendez-vous médical)…') : 'Précisez ce que vous avez observé…'}
+                      rows={2}
+                    />
+                    {l.onCorriger && l.note.trim() && <CorrectButton onClick={l.onCorriger} loading={correcting === l.cle} />}
+                  </div>
+                ))}
+                {nav}
               </div>
-            )
-          })}
-        </div>
-      </section>
+            )}
 
-      {/* Global rate */}
-      <section style={{ background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: 14, padding: '20px 22px' }}>
-        <RateBar rate={rate} />
-      </section>
-
-      {/* Commentaires */}
-      <section style={{ background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: 14, overflow: 'hidden' }}>
-        <div style={{ padding: '14px 18px', borderBottom: '1px solid #e5e7eb', background: '#f7f8fa', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span style={{ fontSize: 12, fontWeight: 700, color: '#9aa1ac', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-            Commentaires du formateur
-          </span>
-          {saving && <span style={{ fontSize: 11, color: '#4b5563', fontStyle: 'italic' }}>Sauvegarde…</span>}
-        </div>
-        <div style={{ padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: 20 }}>
-
-          {/* Attitude */}
-          <div>
-            <div style={{ fontSize: 12, fontWeight: 700, color: '#9aa1ac', marginBottom: 10 }}>Attitude générale</div>
-            <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
-              {COMMENTAIRE_OPTS.map(opt => {
-                const active = attitudeStatus === opt.key
-                return (
-                  <button
-                    key={opt.key}
-                    onClick={() => handleAttitudeStatus(opt.key)}
-                    style={{
-                      flex: 1, padding: '9px 6px', borderRadius: 10, fontSize: 12, fontWeight: 700,
-                      cursor: 'pointer', transition: 'all .15s',
-                      border: `1.5px solid ${active ? opt.border : '#e5e7eb'}`,
-                      background: active ? opt.bg : '#f3f4f6',
-                      color: active ? opt.color : '#6b7280',
-                      boxShadow: active ? `0 1px 4px ${opt.border}` : 'none',
-                    }}
-                  >
-                    {opt.label}
-                  </button>
-                )
-              })}
-            </div>
-            {attitudeStatus && attitudeStatus !== 'ras' && (
-              <>
+            {etape === 3 && (
+              <div className="rf-carte">
+                <div className="rf-carte-h"><h3>Appréciation</h3><span className="rf-aide-h">Ton ressenti sur {formePrenom} pour la suite</span></div>
+                <div className="rf-appr">
+                  {APPRECIATIONS.map(opt => (
+                    <button key={opt.key} className={appreciation === opt.key ? 'on' : ''} onClick={() => toggleAppreciation(opt.key)}>
+                      <i style={{ background: opt.solidBg }} />{opt.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="rf-carte-h" style={{ marginTop: 26 }}>
+                  <h3>Mot du formateur</h3>
+                  <span className="rf-titre-btns">
+                    <button className="rf-lien" onClick={handlePrefillComment} title="Génère un brouillon à partir des thèmes, du savoir-être, de l'appréciation et des notes de la semaine">Pré-remplir</button>
+                    {commentaireLibre.trim() && <CorrectButton onClick={handleCorrectCommentaire} loading={correcting === 'commentaire'} />}
+                  </span>
+                </div>
                 <textarea
-                  value={attitudeNote}
-                  onChange={e => setAttitudeNote(e.target.value)}
-                  onBlur={e => handleAttitudeNote(e.target.value)}
-                  placeholder="Précisez ce que vous avez observé…"
-                  rows={3}
-                  style={{
-                    width: '100%', padding: '10px 12px', borderRadius: 10,
-                    border: '1.5px solid #e5e7eb', background: '#f5f6f8',
-                    fontSize: 13, color: '#14161a', resize: 'vertical',
-                    fontFamily: 'inherit', outline: 'none', boxSizing: 'border-box',
+                  className="rf-texte"
+                  value={commentaireLibre}
+                  onChange={e => setCommentaireLibre(e.target.value)}
+                  onBlur={async e => {
+                    const val = e.target.value
+                    setCommentaireLibre(val)
+                    await saveSnapshot(buildSnap({ commentaire_libre: val }))
                   }}
-                  onFocus={e => { e.target.style.borderColor = '#4b5563' }}
-                  onBlurCapture={e => { e.target.style.borderColor = '#e5e7eb' }}
+                  placeholder={`Un mot sur ${formePrenom} — il apparaîtra dans le compte rendu envoyé au manager…`}
+                  rows={5}
                 />
-                {attitudeNote.trim() && (
-                  <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 6 }}>
-                    <CorrectButton onClick={handleCorrectAttitude} loading={correcting === 'attitude'} />
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-
-          {/* Participation */}
-          <div>
-            <div style={{ fontSize: 12, fontWeight: 700, color: '#9aa1ac', marginBottom: 10 }}>Participation</div>
-            <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
-              {COMMENTAIRE_OPTS.map(opt => {
-                const active = participationStatus === opt.key
-                return (
-                  <button
-                    key={opt.key}
-                    onClick={() => handleParticipationStatus(opt.key)}
-                    style={{
-                      flex: 1, padding: '9px 6px', borderRadius: 10, fontSize: 12, fontWeight: 700,
-                      cursor: 'pointer', transition: 'all .15s',
-                      border: `1.5px solid ${active ? opt.border : '#e5e7eb'}`,
-                      background: active ? opt.bg : '#f3f4f6',
-                      color: active ? opt.color : '#6b7280',
-                      boxShadow: active ? `0 1px 4px ${opt.border}` : 'none',
-                    }}
-                  >
-                    {opt.label}
-                  </button>
-                )
-              })}
-            </div>
-            {participationStatus && participationStatus !== 'ras' && (
-              <>
-                <textarea
-                  value={participationNote}
-                  onChange={e => setParticipationNote(e.target.value)}
-                  onBlur={e => handleParticipationNote(e.target.value)}
-                  placeholder="Précisez ce que vous avez observé…"
-                  rows={3}
-                  style={{
-                    width: '100%', padding: '10px 12px', borderRadius: 10,
-                    border: '1.5px solid #e5e7eb', background: '#f5f6f8',
-                    fontSize: 13, color: '#14161a', resize: 'vertical',
-                    fontFamily: 'inherit', outline: 'none', boxSizing: 'border-box',
-                  }}
-                  onFocus={e => { e.target.style.borderColor = '#4b5563' }}
-                  onBlurCapture={e => { e.target.style.borderColor = '#e5e7eb' }}
-                />
-                {participationNote.trim() && (
-                  <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 6 }}>
-                    <CorrectButton onClick={handleCorrectParticipation} loading={correcting === 'participation'} />
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-
-          {/* Compréhension */}
-          <div>
-            <div style={{ fontSize: 12, fontWeight: 700, color: '#9aa1ac', marginBottom: 10 }}>Compréhension des contenus</div>
-            <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
-              {COMMENTAIRE_OPTS.map(opt => {
-                const active = comprehensionStatus === opt.key
-                return (
-                  <button
-                    key={opt.key}
-                    onClick={() => handleComprehensionStatus(opt.key)}
-                    style={{
-                      flex: 1, padding: '9px 6px', borderRadius: 10, fontSize: 12, fontWeight: 700,
-                      cursor: 'pointer', transition: 'all .15s',
-                      border: `1.5px solid ${active ? opt.border : '#e5e7eb'}`,
-                      background: active ? opt.bg : '#f3f4f6',
-                      color: active ? opt.color : '#6b7280',
-                      boxShadow: active ? `0 1px 4px ${opt.border}` : 'none',
-                    }}
-                  >
-                    {opt.label}
-                  </button>
-                )
-              })}
-            </div>
-            {comprehensionStatus && comprehensionStatus !== 'ras' && (
-              <>
-                <textarea
-                  value={comprehensionNote}
-                  onChange={e => setComprehensionNote(e.target.value)}
-                  onBlur={e => handleComprehensionNote(e.target.value)}
-                  placeholder="Précisez ce que vous avez observé…"
-                  rows={3}
-                  style={{
-                    width: '100%', padding: '10px 12px', borderRadius: 10,
-                    border: '1.5px solid #e5e7eb', background: '#f5f6f8',
-                    fontSize: 13, color: '#14161a', resize: 'vertical',
-                    fontFamily: 'inherit', outline: 'none', boxSizing: 'border-box',
-                  }}
-                  onFocus={e => { e.target.style.borderColor = '#4b5563' }}
-                  onBlurCapture={e => { e.target.style.borderColor = '#e5e7eb' }}
-                />
-                {comprehensionNote.trim() && (
-                  <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 6 }}>
-                    <CorrectButton onClick={handleCorrectComprehension} loading={correcting === 'comprehension'} />
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-
-        </div>
-      </section>
-
-      {/* Appréciation globale */}
-      <section style={{ background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: 14, overflow: 'hidden' }}>
-        <div style={{ padding: '14px 18px', borderBottom: '1px solid #e5e7eb', background: '#f7f8fa' }}>
-          <span style={{ fontSize: 12, fontWeight: 700, color: '#9aa1ac', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-            Appréciation globale
-          </span>
-        </div>
-        <div style={{ padding: '14px 18px', display: 'flex', gap: 10 }}>
-          {APPRECIATIONS.map(opt => {
-            const active = appreciation === opt.key
-            return (
-              <button
-                key={opt.key}
-                onClick={() => toggleAppreciation(opt.key)}
-                style={{
-                  flex: 1, padding: '16px 8px', borderRadius: 14, cursor: 'pointer',
-                  border: `2px solid ${active ? opt.solidBg : '#e5e7eb'}`,
-                  background: active ? opt.solidBg : '#f3f4f6',
-                  color: active ? '#fff' : '#6b7280',
-                  fontWeight: active ? 700 : 500, fontSize: 12,
-                  lineHeight: 1.4, textAlign: 'center', transition: 'all .18s',
-                  boxShadow: active ? `0 4px 14px ${opt.solidBg}55` : 'none',
-                  fontFamily: 'inherit',
-                }}
-              >
-                {opt.label}
-              </button>
-            )
-          })}
-        </div>
-      </section>
-
-      {/* Commentaire libre formateur */}
-      <section style={{ background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: 14, overflow: 'hidden' }}>
-        <div style={{ padding: '14px 18px', borderBottom: '1px solid #e5e7eb', background: '#f7f8fa', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span style={{ fontSize: 12, fontWeight: 700, color: '#9aa1ac', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-            Mot du formateur
-          </span>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            {saving && <span style={{ fontSize: 11, color: '#4b5563', fontStyle: 'italic' }}>Sauvegarde…</span>}
-            <button
-              onClick={handlePrefillComment}
-              title="Génère un brouillon à partir des thèmes, de l'attitude, de la participation, de la compréhension, de l'appréciation et des notes de la semaine déjà renseignées"
-              style={{
-                padding: '5px 12px', borderRadius: 8, border: '1px solid #e5e7eb',
-                background: '#f5f6f8', color: '#6366f1',
-                fontSize: 11, fontWeight: 700, cursor: 'pointer',
-                fontFamily: 'inherit', display: 'flex', alignItems: 'center', gap: 6,
-              }}
-            >
-              🪄 Pré-remplir
-            </button>
-            {commentaireLibre.trim() && (
-              <CorrectButton onClick={handleCorrectCommentaire} loading={correcting === 'commentaire'} />
-            )}
-          </div>
-        </div>
-        <div style={{ padding: '14px 18px' }}>
-          <textarea
-            value={commentaireLibre}
-            onChange={e => setCommentaireLibre(e.target.value)}
-            onBlur={async e => {
-              const val = e.target.value
-              setCommentaireLibre(val)
-              await saveSnapshot(buildSnap({ commentaire_libre: val }))
-            }}
-            placeholder="Ajoutez un mot personnalisé sur ce collaborateur — il apparaîtra dans le compte rendu envoyé au manager…"
-            rows={4}
-            style={{
-              width: '100%', padding: '10px 12px', borderRadius: 10,
-              border: '1.5px solid #e5e7eb', background: '#f5f6f8',
-              fontSize: 13, color: '#14161a', resize: 'vertical',
-              fontFamily: 'inherit', outline: 'none', boxSizing: 'border-box', lineHeight: 1.6,
-            }}
-            onFocus={e => { e.target.style.borderColor = '#4b5563' }}
-            onBlurCapture={e => { e.target.style.borderColor = '#e5e7eb' }}
-          />
-        </div>
-      </section>
-
-      {/* Boutons actions */}
-      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-        <button
-          onClick={() => setShowReport(true)}
-          style={{
-            flex: 1, padding: '14px 16px', borderRadius: 14,
-            background: '#e5e7eb', color: '#14161a', border: 'none',
-            fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-          }}
-        >
-          <span>👁</span> Aperçu compte rendu
-        </button>
-
-        <button
-          onClick={handleDownloadPdf}
-          disabled={downloadingPdf}
-          style={{
-            flex: 1, padding: '14px 16px', borderRadius: 14,
-            background: '#e5e7eb', color: '#14161a', border: 'none',
-            fontSize: 13, fontWeight: 700, cursor: downloadingPdf ? 'default' : 'pointer', fontFamily: 'inherit',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-            opacity: downloadingPdf ? 0.6 : 1,
-          }}
-        >
-          <span>📄</span> {downloadingPdf ? 'Génération…' : 'Télécharger PDF'}
-        </button>
-
-        {managers.length > 0 ? (
-          mailSentAt ? (
-            <div style={{ flex: 1, display: 'flex', gap: 8, alignItems: 'stretch' }}>
-              <div style={{
-                flex: 1, padding: '12px 16px', borderRadius: 14,
-                background: '#14532d33', border: '1.5px solid #16a34a66',
-                fontSize: 13, color: '#16a34a', fontWeight: 700,
-                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-              }}>
-                ✉️ Envoyé le {new Date(mailSentAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}
+                {nav}
               </div>
-              <button
-                onClick={sendToManager}
-                style={{
-                  flexShrink: 0, padding: '12px 16px', borderRadius: 14,
-                  background: '#ffffff', border: '1.5px solid #e5e7eb',
-                  fontSize: 12, color: '#6b7280', fontWeight: 600,
-                  cursor: 'pointer', fontFamily: 'inherit',
-                }}
-              >
-                Renvoyer
-              </button>
-            </div>
-          ) : (
-            <button
-              onClick={sendToManager}
-              style={{
-                flex: 1, padding: '14px 16px', borderRadius: 14,
-                background: '#0089ba', color: '#fff', border: 'none',
-                fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
-                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-                boxShadow: '0 4px 14px rgba(0,137,186,0.25)',
-              }}
-            >
-              <span>✉️</span> {managers.length > 1 ? 'Envoyer aux managers' : 'Envoyer au manager'}
-            </button>
-          )
-        ) : (
-          <div style={{
-            flex: 1, padding: '14px 16px', borderRadius: 14,
-            background: '#ffffff', border: '1.5px dashed #e5e7eb',
-            fontSize: 12, color: '#4b5563', fontWeight: 500,
-            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-          }}>
-            ✉️ Manager non renseigné
-          </div>
-        )}
+            )}
+
+            {etape === 4 && (
+              <>
+                <div className="rf-carte">
+                  <div className="rf-carte-h"><h3>Compte rendu au manager</h3>{managers.length > 0 && <span className="rf-aide-h">{managers.map(m => m.name).join(' et ')}</span>}</div>
+                  <div className="rf-envoi">
+                    <button className="rf-btn s" onClick={() => setShowReport(true)}>Aperçu</button>
+                    <button className="rf-btn s" onClick={handleDownloadPdf} disabled={downloadingPdf}>{downloadingPdf ? 'Génération…' : 'PDF'}</button>
+                    {managers.length === 0 ? (
+                      <span className="rf-btn s off">Manager non renseigné</span>
+                    ) : (
+                      <button className={`rf-btn ${mailSentAt ? 's ok' : 'p'}`} onClick={sendToManager}>
+                        {mailSentAt
+                          ? `✓ Envoyé le ${new Date(mailSentAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} · Renvoyer`
+                          : managers.length > 1 ? 'Envoyer aux managers' : 'Envoyer au manager'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <div className="rf-carte">
+                  <div className="rf-carte-h"><h3>Retour à {formePrenom}</h3><span className="rf-aide-h">Mail personnel, distinct du compte rendu manager</span></div>
+                  <textarea
+                    className="rf-texte"
+                    value={messageFormé}
+                    onChange={e => setMessageFormé(e.target.value)}
+                    onBlur={() => saveSnapshot(buildSnap({ message_formateur_forme: messageFormé }))}
+                    placeholder="Un mot pour le rassurer, le conseiller ou l'encourager (optionnel)…"
+                    rows={3}
+                  />
+                  <div className="rf-envoi">
+                    <button className="rf-btn s" onClick={() => setShowFormePreview(true)}>Aperçu</button>
+                    {!formeEmail ? (
+                      <span className="rf-btn s off">Nom ou prénom manquant pour l'adresse mail</span>
+                    ) : (
+                      <button className={`rf-btn ${mailFormeSentAt ? 's ok' : 'p'}`} onClick={handleSendToForme}>
+                        {mailFormeSentAt
+                          ? `✓ Envoyé le ${new Date(mailFormeSentAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} · Renvoyer`
+                          : `Envoyer à ${formeEmail}`}
+                      </button>
+                    )}
+                  </div>
+                  <div className="rf-nav"><button className="rf-btn s" onClick={() => allerEtape(3)}>‹ Appréciation</button><span /></div>
+                </div>
+              </>
+            )}
+          </>
+        )
+      })()}
+
       </div>
-
-      {/* Retour au formé lui-même — distinct du compte rendu manager */}
-      <section style={{ background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: 14, overflow: 'hidden' }}>
-        <div style={{ padding: '14px 18px', borderBottom: '1px solid #e5e7eb', background: '#f7f8fa' }}>
-          <span style={{ fontSize: 12, fontWeight: 700, color: '#9aa1ac', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-            Retour au formé
-          </span>
-        </div>
-        <div style={{ padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div style={{ fontSize: 12, color: '#6b7280', lineHeight: 1.5 }}>
-            Un mail personnel à {name.split(' ')[0]} avec ses acquis/non-acquis, son taux global de bonnes réponses,
-            et ton message ci-dessous — distinct du compte rendu envoyé au manager.
-          </div>
-          <textarea
-            value={messageFormé}
-            onChange={e => setMessageFormé(e.target.value)}
-            onBlur={() => saveSnapshot(buildSnap({ message_formateur_forme: messageFormé }))}
-            placeholder="Un mot pour le rassurer, le conseiller ou l'encourager (optionnel)…"
-            rows={3}
-            style={{
-              width: '100%', padding: '10px 12px', borderRadius: 10,
-              border: '1.5px solid #e5e7eb', background: '#f5f6f8',
-              fontSize: 13, color: '#14161a', resize: 'vertical',
-              fontFamily: 'inherit', outline: 'none', boxSizing: 'border-box', lineHeight: 1.6,
-            }}
-          />
-          <div style={{ display: 'flex', gap: 8, alignItems: 'stretch' }}>
-            <button
-              onClick={() => setShowFormePreview(true)}
-              style={{
-                flexShrink: 0, padding: '14px 16px', borderRadius: 14,
-                background: '#e5e7eb', color: '#14161a', border: 'none',
-                fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
-                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-              }}
-            >
-              <span>👁</span> Aperçu
-            </button>
-            {!formeEmail ? (
-              <div style={{
-                flex: 1, padding: '14px 16px', borderRadius: 14,
-                background: '#ffffff', border: '1.5px dashed #e5e7eb',
-                fontSize: 12, color: '#4b5563', fontWeight: 500, textAlign: 'center',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-              }}>
-                Nom/prénom manquants pour déduire l'adresse mail
-              </div>
-            ) : mailFormeSentAt ? (
-              <>
-                <div style={{
-                  flex: 1, padding: '12px 16px', borderRadius: 14,
-                  background: '#14532d33', border: '1.5px solid #16a34a66',
-                  fontSize: 13, color: '#16a34a', fontWeight: 700,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-                }}>
-                  ✉️ Envoyé le {new Date(mailFormeSentAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}
-                </div>
-                <button
-                  onClick={handleSendToForme}
-                  style={{
-                    flexShrink: 0, padding: '12px 16px', borderRadius: 14,
-                    background: '#ffffff', border: '1.5px solid #e5e7eb',
-                    fontSize: 12, color: '#6b7280', fontWeight: 600,
-                    cursor: 'pointer', fontFamily: 'inherit',
-                  }}
-                >
-                  Renvoyer
-                </button>
-              </>
-            ) : (
-              <button
-                onClick={handleSendToForme}
-                style={{
-                  flex: 1, padding: '14px 16px', borderRadius: 14,
-                  background: '#7c3aed', color: '#fff', border: 'none',
-                  fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-                  boxShadow: '0 4px 14px rgba(124,58,237,0.25)',
-                }}
-              >
-                <span>✉️</span> Envoyer au formé ({formeEmail})
-              </button>
-            )}
-          </div>
-        </div>
-      </section>
-
-      </>
-      )}
-
     </div>
     </>
   )
@@ -1792,7 +1632,9 @@ function CollabListView({ entrees, categoryKey, trainerName, onBack }) {
   const [activeSecondsMap, setActiveSecondsMap] = useState({}) // { name: secondes d'activité écran cette semaine }
   const [activeSecondsAvg, setActiveSecondsAvg] = useState(0) // moyenne du groupe
   const [groupThemeStats, setGroupThemeStats] = useState({}) // { theme: { correct, total } } — agrégé sur tout le groupe
-  const [showWeakThemes, setShowWeakThemes] = useState(false)
+  const [recherche, setRecherche] = useState('')
+  const [resumes, setResumes] = useState({}) // { name: { moduleId: % } } — résumé J1 · J2 · J3 de la liste
+  const [moyennes, setMoyennes] = useState({}) // { moduleId: % moyen du groupe }
   const weekDate = getWeekDate()
   const catMeta  = CATEGORY_META[categoryKey] || {}
 
@@ -1907,6 +1749,21 @@ function CollabListView({ entrees, categoryKey, trainerName, onBack }) {
         name,
         byModule: buildByModule(quizArrays[i], answerArrays[i]),
       }))
+
+      // % par quiz pour chaque formé + moyenne du groupe (cartes de la fiche)
+      const resumesMap = {}
+      const sommes = {}
+      for (const { name, byModule: bm } of scores) {
+        resumesMap[name] = {}
+        for (const [mid, m] of Object.entries(bm)) {
+          if (!m.total) continue
+          const pct = Math.round((m.score / m.total) * 100)
+          resumesMap[name][mid] = pct
+          ;(sommes[mid] ||= []).push(pct)
+        }
+      }
+      setResumes(resumesMap)
+      setMoyennes(Object.fromEntries(Object.entries(sommes).map(([mid, l]) => [mid, Math.round(l.reduce((a, b) => a + b, 0) / l.length)])))
 
       // Points faibles du groupe — agrège le taux de réussite par thème sur
       // TOUS les formés de la catégorie, même calcul que themeQuizStats dans
@@ -2089,9 +1946,13 @@ function CollabListView({ entrees, categoryKey, trainerName, onBack }) {
   )
 
   const selEntry = filtered[selected] || filtered[0]
+  // État de la fiche dans la liste : envoyée au manager, prête (appréciation posée) ou à finir
+  const etatFiche = (nm) => mailSentMap[nm] ? { cle: 'envoyee', label: 'Envoyée' }
+    : reportSnapMap[nm]?.appreciation ? { cle: 'prete', label: 'Prête' }
+    : { cle: 'afinir', label: 'À finir' }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+    <div className="rf-split">
 
       {/* Modale "Tout envoyer" */}
       {showSendAll && (
@@ -2215,123 +2076,71 @@ function CollabListView({ entrees, categoryKey, trainerName, onBack }) {
         </div>
       )}
 
-      {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 18 }}>
-        <button className="detail-back" onClick={onBack}>← Retour</button>
-        <div style={{
-          width: 40, height: 40, borderRadius: 10,
-          background: `rgba(${catMeta.rgb},0.1)`, border: `1px solid rgba(${catMeta.rgb},0.2)`,
-          display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, flexShrink: 0,
-        }}>
-          {catMeta.icon}
+      {/* Liste des formés (maquette 2 du 03/12) */}
+      <aside className="rf-cote">
+        <div className="rf-cote-haut">
+          <button className="rf-lien" onClick={onBack}>‹ Groupes</button>
+          <h3>{catMeta.label}</h3>
+          <div className="rf-meta">{filtered.length} collaborateur{filtered.length > 1 ? 's' : ''} · semaine du {formatDate(weekDate)}</div>
+          <input className="rf-recherche" type="search" placeholder="Rechercher un collaborateur" value={recherche} onChange={e => setRecherche(e.target.value)} />
         </div>
-        <div style={{ flex: 1 }}>
-          <div style={{ fontWeight: 700, color: '#14161a', fontSize: 16 }}>{catMeta.label}</div>
-          <div style={{ fontSize: 12, color: '#6b7280' }}>
-            {filtered.length} collaborateur{filtered.length > 1 ? 's' : ''} · Semaine du {weekDate}
-          </div>
+        <div className="rf-liste">
+          {filtered.map((e, i) => {
+            const nm = e.fullName || `${e.nom} ${e.prenom}`.trim()
+            if (recherche.trim() && !sansAccent(nm).includes(sansAccent(recherche.trim()))) return null
+            const etat = etatFiche(nm)
+            const r = resumes[nm] || {}
+            const j3 = r['quiz-final'] ?? r['quiz-final-belgique']
+            return (
+              <button key={i} className={`rf-item${i === selected ? ' on' : ''}`} onClick={() => setSelected(i)}>
+                <span className="ini" style={{ background: COULEURS_FORMES[i % COULEURS_FORMES.length] }}>{initiales(nm)}</span>
+                <span className="txt">
+                  <span className="n">{nm}</span>
+                  <span className="s">{[r['quiz-j1'], r['quiz-j2'], j3].map(v => v == null ? '—' : `${v} %`).join(' · ')}</span>
+                </span>
+                <span className={`etat ${etat.cle}`}>{etat.label}</span>
+              </button>
+            )
+          })}
         </div>
-        {sendAllGroups.length > 0 && (
-          <button
-            onClick={() => { setSentKeys(new Set()); setShowSendAll(true) }}
-            style={{
-              flexShrink: 0, padding: '9px 16px', borderRadius: 12,
-              background: '#0089ba', color: '#fff', border: 'none',
-              fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
-              display: 'flex', alignItems: 'center', gap: 6,
-              boxShadow: '0 3px 10px rgba(0,137,186,0.25)',
-            }}
-          >
-            ✉️ Tout envoyer
-          </button>
-        )}
-      </div>
+        <div className="rf-cote-bas">
+          {(() => {
+            const prets = filtered.filter(e => etatFiche(e.fullName || `${e.nom} ${e.prenom}`.trim()).cle !== 'afinir').length
+            return (
+              <>
+                <div className="rf-meta">{prets} fiche{prets > 1 ? 's' : ''} sur {filtered.length} prête{prets > 1 ? 's' : ''}</div>
+                <div className="rf-prog"><i style={{ width: `${(prets / filtered.length) * 100}%` }} /></div>
+              </>
+            )
+          })()}
+          {sendAllGroups.length > 0 && (
+            <button className="rf-btn p plein" onClick={() => { setSentKeys(new Set()); setShowSendAll(true) }}>Tout envoyer aux managers</button>
+          )}
+        </div>
+      </aside>
 
-      {/* Points faibles du groupe — agrégé sur tous les formés de la catégorie,
-          pour repérer en un coup d'œil ce qui mérite d'être repris en clôture
-          de session sans avoir à ouvrir chaque fiche une par une. */}
-      {weakThemes.length > 0 && (
-        <div style={{
-          background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: 14,
-          overflow: 'hidden', marginBottom: 18,
-        }}>
-          <div
-            onClick={() => setShowWeakThemes(v => !v)}
-            style={{
-              padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 10,
-              cursor: 'pointer', userSelect: 'none',
-            }}
-          >
-            <span style={{ fontSize: 16 }}>🎯</span>
-            <span style={{ fontSize: 13, fontWeight: 700, color: '#14161a', flex: 1 }}>
-              Points faibles du groupe
-            </span>
-            <span style={{ fontSize: 11, color: '#6b7280' }}>
-              {weakThemes.length} thème{weakThemes.length > 1 ? 's' : ''} · trié du plus faible au plus fort
-            </span>
-            <span style={{ fontSize: 11, color: '#6b7280', transform: showWeakThemes ? 'rotate(180deg)' : 'none', transition: 'transform .15s' }}>▾</span>
-          </div>
-          {showWeakThemes && (
-            <div style={{ padding: '4px 16px 14px', display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 120, overflowY: 'auto' }}>
+      <main className="rf-detail">
+        {/* Points faibles du groupe — agrégé sur tous les formés de la catégorie,
+            pour repérer en un coup d'œil ce qui mérite d'être repris en clôture
+            de session sans avoir à ouvrir chaque fiche une par une. */}
+        {weakThemes.length > 0 && (
+          <details className="rf-details groupe-faible">
+            <summary>Points faibles du groupe · {weakThemes.length} thème{weakThemes.length > 1 ? 's' : ''}, du plus faible au plus fort</summary>
+            <div className="rf-groupe">
               {weakThemes.map(t => {
                 const pct = Math.round(t.rate * 100)
-                const color = pct >= 70 ? '#16a34a' : pct >= 50 ? '#d97706' : '#dc2626'
-                const label = MODULE_DATA[t.theme]?.label || t.theme
                 return (
-                  <div key={t.theme} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                    <div style={{ width: 150, flexShrink: 0, fontSize: 12.5, color: '#374151', fontWeight: 600 }}>{label}</div>
-                    <div style={{ flex: 1, height: 8, background: '#e5e7eb', borderRadius: 4, overflow: 'hidden' }}>
-                      <div style={{ width: `${pct}%`, height: '100%', background: color, borderRadius: 4, transition: 'width .5s ease' }} />
-                    </div>
-                    <div style={{ width: 90, flexShrink: 0, textAlign: 'right', fontSize: 12, fontWeight: 700, color }}>
-                      {pct}% <span style={{ color: '#4b5563', fontWeight: 500 }}>({t.correct}/{t.total})</span>
-                    </div>
+                  <div key={t.theme} className="rf-ligne">
+                    <div className="rf-ligne-t">{MODULE_DATA[t.theme]?.label || t.theme}</div>
+                    <div className="rf-barre"><i className={pct >= 70 ? 'bon' : pct >= 50 ? 'moyen' : 'faible'} style={{ width: `${pct}%` }} /></div>
+                    <div className={`rf-taux ${pct >= 70 ? 'bon' : pct >= 50 ? 'moyen' : 'faible'}`}>{pct} % <span>({t.correct}/{t.total})</span></div>
                   </div>
                 )
               })}
             </div>
-          )}
-        </div>
-      )}
+          </details>
+        )}
 
-      {/* Tabs */}
-      <div style={{
-        display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 2,
-        marginBottom: 18, scrollbarWidth: 'none',
-      }}>
-        {filtered.map((e, i) => {
-          const nm = e.fullName || `${e.nom} ${e.prenom}`.trim()
-          const active = i === selected
-          const rank = ranks[nm]
-          const sent = !!mailSentMap[nm]
-          return (
-            <button
-              key={i}
-              onClick={() => setSelected(i)}
-              style={{
-                flexShrink: 0, padding: '7px 18px', borderRadius: 99,
-                border: active ? `2px solid ${catMeta.color}` : sent ? '1.5px solid #16a34a55' : '1.5px solid #e5e7eb',
-                background: active ? catMeta.color : sent ? '#14532d22' : '#f3f4f6',
-                color: active ? '#fff' : sent ? '#16a34a' : '#6b7280',
-                fontWeight: active ? 700 : 500,
-                fontSize: 13, cursor: 'pointer', transition: 'all .15s',
-                whiteSpace: 'nowrap', boxShadow: active ? `0 2px 8px rgba(${catMeta.rgb},0.25)` : 'none',
-                display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1,
-              }}
-            >
-              <span>{sent && !active ? '✉️ ' : ''}{nm}</span>
-              {rank && (
-                <span style={{ fontSize: 10, fontWeight: 600, opacity: active ? 0.85 : 0.6 }}>
-                  {rank}{ordFR(rank)}/{rankOf}
-                </span>
-              )}
-            </button>
-          )
-        })}
-      </div>
-
-      {/* Fiche */}
-      <div style={{ flex: 1, overflowY: 'auto' }}>
         {selEntry && (
           <FicheCollab
             key={`${selEntry.fullName || selEntry.nom}-${categoryKey}`}
@@ -2346,9 +2155,22 @@ function CollabListView({ entrees, categoryKey, trainerName, onBack }) {
             pointsRankOf={pointsRankOf}
             myActiveSeconds={activeSecondsMap[selEntry.fullName || `${selEntry.nom} ${selEntry.prenom}`.trim()] ?? 0}
             groupAvgActiveSeconds={activeSecondsAvg}
+            moyennesGroupe={moyennes}
+            onSaved={(snap) => {
+              const nm = selEntry.fullName || `${selEntry.nom} ${selEntry.prenom}`.trim()
+              setReportSnapMap(prev => ({ ...prev, [nm]: { ...(prev[nm] || {}), ...snap } }))
+              if (snap.mail_sent_at) setMailSentMap(prev => ({ ...prev, [nm]: snap.mail_sent_at }))
+            }}
           />
         )}
-      </div>
+        {filtered.length > 1 && selected < filtered.length - 1 && (
+          <div className="rf-suivant">
+            <button className="rf-btn s" onClick={() => { setSelected(selected + 1); document.querySelector('.rf-plein')?.scrollTo({ top: 0, behavior: 'smooth' }) }}>
+              {(filtered[selected + 1].prenom || (filtered[selected + 1].fullName || '').split(' ').slice(-1)[0])} →
+            </button>
+          </div>
+        )}
+      </main>
     </div>
   )
 }
@@ -2865,27 +2687,38 @@ export default function RetourFormationView({ onBack, pName }) {
     load()
   }, [])
 
+  const groupeOuvert = tab === 'semaine' && category && !loading
+  // Plein écran (03/12) : l'outil recouvre le menu de l'app, « ✕ Quitter » y ramène
+  useEffect(() => {
+    const avant = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = avant }
+  }, [])
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', background: '#fff', border: '1px solid #e5e7eb', borderRadius: 16, overflow: 'hidden', boxShadow: '0 1px 2px rgba(16,24,40,.03)' }}>
-      {/* Header */}
-      <div style={{
+    <div className="rf-plein">
+      <style>{RF_CSS}</style>
+      <div className="rf-plein-barre">
+        <button className="rf-quitter" onClick={onBack}>✕ Quitter</button>
+        <span>Retour de formation</span>
+        <span />
+      </div>
+    <div style={groupeOuvert ? {} : { maxWidth: 1100, margin: '24px auto', background: '#fff', border: '1px solid #e5e7eb', borderRadius: 16, overflow: 'clip' }}>
+      {/* Header (masqué quand un groupe est ouvert : la fiche prend toute la place) */}
+      {!groupeOuvert && <div style={{
         padding: '18px 24px', background: '#ffffff',
         borderBottom: '1px solid #e5e7eb',
         display: 'flex', alignItems: 'center', gap: 14, flexShrink: 0,
       }}>
-        {(tab === 'semaine' ? !category : true) && (
-          <button className="detail-back" onClick={onBack} style={{ marginBottom: 0 }}>← Retour</button>
-        )}
         <div style={{ flex: 1 }}>
           <div style={{ fontSize: 18, fontWeight: 800, color: '#14161a' }}>📝 Retour de formation</div>
           <div style={{ fontSize: 12, color: '#6b7280', marginTop: 2 }}>
             {tab === 'semaine' ? `Fiches de suivi · Semaine du ${getWeekDate()}` : 'Historique des formations'}
           </div>
         </div>
-      </div>
+      </div>}
 
-      {/* Onglets */}
-      <div style={{ display: 'flex', background: '#ffffff', borderBottom: '1px solid #e5e7eb', flexShrink: 0, padding: '0 24px' }}>
+      {/* Onglets (masqués eux aussi quand un groupe est ouvert — « ‹ Groupes » y ramène) */}
+      {!groupeOuvert && <div style={{ display: 'flex', background: '#ffffff', borderBottom: '1px solid #e5e7eb', flexShrink: 0, padding: '0 24px' }}>
         {[['semaine', '📋 Semaine en cours'], ['historique', '📚 Historique']].map(([key, label]) => (
           <button key={key} onClick={() => { setTab(key); if (key === 'semaine') setCategory(null) }} style={{
             padding: '10px 20px', background: 'none', border: 'none',
@@ -2895,9 +2728,9 @@ export default function RetourFormationView({ onBack, pName }) {
             transition: 'all .15s',
           }}>{label}</button>
         ))}
-      </div>
+      </div>}
 
-      <div style={{ padding: '22px 24px' }}>
+      <div style={{ padding: groupeOuvert ? 0 : '22px 24px' }}>
         {tab === 'historique' ? (
           <HistoriqueView trainerName={trainerName} />
         ) : loading ? (
@@ -2908,6 +2741,7 @@ export default function RetourFormationView({ onBack, pName }) {
           <CategorySelector entrees={entrees} onSelect={setCategory} />
         )}
       </div>
+    </div>
     </div>
   )
 }

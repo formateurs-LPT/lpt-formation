@@ -108,6 +108,8 @@ export default function CompteRenduManager({ data }) {
     comprehensionStatus,
     comprehensionNote,
     appreciation,
+    ponctualite,
+    ponctualiteNote,
     commentaireLibre,
     autoEval,
     pointsRank,
@@ -399,6 +401,31 @@ export default function CompteRenduManager({ data }) {
             </div>
           </div>
         )}
+
+        {/* ── Ponctualité (retards / absences notés par le formateur, 03/12) ── */}
+        {ponctualite && (() => {
+          const m = {
+            heure:   { label: 'À l’heure toute la semaine', color: '#16a34a', bg: '#dcfce7', border: '#bbf7d0' },
+            retard:  { label: 'Retards',                    color: '#d97706', bg: '#fef3c7', border: '#fde68a' },
+            absence: { label: 'Absences',                   color: '#dc2626', bg: '#fee2e2', border: '#fecaca' },
+          }[ponctualite]
+          if (!m) return null
+          return (
+            <div>
+              <SectionHead accent={m.color}>Ponctualité</SectionHead>
+              <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 14, padding: '14px 18px' }}>
+                <span style={{ fontSize: 12, fontWeight: 700, padding: '3px 12px', borderRadius: 20, background: m.bg, color: m.color, border: `1px solid ${m.border}` }}>
+                  {m.label}
+                </span>
+                {ponctualiteNote && (
+                  <p style={{ margin: '10px 0 0', fontSize: 13, color: '#475569', lineHeight: 1.7, fontStyle: 'italic', whiteSpace: 'pre-wrap' }}>
+                    « {ponctualiteNote} »
+                  </p>
+                )}
+              </div>
+            </div>
+          )
+        })()}
 
         {/* ── Appréciation globale ── */}
         {appMeta && (

@@ -88,6 +88,8 @@ function RapportContent() {
           comprehensionStatus: snap.comprehension_status  || null,
           comprehensionNote:   snap.comprehension_note    || '',
           appreciation:        snap.appreciation          || null,
+          ponctualite:         snap.ponctualite           || null,
+          ponctualiteNote:     snap.ponctualite_note      || '',
           commentaireLibre:    snap.commentaire_libre     || '',
           autoEval:            autoEvalRows?.[0]?.stats_snapshot?.auto_eval || null,
           pointsRank:          snap.points_rank            || null,
