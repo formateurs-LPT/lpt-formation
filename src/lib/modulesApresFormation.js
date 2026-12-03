@@ -20,7 +20,7 @@ export const MODULE_GROUPES = [
     { id: 'troisieme-paire', nom: 'La troisième paire', fichier: 'troisieme-paire.html' },
   ] },
   { titre: 'Fabrication et tiers payant', modules: [
-    { id: 'transposition', nom: 'La transposition', fichier: 'transposition.html' },
+    { id: 'transposition', nom: 'La transposition', fichier: 'transposition.html', fichierBelgique: 'transposition.html' },
     { id: 'granit', nom: 'Faire un Granit', fichier: 'granit.html' },
   ] },
 ]
@@ -114,9 +114,22 @@ export async function enregistrerResultatModule(collaborateurId, message) {
 // modules sur /mes-modules. Ouverture / fermeture une par une, depuis la fiche
 // du suivi magasin.
 
-export function modulesOuverts(collaborateur) {
+// En Belgique, seuls les modules qui ont une version belge (fichierBelgique,
+// sans 1=1 ni remboursement) sont proposés et visibles ; les autres restent
+// français tant qu'ils n'ont pas été adaptés.
+export function moduleDisponible(module, belgique = false) {
+  return !belgique || !!module.fichierBelgique
+}
+
+export function modulesOuverts(collaborateur, belgique = false) {
   const ids = Array.isArray(collaborateur?.modules_ouverts) ? collaborateur.modules_ouverts : []
-  return MODULES.filter(m => ids.includes(m.id)).map(m => m.id)
+  return MODULES.filter(m => ids.includes(m.id) && moduleDisponible(m, belgique)).map(m => m.id)
+}
+
+/** Quiz (test de positionnement, quiz experts) proposés selon le pays : en
+ * Belgique, seulement ceux marqués pays 'belgique' ; ailleurs, tous les autres. */
+export function quizDisponible(quiz, belgique = false) {
+  return (quiz.pays === 'belgique') === belgique
 }
 
 /** Relit la fiche juste avant d'écrire, pour ne pas écraser une ouverture

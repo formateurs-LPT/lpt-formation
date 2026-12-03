@@ -6,6 +6,7 @@ import { getCollaborateurById, getMagasinIdBySlug, getOrCreateCollaborateurSuivi
 import {
   MODULE_GROUPES, MODULES, NB_FORMATS, niveauPour, etatModules, statutModule,
   getResultatsModules, creerAccesModules, modulesOuverts, changerOuvertureModule, TEST_POSITIONNEMENT_ID,
+  moduleDisponible, quizDisponible,
 } from '@/lib/modulesApresFormation'
 import { TEST_NOM, TOTAL_QUESTIONS, dernierTest, bilanParTheme } from '@/lib/testPositionnement'
 import { QUIZ_LEGENDE } from '@/lib/quizLegende'
@@ -301,7 +302,8 @@ function BlocTest({ collab, resultats, ouverts, enCours, onChangerOuverture }) {
 
 // Quiz expert (Quiz Légende, Tyé un tigre ?, Les bases en Belgique) : ouvert à
 // la demande, score et erreurs corrigées avec l'explication. Un quiz marqué
-// `pays` n'apparaît que sur les fiches des magasins de ce pays.
+// `pays` n'apparaît que sur les fiches des magasins de ce pays, et les quiz sans
+// pays (français : 1=1, remboursements) n'apparaissent pas en Belgique.
 const QUIZ_EXPERTS = [QUIZ_LEGENDE, QUIZ_TIGRE, QUIZ_BASES_BELGIQUE]
 
 function BlocQuizExpert({ quizExpert, collab, resultats, enCours, onChangerOuverture }) {
@@ -428,7 +430,8 @@ export default function ModulesApresFormationSection({ store, collaborateur, cre
   const etats = etatModules(resultats)
   const nbAcquis = MODULES.filter(m => etats[m.id].acquis).length
   const niveau = niveauPour(nbAcquis)
-  const ouverts = modulesOuverts(collab)
+  const belgique = isBelgiqueStore(store.id)
+  const ouverts = modulesOuverts(collab, belgique)
 
   return (
     <div style={{ marginTop: 32 }}>
@@ -439,8 +442,8 @@ export default function ModulesApresFormationSection({ store, collaborateur, cre
         </div>
       </div>
       <BlocAcces collab={collab} onCree={charger} />
-      <BlocTest collab={collab} resultats={resultats} ouverts={ouverts} enCours={moduleEnCours} onChangerOuverture={changerOuverture} />
-      {QUIZ_EXPERTS.filter(q => !q.pays || (q.pays === 'belgique') === isBelgiqueStore(store.id)).map(q => (
+      {!belgique && <BlocTest collab={collab} resultats={resultats} ouverts={ouverts} enCours={moduleEnCours} onChangerOuverture={changerOuverture} />}
+      {QUIZ_EXPERTS.filter(q => quizDisponible(q, belgique)).map(q => (
         <BlocQuizExpert key={q.id} quizExpert={q} collab={collab} resultats={resultats} enCours={moduleEnCours} onChangerOuverture={changerOuverture} />
       ))}
       <p style={{ fontSize: 12.5, color: 'var(--text-m)', margin: '0 0 14px', lineHeight: 1.5 }}>
@@ -448,7 +451,7 @@ export default function ModulesApresFormationSection({ store, collaborateur, cre
       </p>
       {erreurOuverture && <div style={{ fontSize: 12.5, color: '#f87171', marginBottom: 10 }}>{erreurOuverture}</div>}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-        {MODULE_GROUPES.map(groupe => (
+        {MODULE_GROUPES.map(groupe => ({ ...groupe, modules: groupe.modules.filter(m => moduleDisponible(m, belgique)) })).filter(groupe => groupe.modules.length).map(groupe => (
           <div key={groupe.titre}>
             <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-m)', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>{groupe.titre}</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>

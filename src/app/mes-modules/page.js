@@ -6,7 +6,7 @@ import { apiGetCollaborateurByLogin, apiChangerCode, getCollaborateurById } from
 import {
   MODULE_GROUPES, MODULES, NB_FORMATS, niveauPour, prochainNiveau,
   etatModules, statutModule, getResultatsModules, enregistrerResultatModule, modulesOuverts,
-  changerOuvertureModule, cheminModule,
+  changerOuvertureModule, cheminModule, quizDisponible,
 } from '@/lib/modulesApresFormation'
 import { isBelgiqueStore } from '@/lib/storeFollowupData'
 import { QUIZ_POSITIONNEMENT } from '@/lib/testPositionnement'
@@ -392,8 +392,15 @@ function MesResultats({ resultats, onOuvrir }) {
   )
 }
 
-function LigneModule({ module, etat, onOuvrir }) {
+function LigneModule({ module, etat, onOuvrir, verrouille }) {
   const statut = STATUTS[statutModule(etat)]
+  if (verrouille) return (
+    <div className="mm-rangee" aria-disabled="true" style={{ cursor: 'default', opacity: 0.45 }}>
+      <IconeModule id={module.id} />
+      <div style={{ flex: 1, minWidth: 0, fontSize: 17, color: '#000', letterSpacing: '-0.01em', lineHeight: 1.25 }}>{module.nom}</div>
+      <span aria-label="Verrouillé" style={{ fontSize: 17, flexShrink: 0 }}>🔒</span>
+    </div>
+  )
   return (
     <button onClick={onOuvrir} className="mm-rangee">
       <IconeModule id={module.id} />
@@ -558,13 +565,15 @@ function Dashboard({ session, onLogout }) {
 
   const charger = useCallback(async () => {
     const [fiche, res] = await Promise.all([getCollaborateurById(session.id), getResultatsModules(session.id)])
-    setOuverts(modulesOuverts(fiche))
-    setQuizOuverts(QUIZ.filter(q => Array.isArray(fiche?.modules_ouverts) && fiche.modules_ouverts.includes(q.id)))
-    setResultats(res)
+    let estBelge = false
     if (fiche?.magasin_id) {
       const magasins = await sbSelect('magasins', `id=eq.${fiche.magasin_id}&select=slug`)
-      setBelgique(isBelgiqueStore(magasins?.[0]?.slug))
+      estBelge = isBelgiqueStore(magasins?.[0]?.slug)
     }
+    setBelgique(estBelge)
+    setOuverts(modulesOuverts(fiche, estBelge))
+    setQuizOuverts(QUIZ.filter(q => quizDisponible(q, estBelge) && Array.isArray(fiche?.modules_ouverts) && fiche.modules_ouverts.includes(q.id)))
+    setResultats(res)
   }, [session.id])
 
   useEffect(() => { charger() }, [charger])
@@ -618,7 +627,11 @@ function Dashboard({ session, onLogout }) {
 
   const etats = etatModules(resultats || [])
   const nbAcquis = ouverts.filter(id => etats[id]?.acquis).length
-  const moduleActif = MODULES.find(m => m.id === moduleOuvert && ouverts.includes(m.id))
+  // Belgique : tant que le quiz « Les bases » est ouvert et jamais terminé, il
+  // passe avant les modules (ouverts mais verrouillés).
+  const modulesVerrouilles = belgique && resultats !== null
+    && quizOuverts.some(q => q.id === QUIZ_BASES_BELGIQUE.id) && !QUIZ_BASES_BELGIQUE.dernier(resultats)
+  const moduleActif = modulesVerrouilles ? null : MODULES.find(m => m.id === moduleOuvert && ouverts.includes(m.id))
   const groupesVisibles = MODULE_GROUPES
     .map(g => ({ ...g, modules: g.modules.filter(m => ouverts.includes(m.id)) }))
     .filter(g => g.modules.length)
@@ -656,14 +669,18 @@ function Dashboard({ session, onLogout }) {
             </div>
           ) : (
             <>
-              <CarteNiveau nbAcquis={nbAcquis} nbOuverts={ouverts.length} />
+              {modulesVerrouilles ? (
+                <p style={{ fontSize: 15, color: '#3a3a3c', margin: '0 16px 16px', lineHeight: 1.45 }}>
+                  🔒 Fais d&apos;abord le quiz « {QUIZ_BASES_BELGIQUE.nom} » : tes modules se débloquent dès que tu l&apos;as terminé.
+                </p>
+              ) : <CarteNiveau nbAcquis={nbAcquis} nbOuverts={ouverts.length} />}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 28 }}>
                 {groupesVisibles.map(groupe => (
                   <section key={groupe.titre}>
                     <div className="mm-section-titre">{groupe.titre}</div>
                     <div className="mm-groupe">
                       {groupe.modules.map(m => (
-                        <LigneModule key={m.id} module={m} etat={etats[m.id]} onOuvrir={() => setModuleOuvert(m.id)} />
+                        <LigneModule key={m.id} module={m} etat={etats[m.id]} verrouille={modulesVerrouilles} onOuvrir={() => setModuleOuvert(m.id)} />
                       ))}
                     </div>
                   </section>
