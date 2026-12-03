@@ -2,7 +2,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import Image from 'next/image'
-import { sbSelect, sbUpdate, sbDelete, getSharedState, parseSessionHistorySummary, getRuntimeSessionCode, SESSION_CODE } from '@/lib/supabase'
+import { sbSelect, sbUpdate, sbDelete, getSharedState, parseSessionHistorySummary, getRuntimeSessionCode, SESSION_CODE, getActiveSessionCode, compterReponsesPrecedentes, effacerReponsesPrecedentes } from '@/lib/supabase'
 import StoreFollowupView from './StoreFollowupView'
 import OnboardingView from './OnboardingView'
 import OnboardingViewBelgique from './OnboardingViewBelgique'
@@ -24,7 +24,7 @@ import AuditFormateursView from './AuditFormateursView'
 import AuditFormateursReporting from './AuditFormateursReporting'
 import AtelierSimulation from './atelier/AtelierSimulation'
 import ApprendreAvecLipto, { PAYS as PAYS_LIPTO, MODES as MODES_LIPTO } from './apprendre/ApprendreAvecLipto'
-import AtelierApercu from './atelier/AtelierApercu'
+import AtelierApercu, { demarrerSeance } from './atelier/AtelierApercu'
 import { chargerProjet, chargerEnLigne } from '@/lib/atelierSimulationApi'
 import { peutUtiliserAtelier } from '@/lib/atelierSimulation'
 import AtelierTunnelSav from './tunnelSav/AtelierTunnelSav'
@@ -1388,7 +1388,25 @@ export default function Dashboard({ pName, onLaunchModule, onOpenRoom, onOpenTv,
       // La version envoyée depuis l'atelier ; à défaut, le projet de l'atelier
       const projet = (s.enLigne && await chargerEnLigne(s.enLigne)) || (s.projet && await chargerProjet(s.projet))
       if (!projet) return onToast(`« ${s.titre} » n’est pas disponible pour le moment.`)
-      setSimulationLipto({ projet, jeu: { mode, etiquette: `${PAYS_LIPTO[pays].formation} · ${s.titre} · ${MODES_LIPTO[mode].nom}` } })
+      const etiquette = `${PAYS_LIPTO[pays].formation} · ${s.titre} · ${MODES_LIPTO[mode].nom}`
+      // En formation (03/12) : le jeu passe sur le diffuseur et les téléphones
+      // de la salle ouverte du formateur (relue sur le serveur, jamais une
+      // ancienne salle mémorisée). Sans salle ouverte : jeu sur l'écran seul.
+      const salle = await getLiveTrainerRoomCode(trainerLoginFromDisplayName(pName), pName).catch(() => '')
+      if (!isDynamicRoomCode(salle)) {
+        onToast('Aucune salle ouverte : la simulation se joue sur votre écran seulement.')
+        return setSimulationLipto({ projet, jeu: { mode, etiquette } })
+      }
+      const seance = { sessionCode: salle, moduleId: `lipto-${s.id}`, partie: Date.now().toString(36) }
+      if (mode === 'score') {
+        const avant = await compterReponsesPrecedentes(seance.sessionCode, seance.moduleId).catch(() => ({ reponses: 0 }))
+        if (avant.reponses > 0) {
+          if (!window.confirm(`Une partie précédente de « ${s.titre} » a déjà ${avant.reponses} réponse(s) dans cette salle. Les effacer pour repartir de zéro ?`)) return
+          await effacerReponsesPrecedentes(seance.sessionCode, seance.moduleId)
+        }
+      }
+      await demarrerSeance(seance)
+      setSimulationLipto({ projet, jeu: { mode, seance, etiquette } })
     } catch {
       onToast('Impossible de charger la simulation. Vérifiez la connexion.')
     }

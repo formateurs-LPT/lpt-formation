@@ -12,6 +12,7 @@ import { FreeQuizParticipant } from '@/components/FreeQuizGame'
 import AutoEvalParticipant from '@/components/AutoEvalParticipant'
 import { useParticipantPresence } from '@/lib/useParticipantPresence'
 import { saveModuleQuizAnswer } from '@/lib/formationSave'
+import LiptoJeuTel from '@/components/apprendre/LiptoJeuTel'
 import { generatePin } from '@/lib/pin'
 import { resolveParticipantName, normalizeNameKey, loadEntreesList, entreeDisplayName, extractPrenom } from '@/lib/participantNames'
 import { mergeRoomSharedField } from '@/lib/roomSharedState'
@@ -6339,6 +6340,9 @@ function ParticipantModuleContent({ forcedModule, forcedPage, pName, sharedState
       {/* Planning prioritaire : écrase tout si le formateur diffuse le planning */}
       {tvScreen === 'planning' && planningDay
         ? <ParticipantPlanningScreen planningDay={planningDay} />
+        // Apprendre avec Lipto (03/12) : le téléphone suit le jeu diffusé (lipto_jeu)
+        : activeModule?.startsWith('lipto-')
+          ? <LiptoJeuTel jeu={sharedState?.lipto_jeu} pName={pName} moduleId={activeModule} />
         : isLobby
           ? <ParticipantModuleLobby moduleLabel={moduleData?.label || ''} moduleSub={moduleData?.sub || ''} />
           : isResults

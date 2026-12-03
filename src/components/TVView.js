@@ -22,6 +22,7 @@ import { tauxParFamille, statutFamille, themeForAnswer, FAMILLE_LABELS } from '@
 import { chargerChronoQuiz, classerQuiz, meilleureSerieDuQuiz } from '@/lib/quizClassement'
 import { estCalculOrdonnance, reponseOrdonnanceFill } from '@/lib/quizReponseAttendue'
 import { TVSimulationScene, TVSimulationLobby } from '@/components/TVSimulation'
+import { DiffuseurLipto } from '@/components/atelier/AtelierApercu'
 
 const OPTION_COLORS = ['#ef4444', '#3b82f6', '#f59e0b', '#22c55e']
 
@@ -9854,7 +9855,8 @@ export default function TVView() {
 
   // Module actif mais inconnu du JS courant → rechargement pour obtenir le dernier bundle
   // 'reveil-acquis' n'est pas dans MODULE_DATA (géré via faq_journee) — ne jamais return null
-  if (!loading && activeModule && !moduleData && activeModule !== 'reveil-acquis') {
+  // (jeux « lipto-… » d'Apprendre avec Lipto : contenu dans l'état partagé, pas dans MODULE_DATA)
+  if (!loading && activeModule && !moduleData && activeModule !== 'reveil-acquis' && !activeModule.startsWith('lipto-')) {
     if (typeof window !== 'undefined') {
       const key = `tv_reload_for_${activeModule}`
       if (!sessionStorage.getItem(key)) {
@@ -10032,6 +10034,9 @@ export default function TVView() {
       <div style={{ height: '100dvh', overflow: 'hidden', position: 'relative', background: '#020d1f' }}>
         {loading ? (
           <WelcomeScreen />
+        ) : activeModule?.startsWith('lipto-') ? (
+          // Apprendre avec Lipto (03/12) : le jeu suit l'écran du formateur (lipto_jeu)
+          <DiffuseurLipto jeu={sharedState?.lipto_jeu} seance={{ sessionCode, moduleId: activeModule }} />
         ) : activeModule === 'offres' && sharedState?.offres_traitements ? (
           <TVTraitementsVerres belgique={!!sharedState?.session_belgique} />
         ) : activeModule === 'offres' && sharedState?.offres_aminci ? (

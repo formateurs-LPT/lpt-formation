@@ -6,7 +6,8 @@
 // formation depuis « Apprendre avec Lipto » (02/12). Le groupe répond, le
 // formateur saisit la réponse ; en mode score, les bonnes réponses sont
 // comptées et le score s'affiche à la fin.
-import { useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { setRoomSharedState, sbSelect, sbUpdate, effacerReponsesPrecedentes } from '@/lib/supabase'
 import Lipto from '@/components/lipto/Lipto'
 import { THEMES_TEL } from '@/lib/themeTelephone'
 import { TYPES_CASE, reglage, nombreFr, qcmMultiple, PD_LIPTO } from '@/lib/atelierSimulation'
@@ -16,19 +17,18 @@ const NAVY = '#03112a', OR = '#c9a227', VERT = '#4ade80'
 const LETTRES = 'ABCDEF'
 const SALLE = '/assets/magasins/salle-examen.webp'
 // Espaces insécables avant « ? ! : ; » : jamais un « ? » seul à la ligne
-const fr = t => (t || '').replace(/ ([?!:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0')
+export const fr = t => (t || '').replace(/ ([?!:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0')
 
 export default function AtelierApercu({ projet, depart, onFermer, onEditer, jeu = null }) {
   const { cases } = projet
   const departs = Object.values(cases).filter(c => c.type === 'depart')
   const [etat, setEtat] = useState({ id: null, etape: 'scene', manque: null })
   const [historique, setHistorique] = useState([])
-  // Mode score : résultat de chaque question jouée (id de case → 'juste' | 'faux')
+  // En formation (jeu.seance) : chaque question jouée reçoit un numéro
+  // (question_idx des réponses des téléphones)
+  const seance = jeu?.seance || null
   const modeScore = jeu?.mode === 'score'
-  const [points, setPoints] = useState({})
-  const noter = (id, v) => setPoints(p => ({ ...p, [id]: v }))
-  const bonnes = Object.values(points).filter(v => v === 'juste').length
-  const jouees = Object.keys(points).length
+  const numeroQ = useRef(0)
 
   // replique : la réplique choisie par le formateur, que Lipto dit à l'écran
   const aller = (id, depuis, garder = true, replique = null) => {
@@ -36,7 +36,7 @@ export default function AtelierApercu({ projet, depart, onFermer, onEditer, jeu 
     if (garder && etat.id) setHistorique(h => [...h, etat])
     if (!c) return setEtat({ id: null, etape: 'scene', manque: depuis, replique })
     if (c.type === 'depart') return aller(c.suites[0], c.id, false)
-    setEtat({ id, etape: 'scene', manque: null, replique })
+    setEtat({ id, etape: 'scene', manque: null, replique, ...(c.type === 'question' ? { q: numeroQ.current++ } : {}) })
   }
 
   useEffect(() => {
@@ -45,73 +45,73 @@ export default function AtelierApercu({ projet, depart, onFermer, onEditer, jeu 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // Fermer : en séance, le diffuseur et les téléphones reviennent à l'accueil
+  const fermer = async () => {
+    if (seance) await quitterSeance(seance)
+    onFermer()
+  }
+
   useEffect(() => {
-    const touche = e => { if (e.key === 'Escape') onFermer() }
+    const touche = e => { if (e.key === 'Escape') fermer() }
     window.addEventListener('keydown', touche)
     return () => window.removeEventListener('keydown', touche)
-  }, [onFermer])
+  })
 
   const c = etat.id ? cases[etat.id] : null
   const correction = etat.etape === 'correction'
   const retour = () => { const h = [...historique]; const p = h.pop(); setHistorique(h); if (p) setEtat(p) }
-  const recommencer = () => { setHistorique([]); setPoints({}); setEtat({ id: null, etape: 'scene', manque: null }); if (departs.length === 1) aller(departs[0].id, null, false) }
+  const recommencer = async () => {
+    if (seance && modeScore) {
+      if (!window.confirm('Recommencer la simulation ? Les réponses et le classement de cette partie seront effacés.')) return
+      await effacerReponsesPrecedentes(seance.sessionCode, seance.moduleId).catch(() => {})
+    }
+    numeroQ.current = 0
+    setHistorique([]); setEtat({ id: null, etape: 'scene', manque: null })
+    if (departs.length === 1) aller(departs[0].id, null, false)
+  }
 
-  let contenu, actions
+  // contenu : l'écran (celui du diffuseur) ; vue : sa description, envoyée au
+  // diffuseur et aux téléphones en séance (cf. DiffuseurLipto, LiptoJeuTel)
+  let contenu, actions, vue
   // Le formateur a choisi une réplique : Lipto la dit sur le diffuseur. Si la
   // case suivante a déjà sa phrase (ou est une question sans phrase, qui la
   // reprend), rien à ajouter ; sinon une scène « Lipto parle » s'intercale.
   const reprendReplique = c && (c.type === 'lipto' || c.type === 'question')
   if (etat.replique && !etat.repliqueVue && !reprendReplique) {
     const r = etat.replique
-    contenu = <Scene c={{ type: 'lipto', bulle: r.texte, pose: 'reflexion', fond: r.fond }} correction={false} key={'replique' + historique.length} />
+    vue = { g: 'scene', c: { type: 'lipto', bulle: r.texte, pose: 'reflexion', fond: r.fond }, correction: false }
+    contenu = <Scene c={vue.c} correction={false} key={'replique' + historique.length} />
     actions = <Bouton plein onClick={() => setEtat({ ...etat, repliqueVue: true })}>Scène suivante →</Bouton>
   } else if (!c && !etat.manque) {
+    vue = { g: 'attente' }
     contenu = <ChoixScenario departs={departs} onChoix={d => aller(d.id, null, false)} />
     actions = null
   } else if (!c) {
     const source = cases[etat.manque]
-    contenu = (
-      <Ecran fond="/assets/magasins/magasin-tables.webp">
-        <Centre>
-          <Lipto pose="reflexion" taille={180} t={THEMES_TEL.clair} />
-          <div style={{ fontSize: '2.6cqw', fontWeight: 800, marginTop: '1.5cqw' }}>La suite n’est pas encore écrite</div>
-          <div style={{ fontSize: '1.5cqw', opacity: 0.8, marginTop: 6 }}>Ajoute une case après « {source ? TYPES_CASE[source.type].nom : 'cette case'} » dans l’éditeur.</div>
-        </Centre>
-      </Ecran>
-    )
+    vue = { g: 'manque' }
+    contenu = <EcranManque detail={jeu ? null : `Ajoute une case après « ${source ? TYPES_CASE[source.type].nom : 'cette case'} » dans l’éditeur.`} />
     actions = <>{source && onEditer && <Bouton plein onClick={() => onEditer(source.id)}>Aller à cette case dans l’éditeur</Bouton>}<Bouton onClick={recommencer}>↺ Recommencer</Bouton></>
   } else if (c.type === 'fin') {
-    contenu = (
-      <Ecran fond="/assets/magasins/magasin-10-minutes.webp">
-        <Centre>
-          <Lipto pose="bravo" anim="celebration" confettis taille={200} t={THEMES_TEL.clair} />
-          <div style={{ fontSize: '3cqw', fontWeight: 800, marginTop: '1.5cqw' }}>🏁 Fin de la simulation</div>
-          {c.message && <div style={{ fontSize: '1.7cqw', opacity: 0.85, marginTop: 8 }}>{c.message}</div>}
-          {modeScore && (
-            <div style={{ marginTop: '2cqw', background: 'rgba(3,17,42,0.7)', border: `2px solid ${OR}`, borderRadius: '1.4cqw', padding: '1.2cqw 3cqw' }}>
-              <div style={{ fontSize: '1.2cqw', letterSpacing: 4, textTransform: 'uppercase', color: OR, fontWeight: 800 }}>🏆 Score de l’équipe</div>
-              <div style={{ fontSize: '4.4cqw', fontWeight: 900, lineHeight: 1.1, marginTop: '0.4cqw' }}>{bonnes} / {jouees}</div>
-              <div style={{ fontSize: '1.5cqw', opacity: 0.85 }}>bonne{bonnes > 1 ? 's' : ''} réponse{bonnes > 1 ? 's' : ''}</div>
-            </div>
-          )}
-        </Centre>
-      </Ecran>
-    )
+    vue = { g: 'fin', message: c.message || '' }
+    contenu = <EcranFin message={c.message} seance={modeScore ? seance : null} />
     actions = <Bouton plein onClick={recommencer}>↺ Recommencer</Bouton>
   } else if (c.type === 'examen') {
+    vue = { g: 'examen', duree: c.duree }
     contenu = <Examen key={etat.id + historique.length} duree={c.duree} />
     actions = <Bouton plein onClick={() => aller(c.suites[0], c.id)}>Lipto revient →</Bouton>
   } else if (c.type === 'choix') {
     const precedente = historique.length ? cases[historique[historique.length - 1].id] : null
+    const fondChoix = precedente?.fondCorrection || precedente?.fond || '/assets/magasins/magasin-comptoir.webp'
+    vue = { g: 'choix', fond: fondChoix }
     contenu = (
-      <Ecran fond={precedente?.fondCorrection || precedente?.fond || '/assets/magasins/magasin-comptoir.webp'}>
+      <Ecran fond={fondChoix}>
         <div style={{ position: 'absolute', inset: 0, background: 'rgba(3,17,42,0.72)' }} />
         <div style={{ position: 'absolute', inset: '7cqw 8cqw', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-          <div style={{ fontSize: '1.2cqw', letterSpacing: 4, textTransform: 'uppercase', color: OR, fontWeight: 800 }}>Écran formateur · choix</div>
+          <div style={{ fontSize: '1.2cqw', letterSpacing: 4, textTransform: 'uppercase', color: OR, fontWeight: 800 }}>Écran formateur · choix{seance ? ' · le diffuseur montre Lipto qui réfléchit' : ''}</div>
           <div style={{ fontSize: '3cqw', fontWeight: 800, margin: '0.6cqw 0 2cqw' }}>Que répond Lipto ?</div>
           <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(c.repliques.length, 2)}, 1fr)`, gap: '1.4cqw' }}>
             {c.repliques.map((r, i) => (
-              <button key={i} onClick={() => aller(c.suites[i], c.id, true, { texte: r.texte, fond: precedente?.fondCorrection || precedente?.fond || '/assets/magasins/magasin-comptoir.webp' })} className="aa-replique">
+              <button key={i} onClick={() => aller(c.suites[i], c.id, true, { texte: r.texte, fond: fondChoix })} className="aa-replique">
                 <span style={{ fontSize: '1.1cqw', letterSpacing: 2, textTransform: 'uppercase', color: OR, fontWeight: 800 }}>Réplique {i + 1}</span>
                 <span style={{ fontSize: '1.9cqw', fontWeight: 700, lineHeight: 1.3 }}>{fr(`« ${r.texte || '…'} »`)}</span>
               </button>
@@ -122,30 +122,37 @@ export default function AtelierApercu({ projet, depart, onFermer, onEditer, jeu 
     )
     actions = <span style={{ color: 'rgba(255,255,255,0.7)', fontSize: 14 }}>Clique sur une réplique : Lipto la dira à la scène suivante.</span>
   } else {
-    // On répond soi-même pendant le test (comme un collaborateur sur son téléphone)
-    const reponse = etat.reponse || null
-    const repondu = aRepondu(c, reponse)
     const cAffichee = etat.replique && !c.bulle?.trim() ? { ...c, bulle: etat.replique.texte } : c
-    contenu = <Scene c={cAffichee} correction={correction} reponse={reponse} onReponse={rep => setEtat(e => ({ ...e, reponse: rep }))} key={etat.id + etat.etape} />
-    const v = c.type === 'question' && correction ? verdict(c, reponse) : null
+    vue = { g: 'scene', c: cAffichee, correction, q: etat.q }
     const suivante = <Bouton plein onClick={() => aller(c.suites[0], c.id)}>Scène suivante →</Bouton>
-    actions = c.type === 'question' && !correction
-      ? <>
-          <Bouton onClick={() => { if (modeScore) noter(c.id, 'faux'); setEtat({ ...etat, reponse: null, etape: 'correction' }) }}>{modeScore ? 'Pas de réponse (compte faux)' : 'Voir la correction sans répondre'}</Bouton>
-          <Bouton plein desactive={!repondu} onClick={() => {
-            const r = verdict(c, reponse)
-            if (modeScore && r !== 'a-valider') noter(c.id, r)
-            setEtat({ ...etat, etape: 'correction' })
-          }}>{jeu ? 'Valider la réponse' : 'Valider ma réponse'}</Bouton>
-        </>
-      // Réponse libre sans mots obligatoires : le formateur tranche
-      : modeScore && v === 'a-valider' && !points[c.id]
+    if (seance) {
+      // En formation : les collaborateurs répondent sur leur téléphone
+      contenu = <Scene c={cAffichee} correction={correction} diffuseur key={etat.id + etat.etape} />
+      actions = c.type !== 'question' ? suivante
+        : !correction
+          ? <><SuiviReponses seance={seance} q={etat.q} score={modeScore} /><Bouton plein onClick={() => setEtat({ ...etat, etape: 'correction' })}>Afficher la correction</Bouton></>
+          : <><ValidationReponses seance={seance} q={etat.q} c={c} score={modeScore} />{suivante}</>
+    } else {
+      // Test dans l'atelier : on répond soi-même (comme un collaborateur sur son téléphone)
+      const reponse = etat.reponse || null
+      const repondu = aRepondu(c, reponse)
+      contenu = <Scene c={cAffichee} correction={correction} reponse={reponse} onReponse={rep => setEtat(e => ({ ...e, reponse: rep }))} key={etat.id + etat.etape} />
+      actions = c.type === 'question' && !correction
         ? <>
-            <Bouton onClick={() => noter(c.id, 'faux')}>✗ Je refuse</Bouton>
-            <Bouton plein onClick={() => noter(c.id, 'juste')}>✓ Je valide</Bouton>
+            <Bouton onClick={() => setEtat({ ...etat, reponse: null, etape: 'correction' })}>Voir la correction sans répondre</Bouton>
+            <Bouton plein desactive={!repondu} onClick={() => setEtat({ ...etat, etape: 'correction' })}>Valider ma réponse</Bouton>
           </>
         : suivante
+    }
   }
+
+  // En séance : le diffuseur et les téléphones suivent l'écran du formateur
+  const cle = `${historique.length}-${etat.id}-${etat.etape}-${vue.g}-${etat.repliqueVue ? 1 : 0}`
+  useEffect(() => {
+    if (!seance) return
+    setRoomSharedState({ lipto_jeu: { partie: seance.partie, titre: projet.titre, mode: jeu.mode, cle, vue } }, seance.sessionCode).catch(() => {})
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cle])
 
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: jeu ? 400 : 60, background: 'rgba(3,17,42,0.94)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, padding: 20 }}>
@@ -154,9 +161,9 @@ export default function AtelierApercu({ projet, depart, onFermer, onEditer, jeu 
         <span style={{ fontSize: 12, letterSpacing: 3, textTransform: 'uppercase', color: OR, fontWeight: 800 }}>{jeu ? jeu.etiquette : `Test · ${projet.titre}`}</span>
         <span style={{ flex: 1 }} />
         {jeu
-          ? <span style={{ fontSize: 14, fontWeight: 800, color: '#fff', background: 'rgba(255,255,255,0.12)', borderRadius: 20, padding: '5px 14px' }}>{modeScore ? `🏆 Mode score · ${bonnes} / ${jouees}` : '🎮 Mode libre'}</span>
+          ? <span style={{ fontSize: 14, fontWeight: 800, color: '#fff', background: 'rgba(255,255,255,0.12)', borderRadius: 20, padding: '5px 14px' }}>{modeScore ? '🏆 Mode score' : '🎮 Mode libre'}{seance ? ' · 📺 diffusé' : ''}</span>
           : <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)' }}>Aperçu du diffuseur · rien n’est envoyé aux téléphones</span>}
-        <button onClick={onFermer} style={{ ...styleBouton, background: 'rgba(255,255,255,0.12)', color: '#fff', border: 'none' }}>Fermer ✕</button>
+        <button onClick={fermer} style={{ ...styleBouton, background: 'rgba(255,255,255,0.12)', color: '#fff', border: 'none' }}>Fermer ✕</button>
       </div>
       <div className="aa-cadre">{contenu}</div>
       <div style={{ width: 'min(1180px, 94vw, calc((100vh - 150px) * 16 / 9))', display: 'flex', alignItems: 'center', gap: 10, minHeight: 44 }}>
@@ -167,6 +174,173 @@ export default function AtelierApercu({ projet, depart, onFermer, onEditer, jeu 
     </div>
   )
 }
+
+// ── En formation (03/12) : le jeu passe sur le diffuseur et les téléphones ──
+// Démarrage : le module de la salle devient « lipto-<simulation> » ; le
+// diffuseur et les téléphones affichent alors lipto_jeu (état partagé).
+export async function demarrerSeance(seance) {
+  await setRoomSharedState({ tv_screen: null, quiz_show_correction: false, lipto_jeu: null }, seance.sessionCode).catch(() => {})
+  await sbUpdate('sessions', { active_module: seance.moduleId, module_page: 1 }, `code=eq.${encodeURIComponent(seance.sessionCode)}`)
+}
+async function quitterSeance(seance) {
+  await sbUpdate('sessions', { active_module: null, module_page: 0 }, `code=eq.${encodeURIComponent(seance.sessionCode)}`).catch(() => {})
+  await setRoomSharedState({ lipto_jeu: null }, seance.sessionCode).catch(() => {})
+}
+
+// Réponses des téléphones à une question (relues toutes les 2 s)
+function useReponses(seance, q, actif = true) {
+  const [lignes, setLignes] = useState([])
+  useEffect(() => {
+    if (!seance || q == null || !actif) return
+    let vivant = true
+    const lire = () => sbSelect('quiz_answers', `session_code=eq.${encodeURIComponent(seance.sessionCode)}&module_id=eq.${encodeURIComponent(seance.moduleId)}&question_idx=eq.${q}&select=id,collaborateur,is_correct,answer`)
+      .then(r => { if (vivant) setLignes(r || []) }).catch(() => {})
+    lire()
+    const t = setInterval(lire, 2000)
+    return () => { vivant = false; clearInterval(t) }
+  }, [seance, q, actif])
+  return [lignes, setLignes]
+}
+export const lireReponse = l => { try { return JSON.parse(l.answer || '{}') } catch { return {} } }
+
+function SuiviReponses({ seance, q, score }) {
+  const [lignes] = useReponses(seance, q, score)
+  if (!score) return <span style={{ color: 'rgba(255,255,255,0.7)', fontSize: 14 }}>Mode libre : les collaborateurs répondent, rien n’est enregistré.</span>
+  return (
+    <span style={{ color: '#fff', fontSize: 14 }} title={lignes.map(l => l.collaborateur).join(', ')}>
+      📱 <b>{lignes.length}</b> réponse{lignes.length > 1 ? 's' : ''}{lignes.length ? ` · ${lignes.map(l => l.collaborateur.split(' ')[0]).join(', ')}` : ' pour l’instant'}
+    </span>
+  )
+}
+
+// Correction : le formateur valide les réponses rédigées que l'app ne peut pas trancher
+function ValidationReponses({ seance, q, score }) {
+  const [lignes, setLignes] = useReponses(seance, q, score)
+  if (!score) return null
+  const aValider = lignes.filter(l => lireReponse(l).verdict === 'a-valider')
+  const bonnes = lignes.filter(l => l.is_correct).length
+  const trancher = async (l, juste) => {
+    const a = lireReponse(l)
+    setLignes(ls => ls.map(x => x.id === l.id ? { ...x, is_correct: juste, answer: JSON.stringify({ ...a, verdict: juste ? 'juste' : 'faux' }) } : x))
+    await sbUpdate('quiz_answers', { is_correct: juste, answer: JSON.stringify({ ...a, verdict: juste ? 'juste' : 'faux' }) }, `id=eq.${l.id}`).catch(() => {})
+  }
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: 'flex-end', color: '#fff', fontSize: 14 }}>
+      {aValider.length > 0 ? (
+        <div style={{ position: 'relative' }}>
+          <details className="aa-valider" open>
+            <summary>✍️ {aValider.length} réponse{aValider.length > 1 ? 's' : ''} à valider</summary>
+            <div className="aa-valider-liste">
+              {aValider.map(l => (
+                <div key={l.id} className="aa-valider-ligne">
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <b>{l.collaborateur}</b>
+                    <div style={{ opacity: 0.85, whiteSpace: 'pre-line', marginTop: 2 }}>{resumeReponse(lireReponse(l).rep)}</div>
+                  </div>
+                  <button onClick={() => trancher(l, false)} className="aa-mini" style={{ background: '#fee2e2', color: '#b91c1c' }}>✗</button>
+                  <button onClick={() => trancher(l, true)} className="aa-mini" style={{ background: '#dcfce7', color: '#15803d' }}>✓</button>
+                </div>
+              ))}
+            </div>
+          </details>
+        </div>
+      ) : <span>📱 {bonnes} / {lignes.length} bonne{bonnes > 1 ? 's' : ''} réponse{bonnes > 1 ? 's' : ''}</span>}
+    </div>
+  )
+}
+const resumeReponse = rep => !rep ? '—' : rep.texte ?? (rep.cases ? rep.cases.filter(x => x?.trim()).join(' · ') : rep.nombre ?? '—')
+
+// Classement de la partie (mode score) : bonnes réponses par collaborateur
+export function Classement({ seance }) {
+  const [lignes, setLignes] = useState([])
+  useEffect(() => {
+    let vivant = true
+    const lire = () => sbSelect('quiz_answers', `session_code=eq.${encodeURIComponent(seance.sessionCode)}&module_id=eq.${encodeURIComponent(seance.moduleId)}&question_idx=lt.100&select=collaborateur,is_correct`)
+      .then(r => { if (vivant) setLignes(r || []) }).catch(() => {})
+    lire()
+    const t = setInterval(lire, 4000)
+    return () => { vivant = false; clearInterval(t) }
+  }, [seance.sessionCode, seance.moduleId])
+  const parNom = {}
+  for (const l of lignes) {
+    const x = parNom[l.collaborateur] || (parNom[l.collaborateur] = { nom: l.collaborateur, bonnes: 0, total: 0 })
+    x.total += 1; if (l.is_correct) x.bonnes += 1
+  }
+  const liste = Object.values(parNom).sort((a, b) => b.bonnes - a.bonnes || a.nom.localeCompare(b.nom))
+  if (!liste.length) return null
+  return (
+    <div style={{ marginTop: '1.6cqw', background: 'rgba(3,17,42,0.75)', border: `2px solid ${OR}`, borderRadius: '1.4cqw', padding: '1.2cqw 2.4cqw', minWidth: '34cqw', maxHeight: '22cqw', overflowY: 'auto', textAlign: 'left' }}>
+      <div style={{ fontSize: '1.1cqw', letterSpacing: 4, textTransform: 'uppercase', color: OR, fontWeight: 800, textAlign: 'center' }}>🏆 Classement</div>
+      {liste.map((x, i) => (
+        <div key={x.nom} style={{ display: 'flex', alignItems: 'center', gap: '1cqw', marginTop: '0.6cqw', fontSize: '1.6cqw', fontWeight: 700 }}>
+          <span style={{ width: '2.4cqw', textAlign: 'center' }}>{['🥇', '🥈', '🥉'][i] || i + 1}</span>
+          <span style={{ flex: 1 }}>{x.nom}</span>
+          <span style={{ color: OR }}>{x.bonnes} / {x.total}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function EcranFin({ message, seance }) {
+  return (
+    <Ecran fond="/assets/magasins/magasin-10-minutes.webp">
+      <Centre>
+        <Lipto pose="bravo" anim="celebration" confettis taille={seance ? 150 : 200} t={THEMES_TEL.clair} />
+        <div style={{ fontSize: '3cqw', fontWeight: 800, marginTop: '1.2cqw' }}>🏁 Fin de la simulation</div>
+        {message && <div style={{ fontSize: '1.7cqw', opacity: 0.85, marginTop: 8 }}>{message}</div>}
+        {seance && <Classement seance={seance} />}
+      </Centre>
+    </Ecran>
+  )
+}
+
+function EcranManque({ detail }) {
+  return (
+    <Ecran fond="/assets/magasins/magasin-tables.webp">
+      <Centre>
+        <Lipto pose="reflexion" taille={180} t={THEMES_TEL.clair} />
+        <div style={{ fontSize: '2.6cqw', fontWeight: 800, marginTop: '1.5cqw' }}>La suite n’est pas encore écrite</div>
+        {detail && <div style={{ fontSize: '1.5cqw', opacity: 0.8, marginTop: 6 }}>{detail}</div>}
+      </Centre>
+    </Ecran>
+  )
+}
+
+// ── Le diffuseur (télé) : même écran que celui du formateur, en plein écran ──
+export function DiffuseurLipto({ jeu, seance }) {
+  const v = jeu?.vue || { g: 'attente' }
+  let contenu
+  if (v.g === 'scene') contenu = <Scene c={v.c} correction={v.correction} diffuseur key={jeu.cle} />
+  else if (v.g === 'examen') contenu = <Examen key={jeu.cle} duree={v.duree} />
+  else if (v.g === 'fin') contenu = <EcranFin message={v.message} seance={jeu.mode === 'score' ? seance : null} />
+  else if (v.g === 'manque') contenu = <EcranManque />
+  else if (v.g === 'choix') contenu = (
+    <Ecran fond={v.fond}>
+      <div style={{ position: 'absolute', left: '4cqw', bottom: '3cqw' }}><LiptoTaille pose="reflexion" /></div>
+    </Ecran>
+  )
+  else contenu = (
+    <Ecran fond="/assets/magasins/magasin-allee.webp">
+      <Centre>
+        <Lipto pose="bienvenue" taille={220} t={THEMES_TEL.clair} />
+        <div style={{ fontSize: '1.2cqw', letterSpacing: 4, textTransform: 'uppercase', color: OR, fontWeight: 800, marginTop: '1.4cqw' }}>Apprendre avec Lipto{jeu?.mode === 'score' ? ' · mode score' : jeu?.mode === 'libre' ? ' · mode libre' : ''}</div>
+        <div style={{ fontSize: '3.4cqw', fontWeight: 800, marginTop: '0.6cqw' }}>{jeu?.titre || 'La simulation va commencer'}</div>
+        <div style={{ fontSize: '1.6cqw', opacity: 0.8, marginTop: '0.6cqw' }}>Prenez votre téléphone : Lipto arrive en magasin…</div>
+      </Centre>
+    </Ecran>
+  )
+  return (
+    <LargeurCadre.Provider value="ecran">
+      <div style={{ position: 'fixed', inset: 0, background: NAVY, display: 'grid', placeItems: 'center', color: '#fff' }}>
+        <style>{CSS}</style>
+        <div className="aa-cadre aa-cadre-tv">{contenu}</div>
+      </div>
+    </LargeurCadre.Provider>
+  )
+}
+// Sur le diffuseur, le cadre occupe tout l'écran (Lipto suit cette largeur)
+const LargeurCadre = createContext(null)
 
 function Ecran({ fond, children }) {
   return (
@@ -183,13 +357,13 @@ const Centre = ({ children }) => <div style={{ position: 'absolute', inset: 0, d
 const sansAccents = t => (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '')
 const variantes = a => a.split('/').map(sansAccents).filter(Boolean)
 // Éléments attendus retrouvés dans les cases remplies
-function elementsTrouves(c, cases) {
+export function elementsTrouves(c, cases) {
   const remplies = (cases || []).filter(x => x?.trim()).map(sansAccents)
   return reglage(c, 'attendus').filter(a => a.trim()).map(a => ({ texte: a, trouve: variantes(a).some(v => remplies.some(f => f.includes(v))) }))
 }
 const caseJuste = (c, texte) => reglage(c, 'attendus').some(a => a.trim() && variantes(a).some(v => sansAccents(texte).includes(v)))
 // Ordre mélangé, toujours le même pour une case donnée (et jamais déjà dans le bon ordre)
-function melange(c) {
+export function melange(c) {
   const n = reglage(c, 'etapes').length
   let graine = [...(c.id || 'x')].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7)
   const ordre = [...Array(n).keys()]
@@ -198,8 +372,8 @@ function melange(c) {
   return ordre
 }
 // QCM : la ou les réponses cochées (toujours un tableau)
-const choixQcm = rep => (Array.isArray(rep?.choix) ? rep.choix : rep?.choix != null ? [rep.choix] : [])
-function aRepondu(c, rep) {
+export const choixQcm = rep => (Array.isArray(rep?.choix) ? rep.choix : rep?.choix != null ? [rep.choix] : [])
+export function aRepondu(c, rep) {
   if (!rep) return false
   if (c.mode === 'qcm') return choixQcm(rep).length > 0
   if (c.mode === 'vraifaux') return rep.choix != null
@@ -208,7 +382,7 @@ function aRepondu(c, rep) {
   if (c.mode === 'nombre') return !Number.isNaN(nombreFr(rep.nombre))
   return !!rep.texte?.trim()
 }
-function verdict(c, reponse) {
+export function verdict(c, reponse) {
   if (!aRepondu(c, reponse)) return null
   if (c.mode === 'qcm') {
     const choix = choixQcm(reponse)
@@ -235,7 +409,7 @@ const VERDICTS = {
   'a-valider': { texte: '✍️ Le formateur valide cette réponse', fond: 'rgba(201,162,39,0.2)', bord: OR },
 }
 
-function Scene({ c, correction, reponse, onReponse }) {
+function Scene({ c, correction, reponse, onReponse, diffuseur = false }) {
   const v = correction ? verdict(c, reponse) : null
   const question = c.type === 'question'
   const fond = (correction && c.fondCorrection) || c.fond
@@ -274,13 +448,14 @@ function Scene({ c, correction, reponse, onReponse }) {
             <div style={{ fontSize: '1.5cqw', fontWeight: 800, padding: '0.7cqw 1.1cqw', borderRadius: '0.9cqw', background: VERDICTS[v].fond, border: `1.5px solid ${VERDICTS[v].bord}`, animation: 'aaBulle .35s cubic-bezier(.2,.9,.3,1.3) both' }}>{VERDICTS[v].texte}</div>
           )}
           <div style={{ fontSize: '1.9cqw', fontWeight: 800, lineHeight: 1.25, marginBottom: '0.6cqw' }}>{fr(c.question) || 'Question à écrire'}</div>
-          <Reponses c={c} reponse={reponse} onReponse={onReponse} correction={correction} />
+          <Reponses c={c} reponse={reponse} onReponse={onReponse} correction={correction} diffuseur={diffuseur} />
           {correction && c.explication && (
             <div style={{ fontSize: '1.1cqw', lineHeight: 1.45, opacity: 0.85, whiteSpace: 'pre-line', marginTop: '0.4cqw', background: 'rgba(3,17,42,0.5)', borderRadius: '0.8cqw', padding: '0.8cqw 1cqw' }}>
-              <b style={{ color: OR }}>Écran formateur · </b>{c.explication}
+              {!diffuseur && <b style={{ color: OR }}>Écran formateur · </b>}{c.explication}
             </div>
           )}
-          {!correction && <div style={{ fontSize: '1.1cqw', opacity: 0.6, marginTop: '0.4cqw' }}>⏱ {c.temps < 60 ? `${c.temps} s` : `${Math.floor(c.temps / 60)} min${c.temps % 60 ? ' 30' : ''}`} pour répondre</div>}
+          {!correction && diffuseur && <div style={{ fontSize: '1.3cqw', fontWeight: 700, color: OR, marginTop: '0.4cqw' }}>📱 Répondez sur votre téléphone</div>}
+          {!correction && !diffuseur && <div style={{ fontSize: '1.1cqw', opacity: 0.6, marginTop: '0.4cqw' }}>⏱ {c.temps < 60 ? `${c.temps} s` : `${Math.floor(c.temps / 60)} min${c.temps % 60 ? ' 30' : ''}`} pour répondre</div>}
           <div style={{ flex: '1 0 0' }} />
         </div>
       )}
@@ -305,7 +480,11 @@ function Option({ i, lettre, texte, choisie, juste, correction, onClick }) {
   )
 }
 
-function Reponses({ c, reponse, onReponse, correction }) {
+function Reponses({ c, reponse, onReponse = () => {}, correction, diffuseur = false }) {
+  // Diffuseur : les réponses à écrire se tapent sur le téléphone
+  if (diffuseur && !correction && !['qcm', 'vraifaux', 'ordre'].includes(c.mode)) {
+    return <div style={{ ...carte, fontSize: '1.5cqw', fontWeight: 700, textAlign: 'center', padding: '1.6cqw' }}>✍️ {c.mode === 'nombre' ? 'Tapez votre nombre' : 'Écrivez votre réponse'} sur votre téléphone</div>
+  }
   if (c.mode === 'qcm') {
     // Plusieurs bonnes réponses : on peut en cocher plusieurs (un clic ajoute ou retire)
     const multiple = qcmMultiple(c), choix = choixQcm(reponse)
@@ -313,16 +492,16 @@ function Reponses({ c, reponse, onReponse, correction }) {
     return (
       <>
         {multiple && !correction && <div style={{ fontSize: '1.1cqw', fontWeight: 700, color: OR, marginTop: '-0.3cqw' }}>☑ Plusieurs réponses possibles</div>}
-        {c.options.map((o, i) => <Option key={i} i={i} lettre={LETTRES[i]} texte={o.texte} choisie={choix.includes(i)} juste={o.juste} correction={correction} onClick={() => cliquer(i)} />)}
+        {c.options.map((o, i) => <Option key={i} i={i} lettre={LETTRES[i]} texte={o.texte} choisie={choix.includes(i)} juste={o.juste} correction={correction} onClick={() => !diffuseur && cliquer(i)} />)}
       </>
     )
   }
   if (c.mode === 'vraifaux') {
     const bonne = reglage(c, 'vraiFaux') ? 'vrai' : 'faux'
-    return [['vrai', 'Vrai'], ['faux', 'Faux']].map(([v, l], i) => <Option key={v} i={i} lettre={v === 'vrai' ? '✓' : '✗'} texte={l} choisie={reponse?.choix === v} juste={bonne === v} correction={correction} onClick={() => onReponse({ choix: v })} />)
+    return [['vrai', 'Vrai'], ['faux', 'Faux']].map(([v, l], i) => <Option key={v} i={i} lettre={v === 'vrai' ? '✓' : '✗'} texte={l} choisie={reponse?.choix === v} juste={bonne === v} correction={correction} onClick={() => !diffuseur && onReponse({ choix: v })} />)
   }
-  if (c.mode === 'cases') return <ReponsesCases c={c} reponse={reponse} onReponse={onReponse} correction={correction} />
-  if (c.mode === 'ordre') return <ReponsesOrdre c={c} reponse={reponse} onReponse={onReponse} correction={correction} />
+  if (c.mode === 'cases') return <ReponsesCases c={c} reponse={reponse} onReponse={onReponse} correction={correction} diffuseur={diffuseur} />
+  if (c.mode === 'ordre') return <ReponsesOrdre c={c} reponse={reponse} onReponse={onReponse} correction={correction} diffuseur={diffuseur} />
   if (c.mode === 'nombre') {
     const unite = reglage(c, 'unite'), tol = nombreFr(reglage(c, 'tolerance'))
     return (
@@ -354,14 +533,24 @@ function Reponses({ c, reponse, onReponse, correction }) {
       {correction && (
         <div style={{ ...carte, padding: '1.4cqw', background: 'rgba(74,222,128,0.18)', borderColor: VERT }}>
           <div style={surtitre(VERT)}>Réponse attendue</div>
-          <div style={{ fontSize: '1.7cqw', fontWeight: 700, marginTop: 4, lineHeight: 1.3 }}>{fr(c.reponseAttendue) || '…'}</div>
+          <div style={{ fontSize: '1.7cqw', fontWeight: 700, marginTop: 4, lineHeight: 1.3, whiteSpace: 'pre-line' }}>{fr(c.reponseAttendue) || '…'}</div>
         </div>
       )}
     </>
   )
 }
 
-function ReponsesCases({ c, reponse, onReponse, correction }) {
+function ReponsesCases({ c, reponse, onReponse, correction, diffuseur = false }) {
+  // Diffuseur (correction) : seulement les éléments attendus
+  if (diffuseur) {
+    const attendus = reglage(c, 'attendus').filter(a => a.trim())
+    return (
+      <div style={{ ...carte, background: 'rgba(74,222,128,0.12)', borderColor: VERT }}>
+        <div style={surtitre(VERT)}>Éléments attendus · {reglage(c, 'minimum')} suffisent</div>
+        {attendus.map((a, i) => <div key={i} style={{ fontSize: '1.3cqw', fontWeight: 600, marginTop: '0.4cqw' }}>✓ {a.split('/')[0].trim()}</div>)}
+      </div>
+    )
+  }
   const nb = reglage(c, 'nbCases'), libelles = reglage(c, 'libelles')
   const cases = reponse?.cases || []
   const maj = (i, v) => { const x = [...cases]; x[i] = v; onReponse({ cases: x }) }
@@ -394,7 +583,7 @@ function ReponsesCases({ c, reponse, onReponse, correction }) {
   )
 }
 
-function ReponsesOrdre({ c, reponse, onReponse, correction }) {
+function ReponsesOrdre({ c, reponse, onReponse, correction, diffuseur = false }) {
   const etapes = reglage(c, 'etapes')
   const ordre = reponse?.ordre || []
   if (correction) {
@@ -402,7 +591,7 @@ function ReponsesOrdre({ c, reponse, onReponse, correction }) {
       <div style={{ ...carte, background: 'rgba(74,222,128,0.12)', borderColor: VERT }}>
         <div style={surtitre(VERT)}>Le bon ordre</div>
         {etapes.map((e, i) => {
-          const ok = ordre[i] === i, moi = ordre.indexOf(i)
+          const ok = diffuseur || ordre[i] === i, moi = ordre.indexOf(i)
           return (
             <div key={i} style={{ display: 'flex', gap: '0.8cqw', alignItems: 'center', marginTop: '0.6cqw', fontSize: '1.3cqw', fontWeight: 600 }}>
               <span style={{ width: '2.2cqw', height: '2.2cqw', borderRadius: '50%', background: ok ? VERT : '#f87171', color: NAVY, display: 'grid', placeItems: 'center', fontWeight: 800, flexShrink: 0 }}>{i + 1}</span>
@@ -414,10 +603,10 @@ function ReponsesOrdre({ c, reponse, onReponse, correction }) {
       </div>
     )
   }
-  const cliquer = idx => onReponse({ ordre: ordre.includes(idx) ? ordre.filter(x => x !== idx) : [...ordre, idx] })
+  const cliquer = idx => !diffuseur && onReponse({ ordre: ordre.includes(idx) ? ordre.filter(x => x !== idx) : [...ordre, idx] })
   return (
     <>
-      <div style={{ fontSize: '1.1cqw', opacity: 0.75 }}>Clique sur les étapes dans le bon ordre : 1, 2, 3…</div>
+      <div style={{ fontSize: '1.1cqw', opacity: 0.75 }}>{diffuseur ? 'Remettez ces étapes dans l’ordre sur votre téléphone' : 'Clique sur les étapes dans le bon ordre : 1, 2, 3…'}</div>
       {melange(c).map((idx, k) => {
         const n = ordre.indexOf(idx)
         return (
@@ -436,14 +625,15 @@ function ReponsesOrdre({ c, reponse, onReponse, correction }) {
 // La taille de Lipto suit la largeur du cadre
 function LiptoTaille({ pose, correction, petit, mini }) {
   const [taille, setTaille] = useState(300)
+  const ecran = useContext(LargeurCadre) === 'ecran'
   useEffect(() => {
     const maj = () => {
-      const w = Math.min(1180, window.innerWidth * 0.94, (window.innerHeight - 150) * 16 / 9)
+      const w = ecran ? Math.min(window.innerWidth, window.innerHeight * 16 / 9) : Math.min(1180, window.innerWidth * 0.94, (window.innerHeight - 150) * 16 / 9)
       setTaille(Math.round(w * (mini ? 0.14 : petit ? 0.2 : 0.29)))
     }
     maj(); window.addEventListener('resize', maj)
     return () => window.removeEventListener('resize', maj)
-  }, [petit, mini])
+  }, [petit, mini, ecran])
   return <Lipto key={pose + correction} pose={pose} anim={correction ? 'rebond' : 'reflexion'} taille={taille} t={THEMES_TEL.clair} />
 }
 
@@ -552,6 +742,12 @@ function Bouton({ plein, desactive, onClick, children }) {
 
 const CSS = `
 .aa-cadre { position: relative; width: min(1180px, 94vw, calc((100vh - 150px) * 16 / 9)); aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: ${NAVY}; box-shadow: 0 30px 80px rgba(0,0,0,0.5); container-type: inline-size; }
+.aa-cadre-tv { width: min(100vw, 100vh * 16 / 9); border-radius: 0; box-shadow: none; }
+.aa-valider { position: relative; }
+.aa-valider summary { cursor: pointer; list-style: none; background: ${OR}; color: ${NAVY}; font-weight: 800; border-radius: 10px; padding: 9px 14px; }
+.aa-valider-liste { position: absolute; right: 0; bottom: calc(100% + 8px); width: 420px; max-height: 50vh; overflow-y: auto; background: #fff; color: ${NAVY}; border-radius: 14px; padding: 8px; box-shadow: 0 20px 50px rgba(0,0,0,0.4); }
+.aa-valider-ligne { display: flex; align-items: center; gap: 8px; padding: 8px; border-bottom: 1px solid #eef0f6; font-size: 13px; }
+.aa-mini { border: none; border-radius: 8px; width: 34px; height: 34px; font-size: 16px; font-weight: 800; cursor: pointer; flex-shrink: 0; }
 .aa-replique { display: flex; flex-direction: column; gap: 0.6cqw; text-align: left; padding: 1.6cqw 1.8cqw; border-radius: 1.2cqw; border: 1.5px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.08); color: #fff; cursor: pointer; font-family: inherit; transition: background .15s, border-color .15s, transform .15s; }
 .aa-option:hover { background: rgba(255,255,255,0.18) !important; }
 .aa-texte { width: 100%; resize: none; border-radius: 1cqw; border: 1.5px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.95); color: ${NAVY}; font-family: inherit; font-size: 1.5cqw; font-weight: 600; line-height: 1.35; padding: 1cqw 1.2cqw; }
