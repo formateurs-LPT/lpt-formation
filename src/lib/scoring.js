@@ -41,6 +41,9 @@ export function buildParticipantRanking({ quizAnswers = [], openAnswers = [], mo
   // d'un quiz classique, en plus des réponses détaillées déjà comptées ici —
   // sans cette exclusion, chaque bonne réponse de quiz était comptée deux fois.
   const quizModulePairs = new Set()
+  // Questions répondues par (formé, quiz) : un quiz raccourci depuis (quiz final
+  // 32 → 30 questions, 04/12) ne doit pas donner plus de 100 % aux anciens formés
+  const quizAnsweredByNameModule = {}
   for (const r of quizAnswers) {
     if (!r?.collaborateur || !r?.module_id) continue
     const qi = r.question_idx ?? 0
@@ -54,6 +57,7 @@ export function buildParticipantRanking({ quizAnswers = [], openAnswers = [], mo
     const gKey = `${r.collaborateur}|${r.module_id}`
     quizModulePairs.add(gKey)
     quizCorrectByNameModule[gKey] = (quizCorrectByNameModule[gKey] || 0) + (r.is_correct ? 1 : 0)
+    quizAnsweredByNameModule[gKey] = (quizAnsweredByNameModule[gKey] || 0) + 1
   }
   for (const [key, correctCount] of Object.entries(quizCorrectByNameModule)) {
     const sep = key.lastIndexOf('|')
@@ -63,7 +67,7 @@ export function buildParticipantRanking({ quizAnswers = [], openAnswers = [], mo
     if (!quizLen) continue // module/quiz inconnu — on ignore plutôt que de fausser le taux
     if (!statsByName[name]) statsByName[name] = { correct: 0, total: 0 }
     statsByName[name].correct += correctCount
-    statsByName[name].total += quizLen
+    statsByName[name].total += Math.max(quizLen, quizAnsweredByNameModule[key] || 0)
   }
 
   // Questions ouvertes notées hors quiz (jeu des questions, entraînement oral…) —

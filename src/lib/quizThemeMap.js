@@ -129,7 +129,7 @@ const QUIZ_J1_THEMES = [
   'entreprise',          // 20 — Quelle est la puissance maximale de sphère fabriquée en 10 minutes che (Ancien Quiz Jour 1 Q14)
   'types-verres',        // 21 — Comment s'appelle le verre progressif de Lunettes Pour Tous ? (Module Types de verres Q2)
   'types-verres',        // 22 — À quel client allons-nous recommander le verre progressif ? (Module Types de verres Q4)
-  'types-verres',        // 23 — Combien de zones de vision a un verre progressif ? Citez-les. (Module Types de verres Q6)
+  'verre-progressif',    // 23 — Les 3 zones du verre progressif et leur place sur le verre (rangée en « Verre progressif » le 03/12, demande de Kevin)
   'types-verres',        // 24 — Un client myope et astigmate de 28 ans peut avoir des verres progressi (Module Types de verres Q7)
   'entreprise',          // 25 — Quel est le délai de fabrication pour ces lunettes ? (Ancien Quiz Jour 1 Q18)
   'montures',              // Citez les 3 matériaux de nos montures
@@ -138,11 +138,13 @@ const QUIZ_J1_THEMES = [
   'montures',              // montures adaptables en solaire (toutes)
 ]
 
-// Index = question_idx (0-based) dans src/lib/quizFinalData.js (QUIZ_FINAL_QUESTIONS, 32 questions).
+// Index = question_idx (0-based) dans src/lib/quizFinalData.js (QUIZ_FINAL_QUESTIONS, 30 questions depuis le 04/12).
 // Réaligné le 17/08 : les questions "valeur ADD" et "OG sur ordonnance" ont été
 // supprimées, ce qui décalait tous les thèmes après leur position — toujours
 // vérifier ce nombre contre QUIZ_FINAL_QUESTIONS.length après une suppression/ajout.
-const QUIZ_FINAL_THEMES = [
+// Version 32 questions (jusqu'au 03/12) : sert aux réponses données avant le
+// retrait des questions 1 et 18 (cf. QUIZ_FINAL_RETRAIT_DEPUIS).
+const QUIZ_FINAL_THEMES_32 = [
   'trame-accueil',         // 0  — première phrase de la trame d'accueil
   'trame-accueil',         // 1  — proposition systématique en fin de trame
   'entreprise',            // 2  — année de fondation
@@ -176,6 +178,12 @@ const QUIZ_FINAL_THEMES = [
   'verre-progressif',      // 30 — arguments de vente verre progressif
   'trame-accueil',         // 31 — trame d'accueil complète
 ]
+
+// Version 30 questions (04/12, demande de Kevin) : « première phrase de la
+// trame » (ancienne 0) et « délai de fabrication verre progressif »
+// (ancienne 17) retirées. Les réponses antérieures gardent l'ancienne table.
+export const QUIZ_FINAL_RETRAIT_DEPUIS = '2026-12-04T00:00:00'
+const QUIZ_FINAL_THEMES = QUIZ_FINAL_THEMES_32.filter((_, i) => i !== 0 && i !== 17)
 
 // Index = question_idx (0-based) dans src/lib/quizJ2Data.js (QUIZ_J2, 19 questions).
 // Réaligné le 17/08 : la question "2nde paire offerte pack 95€" a été supprimée,
@@ -215,7 +223,7 @@ const QUIZ_J2_THEMES = [
 // (QUIZ_FINAL_QUESTIONS_BELGIQUE) — copie de QUIZ_FINAL_THEMES où seules les
 // 7 questions remplacées par du contenu belge (remboursement INAMI/mutuelles)
 // changent de thème ; le reste est identique à la version France.
-const QUIZ_FINAL_THEMES_BELGIQUE = [
+const QUIZ_FINAL_THEMES_BELGIQUE_32 = [
   'trame-accueil', 'trame-accueil', 'entreprise', 'entreprise', 'entreprise', 'entreprise',
   'optique', 'optique', 'optique', 'optique', 'optique', 'optique', 'optique',
   'offres', 'offres', 'offres',
@@ -230,6 +238,8 @@ const QUIZ_FINAL_THEMES_BELGIQUE = [
   'remboursement-france',    // 26 — CSS remplace quel élément (question non modifiée)
   'entreprise', 'verre-progressif', 'optique', 'verre-progressif', 'trame-accueil',
 ]
+// Version 30 questions (04/12) : mêmes retraits que la version France
+const QUIZ_FINAL_THEMES_BELGIQUE = QUIZ_FINAL_THEMES_BELGIQUE_32.filter((_, i) => i !== 0 && i !== 17)
 
 const TRANSVERSAL_THEME_MAPS = {
   'quiz-j1': QUIZ_J1_THEMES,
@@ -263,6 +273,10 @@ export function themeForAnswer(moduleId, questionIdx, createdAt) {
     // Avant l'ajout de la 20e question, l'ordre était mélangé sur 19 questions
     if (createdAt && date < new Date(QUIZ_J2_AJOUT_Q20)) return QUIZ_J2_THEMES[ordrePourSemaine(19, date, 7)[qi]] || null
     return QUIZ_J2_THEMES[quizJ2OrdrePour(date)[qi]] || null
+  }
+  if (createdAt && new Date(createdAt) < new Date(QUIZ_FINAL_RETRAIT_DEPUIS)) {
+    if (moduleId === 'quiz-final') return QUIZ_FINAL_THEMES_32[qi] || null
+    if (moduleId === 'quiz-final-belgique') return QUIZ_FINAL_THEMES_BELGIQUE_32[qi] || null
   }
   const transversal = TRANSVERSAL_THEME_MAPS[moduleId]
   if (transversal) return transversal[qi] || null

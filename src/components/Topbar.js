@@ -486,7 +486,7 @@ function KFormationPasswordPanel({ onClose }) {
 }
 
 /* Menu hamburger mobile — panneau qui descend depuis le haut */
-function MobileMenu({ pName, isTrainer, onlineCount, sessionCode, onTVMode, onLogout, onClose, onShowParticipants, onQr, qrActive, qrBusy, onKPassword }) {
+function MobileMenu({ pName, isTrainer, onlineCount, sessionCode, onTVMode, onLogout, onClose, onShowParticipants, onQr, qrActive, qrBusy, onKPassword, onAccueil }) {
   const code = (sessionCode || '').trim()
   return (
     <>
@@ -555,6 +555,15 @@ function MobileMenu({ pName, isTrainer, onlineCount, sessionCode, onTVMode, onLo
             </button>
           )}
           <FullscreenButton />
+          {onAccueil && (
+            <button onClick={() => { onClose(); onAccueil() }} style={{
+              width: '100%', padding: '13px 16px', borderRadius: 10,
+              background: 'transparent', border: '1px solid #d1d5db',
+              color: '#0071e3', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
+            }}>
+              ‹ Mon accueil
+            </button>
+          )}
           <button onClick={() => { onClose(); onLogout() }} style={{
             width: '100%', padding: '13px 16px', borderRadius: 10,
             background: 'transparent', border: '1px solid #d1d5db',
@@ -568,7 +577,7 @@ function MobileMenu({ pName, isTrainer, onlineCount, sessionCode, onTVMode, onLo
   )
 }
 
-export default function Topbar({ pName, isTrainer, onlineCount, sessionCode, onLogout, onTVMode }) {
+export default function Topbar({ pName, isTrainer, onlineCount, sessionCode, onLogout, onTVMode, onAccueil }) {
   const [showPanel, setShowPanel] = useState(false)
   const [showMenu, setShowMenu] = useState(false)
   const [showKPassword, setShowKPassword] = useState(false)
@@ -676,6 +685,7 @@ export default function Topbar({ pName, isTrainer, onlineCount, sessionCode, onL
             qrActive={qrActive}
             qrBusy={qrBusy}
             onKPassword={isTrainer ? () => setShowKPassword(true) : undefined}
+            onAccueil={onAccueil}
           />
         )}
 
@@ -761,6 +771,14 @@ export default function Topbar({ pName, isTrainer, onlineCount, sessionCode, onL
             }}
           >
             🔑
+          </button>
+        )}
+        {onAccueil && (
+          <button onClick={onAccueil} title="Revenir à mon accueil" style={{
+            background: 'transparent', border: '1px solid #d1d5db',
+            color: '#0071e3', fontSize: 12, fontWeight: 600, padding: '5px 12px', borderRadius: 20, cursor: 'pointer',
+          }}>
+            ‹ Mon accueil
           </button>
         )}
         {isTrainer && (

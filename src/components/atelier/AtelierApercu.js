@@ -7,7 +7,7 @@
 // formateur saisit la réponse ; en mode score, les bonnes réponses sont
 // comptées et le score s'affiche à la fin.
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
-import { setRoomSharedState, sbSelect, sbUpdate, effacerReponsesPrecedentes } from '@/lib/supabase'
+import { setRoomSharedState, sbSelect, sbUpdate, effacerReponsesPrecedentes, noterDansJournal } from '@/lib/supabase'
 import Lipto from '@/components/lipto/Lipto'
 import { THEMES_TEL } from '@/lib/themeTelephone'
 import { TYPES_CASE, reglage, nombreFr, qcmMultiple, PD_LIPTO } from '@/lib/atelierSimulation'
@@ -185,7 +185,7 @@ export default function AtelierApercu({ projet, depart, onFermer, onEditer, jeu 
 // Démarrage : le module de la salle devient « lipto-<simulation> » ; le
 // diffuseur et les téléphones affichent alors lipto_jeu (état partagé).
 export async function demarrerSeance(seance) {
-  await setRoomSharedState({ tv_screen: null, quiz_show_correction: false, lipto_jeu: null }, seance.sessionCode).catch(() => {})
+  await noterDansJournal(seance.sessionCode, seance.moduleId, { tv_screen: null, quiz_show_correction: false, lipto_jeu: null }).catch(() => {})
   await sbUpdate('sessions', { active_module: seance.moduleId, module_page: 1 }, `code=eq.${encodeURIComponent(seance.sessionCode)}`)
 }
 async function quitterSeance(seance, effacer = false) {

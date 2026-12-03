@@ -615,6 +615,21 @@ export async function ensureQuestionStartTimestamp(roomCode, qKey) {
 }
 
 /**
+ * Journal de la journée d'une salle (suivi en direct des formateurs, 03/12) :
+ * une ligne { m: module (null = accueil), t: heure } à chaque lancement de
+ * module, écrite dans la MÊME mutation que `patch` (aucun appel en plus).
+ * Archivé avec la salle à sa fermeture : sert aux points sur la gestion du temps.
+ */
+export async function noterDansJournal(roomCode, moduleId, patch = {}) {
+  return mutateRoomState(roomCode, (state) => {
+    const journal = Array.isArray(state?.journal_modules) ? state.journal_modules : []
+    const dernier = journal[journal.length - 1]
+    if (dernier && dernier.m === (moduleId ?? null)) return { ...patch } // même module relancé : pas de nouvelle ligne
+    return { ...patch, journal_modules: [...journal.slice(-150), { m: moduleId ?? null, t: Date.now() }] }
+  })
+}
+
+/**
  * Le formateur passe à une question : en UNE écriture, applique `patch`
  * (correction masquée…) et pose l'horodatage de départ de la question, en
  * remplaçant toute heure plus ancienne (deuxième écran formateur resté sur

@@ -12,6 +12,7 @@ import { PUBLIC_ORIGIN } from '@/lib/sessionCode'
 import { themeForAnswer, DIRECT_THEME_MODULES, TRANSVERSAL_MODULE_IDS } from '@/lib/quizThemeMap'
 import { extractPrenom } from '@/lib/participantNames'
 import { calculerSeries } from '@/lib/quizClassement'
+import { readTrainerMode } from '@/lib/trainerMode'
 
 // ── Constantes ────────────────────────────────────────────────────
 
@@ -106,11 +107,34 @@ function getWeekDate() {
  * grimper artificiellement devant les autres (incident Nadège).
  * Un seul fetch, partagé entre tous les formés (voir appelants).
  */
-export async function fetchArchiveIndex() {
-  const rows = await sbSelect(
-    'session_history',
-    'order=session_date.desc'
-  ).catch(() => [])
+// Salles archivées où un formé apparaît — filtrées côté serveur (jsonb
+// « contient ») et réduites aux 3 champs utiles : avant, tout l'historique
+// (11 Mo, ~25 s) était téléchargé à chaque ouverture de fiche (03/12).
+// Mis en cache 2 min par formé : la liste puis la fiche ne refont pas l'appel.
+const ARCHIVE_CHAMPS = 'select=session_code,session_date,answers:quiz_results->answers,module_results:quiz_results->module_results,active_time:quiz_results->room_state->active_time'
+const archiveCache = new Map() // nom → { t, promesse }
+function archivesDuFormé(name) {
+  const deja = archiveCache.get(name)
+  if (deja && Date.now() - deja.t < 120000) return deja.promesse
+  const contient = (cle) => encodeURIComponent(JSON.stringify({ [cle]: [{ collaborateur: name }] }))
+  const promesse = Promise.all([
+    sbSelect('session_history', `${ARCHIVE_CHAMPS}&quiz_results=cs.${contient('answers')}`).catch(() => []),
+    sbSelect('session_history', `${ARCHIVE_CHAMPS}&quiz_results=cs.${contient('module_results')}`).catch(() => []),
+  ]).then(([a, b]) => [...(a || []), ...(b || [])])
+  archiveCache.set(name, { t: Date.now(), promesse })
+  return promesse
+}
+
+// names : les formés concernés (obligatoire pour rester rapide)
+export async function fetchArchiveIndex(names = []) {
+  const parSalle = new Map()
+  for (const lignes of await Promise.all([...new Set(names.filter(Boolean))].map(archivesDuFormé))) {
+    for (const l of lignes) {
+      if (parSalle.has(l.session_code)) continue
+      parSalle.set(l.session_code, { session_date: l.session_date, quiz_results: { answers: l.answers || [], module_results: l.module_results || [], room_state: { active_time: l.active_time || {} } } })
+    }
+  }
+  const rows = [...parSalle.values()].sort((x, y) => String(y.session_date).localeCompare(String(x.session_date)))
   const roomsByName = {}
   for (const row of rows || []) {
     const qr = row.quiz_results
@@ -436,7 +460,7 @@ function FicheCollab({ entree, categoryKey, trainerName, weekDate, rank, rankOf,
   const loadData = useCallback(async () => {
     setLoading(true)
     try {
-      const archiveIndexPromise = fetchArchiveIndex()
+      const archiveIndexPromise = fetchArchiveIndex([name])
       const [{ moduleRows, answerRows }, reportRow, autoEvalRow] = await Promise.all([
         fetchModuleAndQuizRows(name, archiveIndexPromise),
         // Charge les rapports récents de ce formé, tous formateurs confondus
@@ -469,7 +493,7 @@ function FicheCollab({ entree, categoryKey, trainerName, weekDate, rank, rankOf,
       }
       for (const [mid, qMap] of Object.entries(qaByModule)) {
         const correct = Object.values(qMap).filter(Boolean).length
-        const total = MODULE_DATA[mid]?.quiz?.length || Object.keys(qMap).length
+        const total = Math.max(MODULE_DATA[mid]?.quiz?.length || 0, Object.keys(qMap).length) // un quiz raccourci depuis (quiz final 32 → 30, 04/12) ne doit pas afficher 32/30
         if (total > 0 && (!byModule[mid] || total >= byModule[mid].total)) {
           byModule[mid] = { moduleId: mid, label: MODULE_DATA[mid]?.label || mid, score: correct, total }
         }
@@ -561,17 +585,25 @@ function FicheCollab({ entree, categoryKey, trainerName, weekDate, rank, rankOf,
       // un formateur (on ne touche jamais à une évaluation déjà posée) et avec
       // au moins 2 réponses (pas de suggestion sur un coup de chance/malchance
       // isolé). Le formateur corrige ensuite d'un clic si besoin.
+      // Depuis le 03/12 (demande de Kevin) : un niveau posé automatiquement
+      // (theme_auto) SUIT les réponses — il est recalculé à chaque ouverture,
+      // jusqu'à ce que le formateur le change à la main (il sort alors de
+      // theme_auto et n'est plus jamais modifié par l'app).
       const existingAssessments = snap.theme_assessments || {}
+      const autoAvant = new Set(snap.theme_auto || [])
       const suggested = {}
       for (const theme of themes) {
-        if (existingAssessments[theme]) continue
+        if (existingAssessments[theme] && !autoAvant.has(theme)) continue // posé à la main
         const qs = themeStats[theme]
         if (!qs || qs.total < 2) continue
         suggested[theme] = suggestStatusFromRate(Math.round((qs.correct / qs.total) * 100))
       }
-      setAssessments({ ...suggested, ...existingAssessments })
-      setAutoSuggestedThemes(new Set(Object.keys(suggested)))
-      if (Object.keys(suggested).length > 0) {
+      const themeAuto = [...new Set([...[...autoAvant].filter(t => existingAssessments[t]), ...Object.keys(suggested)])]
+      const nextAssessments = { ...existingAssessments, ...suggested }
+      setAssessments(nextAssessments)
+      setAutoSuggestedThemes(new Set(themeAuto))
+      const aChange = Object.keys(suggested).some(t => existingAssessments[t] !== suggested[t]) || themeAuto.length !== autoAvant.size
+      if (aChange) {
         // Écrit directement à partir de `snap` (valeurs fraîchement chargées),
         // jamais via buildSnap()/l'état React ici : au tout premier passage de
         // loadData pour ce formé, attitudeStatus/commentaireLibre/etc. dans le
@@ -587,7 +619,9 @@ function FicheCollab({ entree, categoryKey, trainerName, weekDate, rank, rankOf,
             week_date: weekDateForSave,
             status: 'draft',
             stats_snapshot: {
-              theme_assessments: { ...suggested, ...existingAssessments },
+              ...snap,
+              theme_assessments: nextAssessments,
+              theme_auto: themeAuto,
               attitude_status: snap.attitude_status || null,
               attitude_note: snap.attitude_note || '',
               participation_status: snap.participation_status || null,
@@ -635,6 +669,7 @@ function FicheCollab({ entree, categoryKey, trainerName, weekDate, rank, rankOf,
 
   const buildSnap = (overrides = {}) => ({
     theme_assessments: assessments,
+    theme_auto: [...autoSuggestedThemes],
     attitude_status: attitudeStatus,
     attitude_note: attitudeNote,
     participation_status: participationStatus,
@@ -683,12 +718,11 @@ function FicheCollab({ entree, categoryKey, trainerName, weekDate, rank, rankOf,
   const setThemeStatus = async (moduleId, status) => {
     const next = { ...assessments, [moduleId]: status === assessments[moduleId] ? null : status }
     setAssessments(next)
-    if (autoSuggestedThemes.has(moduleId)) {
-      const nextSuggested = new Set(autoSuggestedThemes)
-      nextSuggested.delete(moduleId)
-      setAutoSuggestedThemes(nextSuggested)
-    }
-    await saveSnapshot(buildSnap({ theme_assessments: next }))
+    // Changé à la main : le thème ne suit plus les réponses des quiz
+    const nextSuggested = new Set(autoSuggestedThemes)
+    nextSuggested.delete(moduleId)
+    setAutoSuggestedThemes(nextSuggested)
+    await saveSnapshot(buildSnap({ theme_assessments: next, theme_auto: [...nextSuggested] }))
   }
 
   const handleAttitudeStatus = async (key) => {
@@ -1803,7 +1837,7 @@ function CollabListView({ entrees, categoryKey, trainerName, onBack }) {
       // ou une semaine calendaire devinée — les deux ont fait disparaître à tort
       // des points bien réels. L'index d'archive n'est chargé qu'une fois et
       // partagé entre tous les formés (une seule requête session_history).
-      const archiveIndexPromise = fetchArchiveIndex()
+      const archiveIndexPromise = fetchArchiveIndex(names)
       const perName = await Promise.all(names.map(n => fetchModuleAndQuizRows(n, archiveIndexPromise)))
       const quizArrays   = perName.map(p => p.moduleRows)
       const answerArrays = perName.map(p => p.answerRows)
@@ -1840,7 +1874,7 @@ function CollabListView({ entrees, categoryKey, trainerName, onBack }) {
         }
         for (const [mid, qMap] of Object.entries(qaByModule)) {
           const correct = Object.values(qMap).filter(Boolean).length
-          const total = MODULE_DATA[mid]?.quiz?.length || Object.keys(qMap).length
+          const total = Math.max(MODULE_DATA[mid]?.quiz?.length || 0, Object.keys(qMap).length) // un quiz raccourci depuis (quiz final 32 → 30, 04/12) ne doit pas afficher 32/30
           if (total > 0 && (!byModule[mid] || total >= byModule[mid].total)) {
             byModule[mid] = { score: correct, total }
           }
@@ -2806,6 +2840,14 @@ export default function RetourFormationView({ onBack, pName }) {
   const [loading, setLoading]   = useState(true)
   const [tab, setTab]           = useState('semaine') // 'semaine' | 'historique'
   const trainerName = pName || 'Formateur'
+
+  // Le formateur arrive directement sur son groupe (mode mémorisé : visio →
+  // Visio Province, présentiel → Île-de-France, Belgique), « ← Retour »
+  // permet toujours de choisir une autre catégorie (03/12)
+  useEffect(() => {
+    const mode = readTrainerMode()
+    if (mode && CATEGORY_META[mode]) setCategory(c => c ?? mode)
+  }, [])
 
   useEffect(() => {
     const load = async () => {

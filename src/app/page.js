@@ -5,7 +5,8 @@ import Topbar from '@/components/Topbar'
 import Toast, { useToast } from '@/components/Toast'
 import Dashboard from '@/components/Dashboard'
 import ParticipantView from '@/components/ParticipantView'
-import { sbUpsert, sbUpdate, SESSION_CODE, getTrainerFromDB, ensureSession, getRuntimeSessionCode, getActiveSessionCode, setRoomSharedState, setSharedState } from '@/lib/supabase'
+import { AccueilKevin, AppsKevin, estKevin } from '@/components/kevin/EspaceKevin'
+import { sbUpsert, sbUpdate, SESSION_CODE, getTrainerFromDB, ensureSession, getRuntimeSessionCode, getActiveSessionCode, setRoomSharedState, setSharedState, noterDansJournal } from '@/lib/supabase'
 import { resolveParticipantName } from '@/lib/participantNames'
 import { resolveParticipantSessionCode, participantJoinBlockedMessage } from '@/lib/participantSession'
 import { canParticipantJoinSession, getCategoryJoinDeniedMessage } from '@/lib/formationCategories'
@@ -115,7 +116,9 @@ export default function Page() {
         if (savedTrainer) {
           setPName(savedTrainer)
           setIsTrainer(true)
-          setView('dashboard')
+          // Kevin arrive sur son accueil à deux tuiles ; un simple rechargement
+          // le laisse là où il était (choix gardé le temps de l'onglet)
+          setView(estKevin(savedTrainer) ? (sessionStorage.getItem('kevin_espace') || 'kevin-accueil') : 'dashboard')
         } else if (sessionStorage.getItem('participant_tab_alive') && localStorage.getItem('participant_name')) {
           // Reconnexion silencieuse sur rafraîchissement : on fait confiance au
           // localStorage (comme un "rester connecté" classique) plutôt que de
@@ -190,7 +193,8 @@ export default function Page() {
     }
     const roomCode = await getLiveTrainerRoomCode(normalized, name)
     setDisplaySessionCode(roomCode || getLegacySessionCode())
-    setView('dashboard')
+    sessionStorage.removeItem('kevin_espace')
+    setView(estKevin(name) ? 'kevin-accueil' : 'dashboard')
   }
 
   const handleParticipantJoin = async (nom, prenom) => {
@@ -269,7 +273,15 @@ export default function Page() {
     setIsTrainer(false)
     setPName('')
     localStorage.removeItem('trainer_name')
+    sessionStorage.removeItem('kevin_espace')
     setView('landing')
+  }
+
+  // Espace de Kevin (lui seul) : accueil à deux tuiles ⇄ Formation / Applications
+  const allerEspaceKevin = (v) => {
+    if (v === 'kevin-accueil') sessionStorage.removeItem('kevin_espace')
+    else sessionStorage.setItem('kevin_espace', v)
+    setView(v)
   }
 
   const handleParticipantDisconnect = () => {
@@ -346,6 +358,7 @@ export default function Page() {
         const code = getActiveSessionCode()
         if (isDynamicRoomCode(code)) {
           await sbUpdate('sessions', { active_module: null, module_page: 0 }, 'code=eq.' + code)
+          await noterDansJournal(code, 'mini-jeux')
         } else if (SESSION_CODE) {
           await sbUpdate('sessions', { active_module: null, module_page: 0 }, 'code=eq.' + SESSION_CODE)
         }
@@ -376,7 +389,8 @@ export default function Page() {
       const code = getActiveSessionCode()
       if (isDynamicRoomCode(code)) {
         if (!reprenable) await sbUpdate('sessions', { active_module: moduleId, module_page: -1 }, 'code=eq.' + code)
-        await setRoomSharedState(minijeuReset, code)
+        // + journal de la journée (suivi en direct de Kevin) dans la même écriture
+        await noterDansJournal(code, moduleId, minijeuReset)
       } else if (SESSION_CODE) {
         if (!reprenable) await sbUpdate('sessions', { active_module: moduleId, module_page: -1 }, 'code=eq.' + SESSION_CODE)
         await setSharedState(minijeuReset)
@@ -391,7 +405,7 @@ export default function Page() {
       const code = getActiveSessionCode()
       if (isDynamicRoomCode(code)) {
         await sbUpdate('sessions', { active_module: null, module_page: 0 }, 'code=eq.' + code)
-        await setRoomSharedState({ tv_screen: 'qr' }, code)
+        await noterDansJournal(code, null, { tv_screen: 'qr' }) // retour à l'accueil : fin du module en cours
       } else if (SESSION_CODE) {
         await sbUpdate('sessions', { active_module: null, module_page: 0 }, 'code=eq.' + SESSION_CODE)
         await setSharedState({ tv_screen: 'qr' })
@@ -445,6 +459,12 @@ export default function Page() {
     )
   }
 
+  if ((view === 'kevin-accueil' || view === 'kevin-apps') && isTrainer && estKevin(pName)) {
+    return view === 'kevin-accueil'
+      ? <AccueilKevin pName={pName} onFormation={() => allerEspaceKevin('dashboard')} onApplications={() => allerEspaceKevin('kevin-apps')} />
+      : <AppsKevin onAccueil={() => allerEspaceKevin('kevin-accueil')} />
+  }
+
   return (
     <div style={isMobile ? { height: '100dvh', overflow: 'hidden', display: 'flex', flexDirection: 'column' } : { minHeight: '100vh' }}>
       <Topbar
@@ -454,6 +474,7 @@ export default function Page() {
         sessionCode={displaySessionCode || getRuntimeSessionCode('trainer') || SESSION_CODE}
         onLogout={handleLogout}
         onTVMode={handleOpenTv}
+        onAccueil={isTrainer && estKevin(pName) && view === 'dashboard' ? () => allerEspaceKevin('kevin-accueil') : undefined}
       />
       <div ref={scrollAreaRef} data-app-scroll style={isMobile ? { flex: 1, overflowY: 'auto', WebkitOverflowScrolling: 'touch', position: 'relative' } : {}}>
       {view === 'dashboard' && (

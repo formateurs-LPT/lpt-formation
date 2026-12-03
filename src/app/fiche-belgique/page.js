@@ -792,7 +792,7 @@ export default function FicheBelgique() {
               {[
                 { icon: '⚡', titre: 'Réveil des acquis', desc: 'FAQ et quiz de consolidation sur les 5 journées. Disponible à tout moment de la formation.', color: GOLD },
                 { icon: '🎮', titre: 'Mini Jeux', desc: '« Accueil-moi si tu peux » — jeu de rôle interactif sur la trame d\'accueil.', color: PURPLE },
-                { icon: '🏆', titre: 'Quiz Final', desc: '32 questions couvrant toute la formation — valide les acquis de l\'onboarding.', color: '#c9a227' },
+                { icon: '🏆', titre: 'Quiz Final', desc: '30 questions couvrant toute la formation — valide les acquis de l\'onboarding.', color: '#c9a227' },
               ].map(({ icon, titre, desc, color }) => (
                 <div key={titre} style={{ background: CARD, border: `1px solid ${BORDER}`, borderTop: `3px solid ${color}`, borderRadius: 12, padding: '16px 18px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>

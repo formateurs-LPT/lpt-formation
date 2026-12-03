@@ -1,16 +1,6 @@
 export const QUIZ_FINAL_QUESTIONS_BELGIQUE = [
   // ── Trame d'accueil ──────────────────────────────────────────────
   {
-    question: "Quelle est la première phrase de la trame d'accueil chez Lunettes Pour Tous ?",
-    options: [
-      "Bonjour et bienvenue chez Lunettes Pour Tous",
-      "Bonjour, vous avez votre ordonnance ?",
-      "Bonjour, comment puis-je vous aider ?",
-      "Bonjour, avez-vous déjà visité notre boutique ?",
-    ],
-    correct: 0,
-  },
-  {
     question: "En fin de trame d'accueil, que propose-t-on systématiquement au client ?",
     options: [
       "Une remise sur les montures",
@@ -151,13 +141,6 @@ export const QUIZ_FINAL_QUESTIONS_BELGIQUE = [
     correct: 2,
   },
   // ── Verre progressif ─────────────────────────────────────────────
-  {
-    type: 'qcm-multi',
-    question: "Quel est le délai de fabrication d'un verre progressif chez Lunettes Pour Tous ?",
-    instruction: "⚠ Sélectionne 2 bonnes réponses",
-    options: ["10 minutes", "9 jours", "24 à 48 heures", "6 mois"],
-    correct: [1, 2],
-  },
   {
     question: "Le verre progressif est recommandé pour quel trouble visuel ?",
     options: [

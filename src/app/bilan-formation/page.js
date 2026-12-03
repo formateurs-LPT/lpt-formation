@@ -152,7 +152,7 @@ function BilanContent() {
     }
     const load = async () => {
       try {
-        const archiveIndexPromise = fetchArchiveIndex()
+        const archiveIndexPromise = fetchArchiveIndex([collaborateur])
         const [reportRows, { answerRows }] = await Promise.all([
           sbSelect('formation_reports', `collaborateur=eq.${encodeURIComponent(collaborateur)}&trainer_name=neq.__auto_eval__&order=updated_at.desc&limit=30`),
           fetchModuleAndQuizRows(collaborateur, archiveIndexPromise),
