@@ -29,6 +29,9 @@ export default function AtelierApercu({ projet, depart, onFermer, onEditer, jeu 
   const seance = jeu?.seance || null
   const modeScore = jeu?.mode === 'score'
   const numeroQ = useRef(0)
+  // Numéro de partie : change à chaque « Recommencer », pour que les
+  // téléphones repartent d'une partie vierge
+  const [partie, setPartie] = useState(seance?.partie || '')
 
   // replique : la réplique choisie par le formateur, que Lipto dit à l'écran
   const aller = (id, depuis, garder = true, replique = null) => {
@@ -46,8 +49,9 @@ export default function AtelierApercu({ projet, depart, onFermer, onEditer, jeu 
   }, [])
 
   // Fermer : en séance, le diffuseur et les téléphones reviennent à l'accueil
+  // (la salle reste ouverte) ; en mode libre, les réponses sont effacées
   const fermer = async () => {
-    if (seance) await quitterSeance(seance)
+    if (seance) await quitterSeance(seance, !modeScore)
     onFermer()
   }
 
@@ -61,9 +65,10 @@ export default function AtelierApercu({ projet, depart, onFermer, onEditer, jeu 
   const correction = etat.etape === 'correction'
   const retour = () => { const h = [...historique]; const p = h.pop(); setHistorique(h); if (p) setEtat(p) }
   const recommencer = async () => {
-    if (seance && modeScore) {
-      if (!window.confirm('Recommencer la simulation ? Les réponses et le classement de cette partie seront effacés.')) return
+    if (seance) {
+      if (!window.confirm(`Réinitialiser les résultats et recommencer une partie vierge ?\n\nLes réponses des collaborateurs à cette partie seront effacées${modeScore ? ', ainsi que le classement' : ''}.`)) return
       await effacerReponsesPrecedentes(seance.sessionCode, seance.moduleId).catch(() => {})
+      setPartie(Date.now().toString(36))
     }
     numeroQ.current = 0
     setHistorique([]); setEtat({ id: null, etape: 'scene', manque: null })
@@ -130,8 +135,8 @@ export default function AtelierApercu({ projet, depart, onFermer, onEditer, jeu 
       contenu = <Scene c={cAffichee} correction={correction} diffuseur key={etat.id + etat.etape} />
       actions = c.type !== 'question' ? suivante
         : !correction
-          ? <><SuiviReponses seance={seance} q={etat.q} score={modeScore} /><Bouton plein onClick={() => setEtat({ ...etat, etape: 'correction' })}>Afficher la correction</Bouton></>
-          : <><ValidationReponses seance={seance} q={etat.q} c={c} score={modeScore} />{suivante}</>
+          ? <><SuiviReponses seance={seance} q={etat.q} /><Bouton plein onClick={() => setEtat({ ...etat, etape: 'correction' })}>Afficher la correction</Bouton></>
+          : <><ValidationReponses seance={seance} q={etat.q} c={c} />{suivante}</>
     } else {
       // Test dans l'atelier : on répond soi-même (comme un collaborateur sur son téléphone)
       const reponse = etat.reponse || null
@@ -147,10 +152,10 @@ export default function AtelierApercu({ projet, depart, onFermer, onEditer, jeu 
   }
 
   // En séance : le diffuseur et les téléphones suivent l'écran du formateur
-  const cle = `${historique.length}-${etat.id}-${etat.etape}-${vue.g}-${etat.repliqueVue ? 1 : 0}`
+  const cle = `${partie}-${historique.length}-${etat.id}-${etat.etape}-${vue.g}-${etat.repliqueVue ? 1 : 0}`
   useEffect(() => {
     if (!seance) return
-    setRoomSharedState({ lipto_jeu: { partie: seance.partie, titre: projet.titre, mode: jeu.mode, cle, vue } }, seance.sessionCode).catch(() => {})
+    setRoomSharedState({ lipto_jeu: { partie, titre: projet.titre, mode: jeu.mode, cle, vue } }, seance.sessionCode).catch(() => {})
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cle])
 
@@ -163,6 +168,7 @@ export default function AtelierApercu({ projet, depart, onFermer, onEditer, jeu 
         {jeu
           ? <span style={{ fontSize: 14, fontWeight: 800, color: '#fff', background: 'rgba(255,255,255,0.12)', borderRadius: 20, padding: '5px 14px' }}>{modeScore ? '🏆 Mode score' : '🎮 Mode libre'}{seance ? ' · 📺 diffusé' : ''}</span>
           : <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)' }}>Aperçu du diffuseur · rien n’est envoyé aux téléphones</span>}
+        {seance && <button onClick={recommencer} style={{ ...styleBouton, background: 'rgba(255,255,255,0.12)', color: '#fff', border: 'none' }}>↺ Nouvelle partie</button>}
         <button onClick={fermer} style={{ ...styleBouton, background: 'rgba(255,255,255,0.12)', color: '#fff', border: 'none' }}>Fermer ✕</button>
       </div>
       <div className="aa-cadre">{contenu}</div>
@@ -182,7 +188,8 @@ export async function demarrerSeance(seance) {
   await setRoomSharedState({ tv_screen: null, quiz_show_correction: false, lipto_jeu: null }, seance.sessionCode).catch(() => {})
   await sbUpdate('sessions', { active_module: seance.moduleId, module_page: 1 }, `code=eq.${encodeURIComponent(seance.sessionCode)}`)
 }
-async function quitterSeance(seance) {
+async function quitterSeance(seance, effacer = false) {
+  if (effacer) await effacerReponsesPrecedentes(seance.sessionCode, seance.moduleId).catch(() => {})
   await sbUpdate('sessions', { active_module: null, module_page: 0 }, `code=eq.${encodeURIComponent(seance.sessionCode)}`).catch(() => {})
   await setRoomSharedState({ lipto_jeu: null }, seance.sessionCode).catch(() => {})
 }
@@ -203,20 +210,41 @@ function useReponses(seance, q, actif = true) {
 }
 export const lireReponse = l => { try { return JSON.parse(l.answer || '{}') } catch { return {} } }
 
-function SuiviReponses({ seance, q, score }) {
-  const [lignes] = useReponses(seance, q, score)
-  if (!score) return <span style={{ color: 'rgba(255,255,255,0.7)', fontSize: 14 }}>Mode libre : les collaborateurs répondent, rien n’est enregistré.</span>
+// Qui a répondu, qui n'a pas encore répondu (collaborateurs connectés à la salle)
+function useConnectes(seance) {
+  const [noms, setNoms] = useState([])
+  useEffect(() => {
+    if (!seance) return
+    let vivant = true
+    const lire = () => sbSelect('participants', `session_code=eq.${encodeURIComponent(seance.sessionCode)}&left_at=is.null&select=name`)
+      .then(r => { if (vivant) setNoms([...new Set((r || []).map(p => (p.name || '').trim()).filter(Boolean))]) }).catch(() => {})
+    lire()
+    const t = setInterval(lire, 10000)
+    return () => { vivant = false; clearInterval(t) }
+  }, [seance])
+  return noms
+}
+
+function SuiviReponses({ seance, q }) {
+  const [lignes] = useReponses(seance, q)
+  const connectes = useConnectes(seance)
+  const ont = new Set(lignes.map(l => (l.collaborateur || '').trim()))
+  const tous = [...new Set([...connectes, ...ont])]
   return (
-    <span style={{ color: '#fff', fontSize: 14 }} title={lignes.map(l => l.collaborateur).join(', ')}>
-      📱 <b>{lignes.length}</b> réponse{lignes.length > 1 ? 's' : ''}{lignes.length ? ` · ${lignes.map(l => l.collaborateur.split(' ')[0]).join(', ')}` : ' pour l’instant'}
-    </span>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end', color: '#fff', fontSize: 13 }}>
+      <b style={{ fontSize: 14, marginRight: 4 }}>📱 {lignes.length}{tous.length ? ` / ${tous.length}` : ''} réponse{lignes.length > 1 ? 's' : ''}</b>
+      {tous.map(n => (
+        <span key={n} className="aa-nom" style={{ background: ont.has(n) ? 'rgba(74,222,128,0.22)' : 'rgba(255,255,255,0.1)', color: ont.has(n) ? VERT : 'rgba(255,255,255,0.75)' }}>
+          {ont.has(n) ? '✓' : '⏳'} {n}
+        </span>
+      ))}
+    </div>
   )
 }
 
 // Correction : le formateur valide les réponses rédigées que l'app ne peut pas trancher
-function ValidationReponses({ seance, q, score }) {
-  const [lignes, setLignes] = useReponses(seance, q, score)
-  if (!score) return null
+function ValidationReponses({ seance, q }) {
+  const [lignes, setLignes] = useReponses(seance, q)
   const aValider = lignes.filter(l => lireReponse(l).verdict === 'a-valider')
   const bonnes = lignes.filter(l => l.is_correct).length
   const trancher = async (l, juste) => {
@@ -748,6 +776,7 @@ const CSS = `
 .aa-valider-liste { position: absolute; right: 0; bottom: calc(100% + 8px); width: 420px; max-height: 50vh; overflow-y: auto; background: #fff; color: ${NAVY}; border-radius: 14px; padding: 8px; box-shadow: 0 20px 50px rgba(0,0,0,0.4); }
 .aa-valider-ligne { display: flex; align-items: center; gap: 8px; padding: 8px; border-bottom: 1px solid #eef0f6; font-size: 13px; }
 .aa-mini { border: none; border-radius: 8px; width: 34px; height: 34px; font-size: 16px; font-weight: 800; cursor: pointer; flex-shrink: 0; }
+.aa-nom { border-radius: 20px; padding: 4px 10px; font-weight: 700; white-space: nowrap; }
 .aa-replique { display: flex; flex-direction: column; gap: 0.6cqw; text-align: left; padding: 1.6cqw 1.8cqw; border-radius: 1.2cqw; border: 1.5px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.08); color: #fff; cursor: pointer; font-family: inherit; transition: background .15s, border-color .15s, transform .15s; }
 .aa-option:hover { background: rgba(255,255,255,0.18) !important; }
 .aa-texte { width: 100%; resize: none; border-radius: 1cqw; border: 1.5px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.95); color: ${NAVY}; font-family: inherit; font-size: 1.5cqw; font-weight: 600; line-height: 1.35; padding: 1cqw 1.2cqw; }

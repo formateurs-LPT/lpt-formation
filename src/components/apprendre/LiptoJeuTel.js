@@ -2,9 +2,9 @@
 // Apprendre avec Lipto (03/12) — le téléphone du collaborateur pendant un jeu
 // Lipto diffusé en formation. Il suit l'écran du formateur (état partagé
 // lipto_jeu, cf. AtelierApercu) : il répond aux questions, puis voit sa
-// correction. Mode score : la réponse va dans quiz_answers (module
-// « lipto-<simulation> », une ligne par question) ; mode libre : rien n'est
-// enregistré, la réponse reste sur le téléphone.
+// correction. Dans les deux modes, la réponse va dans quiz_answers (module
+// « lipto-<simulation> », une ligne par question) pour que le formateur voie
+// qui a répondu ; en mode libre, elles sont effacées quand le jeu se ferme.
 import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import { sbSelect, getParticipantSessionCode } from '@/lib/supabase'
@@ -65,19 +65,12 @@ function Regarde({ t, jeu, v }) {
   )
 }
 
-// Ma réponse déjà enregistrée (mode score) ou gardée sur le téléphone (mode libre)
+// Ma réponse déjà enregistrée pour cette question
 function useMaReponse({ jeu, q, pName, moduleId, suivre }) {
-  const cleLocale = `lipto-${jeu.partie}-${q}`
   const [etat, setEtat] = useState({ chargee: false, rep: null, verdict: null, juste: null })
   useEffect(() => {
     let vivant = true
     const lire = async () => {
-      if (jeu.mode !== 'score') {
-        let x = null
-        try { x = JSON.parse(sessionStorage.getItem(cleLocale) || 'null') } catch {}
-        if (vivant) setEtat({ chargee: true, rep: x?.rep || null, verdict: x?.verdict || null, juste: x?.verdict === 'juste' })
-        return
-      }
       const lignes = await sbSelect('quiz_answers', `session_code=eq.${encodeURIComponent(getParticipantSessionCode())}&module_id=eq.${encodeURIComponent(moduleId)}&question_idx=eq.${q}&collaborateur=eq.${encodeURIComponent((pName || '').trim())}&select=is_correct,answer`).catch(() => null)
       if (!vivant || !lignes) return
       const l = lignes[0]
@@ -88,12 +81,12 @@ function useMaReponse({ jeu, q, pName, moduleId, suivre }) {
     // Correction : le formateur peut encore valider une réponse rédigée
     const timer = suivre ? setInterval(lire, 3000) : null
     return () => { vivant = false; if (timer) clearInterval(timer) }
-  }, [jeu.mode, cleLocale, q, pName, moduleId, suivre])
-  return [etat, setEtat, cleLocale]
+  }, [jeu.partie, q, pName, moduleId, suivre])
+  return [etat, setEtat]
 }
 
 function Question({ t, jeu, c, q, correction, pName, moduleId }) {
-  const [mien, setMien, cleLocale] = useMaReponse({ jeu, q, pName, moduleId, suivre: correction })
+  const [mien, setMien] = useMaReponse({ jeu, q, pName, moduleId, suivre: correction })
   const [rep, setRep] = useState(null)
   const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState(false)
@@ -102,15 +95,11 @@ function Question({ t, jeu, c, q, correction, pName, moduleId }) {
     if (envoi || !aRepondu(c, r)) return
     const v = verdict(c, r)
     setEnvoi(true); setErreur(false)
-    if (jeu.mode === 'score') {
-      const ok = await saveModuleQuizAnswer({
-        sessionCode: getParticipantSessionCode(), moduleId, questionIdx: q, collaborateur: (pName || '').trim(),
-        answerIdx: choixQcm(r)[0] ?? -1, isCorrect: v === 'juste', answer: JSON.stringify({ rep: r, verdict: v }),
-      }).catch(() => false)
-      if (!ok) { setErreur(true); setEnvoi(false); return }
-    } else {
-      try { sessionStorage.setItem(cleLocale, JSON.stringify({ rep: r, verdict: v })) } catch {}
-    }
+    const ok = await saveModuleQuizAnswer({
+      sessionCode: getParticipantSessionCode(), moduleId, questionIdx: q, collaborateur: (pName || '').trim(),
+      answerIdx: choixQcm(r)[0] ?? -1, isCorrect: v === 'juste', answer: JSON.stringify({ rep: r, verdict: v }),
+    }).catch(() => false)
+    if (!ok) { setErreur(true); setEnvoi(false); return }
     setMien({ chargee: true, rep: r, verdict: v, juste: v === 'juste' })
     setEnvoi(false)
   }
@@ -300,7 +289,7 @@ function Fin({ t, jeu, pName, moduleId }) {
           <div style={{ fontSize: 14, color: t.doux }}>bonne{score.bonnes > 1 ? 's' : ''} réponse{score.bonnes > 1 ? 's' : ''}</div>
         </div>
       )}
-      <p style={{ fontSize: 15, color: t.doux, marginTop: 16 }}>{jeu.mode === 'score' ? 'Le classement est sur l’écran de diffusion.' : 'Bravo ! Mode libre : rien n’a été enregistré.'}</p>
+      <p style={{ fontSize: 15, color: t.doux, marginTop: 16 }}>{jeu.mode === 'score' ? 'Le classement est sur l’écran de diffusion.' : 'Bravo ! Mode libre : pas de score, juste pour s’entraîner.'}</p>
     </div>
   )
 }

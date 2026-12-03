@@ -1398,12 +1398,11 @@ export default function Dashboard({ pName, onLaunchModule, onOpenRoom, onOpenTv,
         return setSimulationLipto({ projet, jeu: { mode, etiquette } })
       }
       const seance = { sessionCode: salle, moduleId: `lipto-${s.id}`, partie: Date.now().toString(36) }
-      if (mode === 'score') {
-        const avant = await compterReponsesPrecedentes(seance.sessionCode, seance.moduleId).catch(() => ({ reponses: 0 }))
-        if (avant.reponses > 0) {
-          if (!window.confirm(`Une partie précédente de « ${s.titre} » a déjà ${avant.reponses} réponse(s) dans cette salle. Les effacer pour repartir de zéro ?`)) return
-          await effacerReponsesPrecedentes(seance.sessionCode, seance.moduleId)
-        }
+      // Une partie précédente de ce jeu dans la salle : on repart d'une partie vierge
+      const avant = await compterReponsesPrecedentes(seance.sessionCode, seance.moduleId).catch(() => ({ reponses: 0 }))
+      if (avant.reponses > 0) {
+        if (!window.confirm(`Réinitialiser les résultats ?\n\nUne partie précédente de « ${s.titre} » a déjà ${avant.reponses} réponse(s) dans cette salle. Elles seront effacées pour commencer une partie vierge.`)) return
+        await effacerReponsesPrecedentes(seance.sessionCode, seance.moduleId)
       }
       await demarrerSeance(seance)
       setSimulationLipto({ projet, jeu: { mode, seance, etiquette } })
