@@ -1,7 +1,7 @@
 'use client'
 import { useState, useEffect, useRef, createContext, useContext } from 'react'
 import Image from 'next/image'
-import { sbUpdate, sbDelete, getActiveSessionCode, setSharedState, clearQuizStarts, compterReponsesPrecedentes, effacerReponsesPrecedentes, getRoomSharedState } from '@/lib/supabase'
+import { sbUpdate, sbDelete, sbSelect, getActiveSessionCode, setSharedState, passerAQuestion, compterReponsesPrecedentes, effacerReponsesPrecedentes, getRoomSharedState } from '@/lib/supabase'
 import { fetchTrainerQuizAnswers } from '@/lib/participantNames'
 import { fetchOpenAnswers } from '@/lib/supabase'
 import { saveModuleQuizAnswer } from '@/lib/formationSave'
@@ -144,12 +144,13 @@ function FChrono({ quizQ, secondes }) {
 }
 
 function FEntete({ quizQ, q, enCorrection }) {
-  const { QUIZ, titre } = useQuizJournee()
+  const { QUIZ, titre, quitter } = useQuizJournee()
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 20, flexWrap: 'wrap' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
         <Image src="/assets/logo-lpt-blanc.png" alt="LPT" width={80} height={30} style={{ objectFit: 'contain', height: 26, width: 'auto' }} />
         <span style={{ fontSize: 12, letterSpacing: 4, textTransform: 'uppercase', color: 'rgba(255,255,255,0.45)' }}>{titre} · Vue formateur</span>
+        {quitter && <button onClick={quitter} style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.18)', color: 'rgba(255,255,255,0.7)', borderRadius: 8, padding: '5px 12px', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>✕ Quitter le quiz</button>}
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 28 }}>
         <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)' }}>📺 Sur la TV : <b style={{ color: '#fff' }}>{enCorrection ? 'la correction' : 'la question'}</b></span>
@@ -257,6 +258,10 @@ function FChoixSuite({ q, onFermer, onEnd }) {
   )
 }
 
+// Personne n'a encore répondu : on confirme avant de passer (un double clic
+// sur « Question suivante » faisait sauter une question, incident du 25/11)
+const confirmerSansReponse = (nb) => nb > 0 || window.confirm('Personne n’a encore répondu à cette question.\n\nPasser quand même à la suite ?')
+
 // Bouton bas à droite : « Scène suivante → » (choix de la réplique) si la
 // scène a des répliques, sinon le bouton habituel
 function FBoutonSuite({ q, isLast, onNext, onEnd, avant = () => true }) {
@@ -269,7 +274,7 @@ function FBoutonSuite({ q, isLast, onNext, onEnd, avant = () => true }) {
   }
   return isLast
     ? <FBouton ton="terminer" onClick={() => { if (avant()) onEnd() }}>✓ Terminer {q.simulation ? 'la simulation' : 'le quiz'}</FBouton>
-    : <FBouton ton="suivant" onClick={async () => { if (!avant()) return; await setSharedState({ quiz_show_correction: false, quiz_ordo_show: false }).catch(() => {}); onNext() }}>{q.simulation ? 'Scène suivante →' : 'Question suivante →'}</FBouton>
+    : <FBouton ton="suivant" onClick={() => { if (avant()) onNext() }}>{q.simulation ? 'Scène suivante →' : 'Question suivante →'}</FBouton>
 }
 
 // Scène sans question (Lipto répond) : en attendant la question qui suivra
@@ -684,7 +689,7 @@ function TextOpenController({ quizQ, isLast, onNext, onEnd }) {
             {allAnswered ? '🎯 Voir la correction' : `⏳ En attente (${answers.length}/${connectedCount || '?'})`}
           </FBouton>
         )}
-        <FBoutonSuite q={q} isLast={isLast} onNext={onNext} onEnd={onEnd} avant={confirmSkipPending} />
+        <FBoutonSuite q={q} isLast={isLast} onNext={onNext} onEnd={onEnd} avant={() => confirmerSansReponse(answers.length) && confirmSkipPending()} />
       </>}
     />
   )
@@ -835,7 +840,7 @@ function StandardController({ quizQ, isLast, onNext, onEnd }) {
       </>}
       actionsDroite={<>
         {total > 0 && !enCorrection && <FBouton ton="correction" onClick={handleShowCorrection}>🎯 Voir la correction</FBouton>}
-        <FBoutonSuite q={q} isLast={isLast} onNext={onNext} onEnd={onEnd} />
+        <FBoutonSuite q={q} isLast={isLast} onNext={onNext} onEnd={onEnd} avant={() => confirmerSansReponse(total)} />
       </>}
     />
   )
@@ -930,14 +935,40 @@ function QuizJourneeContenu({ pName, onBack }) {
   const [started, setStarted] = useState(false)
   const [quizQ, setQuizQ] = useState(0)
   const [showGroupResults, setShowGroupResults] = useState(false)
+  const [pret, setPret] = useState(false)
+  // Un seul changement de question à la fois : un double clic (bouton lent à
+  // réagir) faisait avancer de deux questions
+  const occupe = useRef(false)
+  const unAUn = fn => async (...args) => {
+    if (occupe.current) return
+    occupe.current = true
+    try { await fn(...args) } finally { setTimeout(() => { occupe.current = false }, 800) }
+  }
 
   useEffect(() => {
     const init = async () => {
+      // Quiz déjà en cours dans la salle (page rechargée, retour sur l'écran) :
+      // on reprend à la même question, sans renvoyer la TV et les téléphones
+      // à l'accueil du quiz
+      const code = getActiveSessionCode()
+      const salle = (await sbSelect('sessions', `code=eq.${encodeURIComponent(code)}&select=active_module,module_page`).catch(() => null))?.[0]
+      const page = salle?.active_module === MODULE_ID ? salle.module_page : null
+      if (page >= 100 && page < 200 && QUIZ[page - 100]) {
+        setQuizQ(page - 100); setStarted(true); setPret(true); return
+      }
+      if (page === 200) { setStarted(true); setShowGroupResults(true); setPret(true); return }
       await setSharedState({ quiz_final_phase: null, quiz_interstitial_q: null, quiz_show_correction: false }).catch(() => {})
-      await sbUpdate('sessions', { active_module: MODULE_ID, module_page: -1 }, `code=eq.${getActiveSessionCode()}`)
+      await sbUpdate('sessions', { active_module: MODULE_ID, module_page: -1 }, `code=eq.${encodeURIComponent(code)}`)
+      setPret(true)
     }
     init()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  const quitter = async () => {
+    if (!window.confirm('Quitter le quiz ?\n\nLa TV et les téléphones reviennent à l’accueil. Les réponses déjà données sont gardées.')) return
+    handleBack()
+  }
 
   const handleBack = async () => {
     try {
@@ -960,9 +991,9 @@ function QuizJourneeContenu({ pName, onBack }) {
     )) {
       await effacerReponsesPrecedentes(code, MODULE_ID).catch(() => {})
     }
-    await setSharedState({ quiz_show_correction: false, quiz_interstitial_q: null, quiz_final_phase: null, sim_replique: null })
-    await clearQuizStarts(getActiveSessionCode(), MODULE_ID).catch(() => {})
-    await sbUpdate('sessions', { active_module: MODULE_ID, module_page: 100 + premiere }, `code=eq.${getActiveSessionCode()}`)
+    // Une seule écriture : état remis à zéro + chrono de la 1re question
+    await passerAQuestion(code, MODULE_ID, premiere, { quiz_show_correction: false, quiz_ordo_show: false, quiz_interstitial_q: null, quiz_final_phase: null, sim_replique: null }, { reinitialiser: true }).catch(() => {})
+    await sbUpdate('sessions', { active_module: MODULE_ID, module_page: 100 + premiere }, `code=eq.${encodeURIComponent(code)}`)
     setQuizQ(premiere)
     setStarted(true)
   }
@@ -971,20 +1002,18 @@ function QuizJourneeContenu({ pName, onBack }) {
   // l'appli) — on enchaîne directement, seul le podium final reste (cf.
   // handleEndQuiz). Le classement en temps réel, désormais privé, s'affiche
   // sur le téléphone de chaque formé après chaque correction.
-  const allerScene = async (next) => {
-    await setSharedState({ quiz_show_correction: false, quiz_ordo_show: false, quiz_interstitial_q: null, sim_replique: null }).catch(() => {})
-    await sbUpdate('sessions', { active_module: MODULE_ID, module_page: 100 + next }, `code=eq.${getActiveSessionCode()}`)
+  // Passage à une question : le chrono part au moment où le formateur passe
+  // (horodatage posé avant que la TV et les téléphones ne voient la question)
+  const allerA = async (next) => {
+    const code = getActiveSessionCode()
+    await passerAQuestion(code, MODULE_ID, next, { quiz_show_correction: false, quiz_ordo_show: false, quiz_interstitial_q: null, sim_replique: null }).catch(() => {})
+    await sbUpdate('sessions', { active_module: MODULE_ID, module_page: 100 + next }, `code=eq.${encodeURIComponent(code)}`)
     setQuizQ(next)
   }
+  const allerScene = unAUn(allerA)
+  const handleNextQuestion = unAUn(() => allerA(sceneSuivante ? sceneSuivante(quizQ) : quizQ + 1))
 
-  const handleNextQuestion = async () => {
-    const next = sceneSuivante ? sceneSuivante(quizQ) : quizQ + 1
-    await setSharedState({ quiz_show_correction: false, quiz_ordo_show: false, quiz_interstitial_q: null, sim_replique: null }).catch(() => {})
-    await sbUpdate('sessions', { active_module: MODULE_ID, module_page: 100 + next }, `code=eq.${getActiveSessionCode()}`)
-    setQuizQ(next)
-  }
-
-  const handleEndQuiz = async () => {
+  const handleEndQuiz = unAUn(async () => {
     try {
       // Podium demandé AVANT de passer la TV en « résultats » : sinon elle
       // affiche une fraction de seconde le taux par famille avant le podium.
@@ -992,7 +1021,7 @@ function QuizJourneeContenu({ pName, onBack }) {
       await sbUpdate('sessions', { active_module: MODULE_ID, module_page: 200 }, `code=eq.${getActiveSessionCode()}`)
     } catch { /* best-effort */ }
     setShowGroupResults(true)
-  }
+  })
 
   const handleTerminate = async () => {
     try {
@@ -1006,10 +1035,12 @@ function QuizJourneeContenu({ pName, onBack }) {
     onBack()
   }
 
+  if (!pret) return <div style={{ minHeight: '100vh', background: F_NAVY }} />
+
   if (!started) return (
     <>
       <style>{STYLES}</style>
-      <Lobby onStart={handleStart} onBack={handleBack} />
+      <Lobby onStart={unAUn(handleStart)} onBack={handleBack} />
     </>
   )
 
@@ -1025,7 +1056,7 @@ function QuizJourneeContenu({ pName, onBack }) {
   const isLast = sceneSuivante ? sceneSuivante(quizQ) == null : quizQ >= QUIZ.length - 1
 
   return (
-    <QuizJourneeCtx.Provider value={{ ...contexte, allerScene }}>
+    <QuizJourneeCtx.Provider value={{ ...contexte, allerScene, quitter }}>
       <style>{STYLES}</style>
       {type === 'scene' ? (
         <SceneController key={quizQ} quizQ={quizQ} isLast={isLast} onNext={handleNextQuestion} onEnd={handleEndQuiz} />

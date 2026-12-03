@@ -568,6 +568,9 @@ export async function mutateRoomState(roomCode, mutateFn) {
     const state = parseTrainerStateRow(row)
     const updatedAt = row?.updated_at || null
     const patch = mutateFn(state) || {}
+    // Rien à changer : pas d'écriture (évite qu'une salle de 15 téléphones
+    // réécrive 15 fois le même état, et les collisions qui vont avec)
+    if (updatedAt && !Object.keys(patch).length) return row
     const nextState = { ...state, ...patch }
     const now = new Date().toISOString()
 
@@ -599,12 +602,32 @@ export async function mutateRoomState(roomCode, mutateFn) {
  */
 export async function ensureQuestionStartTimestamp(roomCode, qKey) {
   if (!qKey) return null
-  await mutateRoomState(roomCode, (state) => {
-    if (state?.quiz_starts?.[qKey]) return {} // déjà posé par un autre client — rien à changer
-    return { quiz_starts: { ...(state.quiz_starts || {}), [qKey]: Date.now() } }
+  // Une seule lecture quand l'horodatage existe déjà (cas normal : posé par
+  // le formateur en passant à la question, cf. passerAQuestion)
+  let ts = null
+  const ok = await mutateRoomState(roomCode, (state) => {
+    ts = state?.quiz_starts?.[qKey] || null
+    if (ts) return {} // déjà posé — rien à changer
+    ts = Date.now()
+    return { quiz_starts: { ...(state.quiz_starts || {}), [qKey]: ts } }
   })
-  const fresh = await getRoomSharedState(roomCode)
-  return fresh?.quiz_starts?.[qKey] || null
+  return ok ? ts : null
+}
+
+/**
+ * Le formateur passe à une question : en UNE écriture, applique `patch`
+ * (correction masquée…) et pose l'horodatage de départ de la question, en
+ * remplaçant toute heure plus ancienne (deuxième écran formateur resté sur
+ * une autre question, relance…) — sinon le chrono serait déjà fini à
+ * l'arrivée de la question et les téléphones la fermeraient aussitôt.
+ * reinitialiser : efface d'abord les horodatages du module (lancement).
+ */
+export async function passerAQuestion(roomCode, moduleId, qIdx, patch = {}, { reinitialiser = false } = {}) {
+  const prefix = `${moduleId}:`
+  return mutateRoomState(roomCode, (state) => {
+    const starts = Object.fromEntries(Object.entries(state?.quiz_starts || {}).filter(([k]) => !reinitialiser || !k.startsWith(prefix)))
+    return { ...patch, quiz_starts: { ...starts, [`${prefix}${qIdx}`]: Date.now() } }
+  })
 }
 
 /**

@@ -58,6 +58,19 @@ export default function Page() {
   // (ex: contenu masqué sous la barre du haut en arrivant sur "Suivi magasin"
   // si le tableau de bord avait été défilé avant de cliquer dessus).
   useEffect(() => { if (scrollAreaRef.current) scrollAreaRef.current.scrollTop = 0 }, [view])
+
+  // L'ordre des quiz de journée change chaque lundi (quizOrdreSemaine.js) et
+  // il est calculé au chargement : une TV ou un téléphone resté ouvert depuis
+  // la semaine passée afficherait une autre question que les autres. On
+  // recharge donc la page au changement de semaine (aucun appel serveur).
+  useEffect(() => {
+    const lundi = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime() }
+    const semaine = lundi()
+    const verifier = () => { if (lundi() !== semaine) window.location.reload() }
+    const t = setInterval(verifier, 10 * 60 * 1000)
+    document.addEventListener('visibilitychange', verifier)
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', verifier) }
+  }, [])
   const [pName, setPName] = useState('')
   const [pPrenom, setPPrenom] = useState('')
   const [isTrainer, setIsTrainer] = useState(false)
@@ -354,13 +367,18 @@ export default function Page() {
       // des modules partagés (trame, offres, quiz J2). (30/11)
       session_belgique: returnTo === 'onboarding-modules-belgique',
     }
+    // Quiz Jour 1 / Jour 2 : c'est l'écran du quiz qui place la salle (accueil
+    // du quiz, ou reprise à la question en cours après un rechargement — cf.
+    // QuizJourneeFormateur) ; le remettre ici sur l'accueil renvoyait la TV
+    // et les téléphones au début en plein quiz.
+    const reprenable = moduleId === 'quiz-j1' || moduleId === 'quiz-j2'
     try {
       const code = getActiveSessionCode()
       if (isDynamicRoomCode(code)) {
-        await sbUpdate('sessions', { active_module: moduleId, module_page: -1 }, 'code=eq.' + code)
+        if (!reprenable) await sbUpdate('sessions', { active_module: moduleId, module_page: -1 }, 'code=eq.' + code)
         await setRoomSharedState(minijeuReset, code)
       } else if (SESSION_CODE) {
-        await sbUpdate('sessions', { active_module: moduleId, module_page: -1 }, 'code=eq.' + SESSION_CODE)
+        if (!reprenable) await sbUpdate('sessions', { active_module: moduleId, module_page: -1 }, 'code=eq.' + SESSION_CODE)
         await setSharedState(minijeuReset)
       }
     } catch (e) {
