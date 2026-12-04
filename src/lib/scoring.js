@@ -1,6 +1,7 @@
 import { sbSelect } from './supabase'
 import { MODULE_DATA } from './modulesData'
 import { calculerSeries } from './quizClassement'
+import { longueurQuizAuMoment } from './quizThemeMap'
 
 // Règle unique de scoring : 10 points par bonne réponse, que ce soit dans un quiz de
 // module (quiz_answers), une question ouverte notée par le formateur — jeu des
@@ -44,6 +45,7 @@ export function buildParticipantRanking({ quizAnswers = [], openAnswers = [], mo
   // Questions répondues par (formé, quiz) : un quiz raccourci depuis (quiz final
   // 32 → 30 questions, 04/12) ne doit pas donner plus de 100 % aux anciens formés
   const quizAnsweredByNameModule = {}
+  const quizPremiereReponse = {} // quiz Jour 3 passé avant le retrait (04/12) : 32 questions
   for (const r of quizAnswers) {
     if (!r?.collaborateur || !r?.module_id) continue
     const qi = r.question_idx ?? 0
@@ -58,12 +60,13 @@ export function buildParticipantRanking({ quizAnswers = [], openAnswers = [], mo
     quizModulePairs.add(gKey)
     quizCorrectByNameModule[gKey] = (quizCorrectByNameModule[gKey] || 0) + (r.is_correct ? 1 : 0)
     quizAnsweredByNameModule[gKey] = (quizAnsweredByNameModule[gKey] || 0) + 1
+    if (r.created_at && (!quizPremiereReponse[gKey] || r.created_at < quizPremiereReponse[gKey])) quizPremiereReponse[gKey] = r.created_at
   }
   for (const [key, correctCount] of Object.entries(quizCorrectByNameModule)) {
     const sep = key.lastIndexOf('|')
     const name = key.slice(0, sep)
     const moduleId = key.slice(sep + 1)
-    const quizLen = MODULE_DATA[moduleId]?.quiz?.length
+    const quizLen = longueurQuizAuMoment(moduleId, MODULE_DATA[moduleId]?.quiz?.length, [{ module_id: moduleId, question_idx: 0, created_at: quizPremiereReponse[key] }])
     if (!quizLen) continue // module/quiz inconnu — on ignore plutôt que de fausser le taux
     if (!statsByName[name]) statsByName[name] = { correct: 0, total: 0 }
     statsByName[name].correct += correctCount

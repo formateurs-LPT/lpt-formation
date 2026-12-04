@@ -1,4 +1,12 @@
 'use client'
+// Compte rendu de formation envoyé au manager — nouvelle mise en page du
+// 03/12 (maquette B « tableau de bord ») : en-tête bleu nuit, acquisition
+// globale et quiz du parcours comparés au groupe, XP sur le maximum, acquis
+// par thème en cartes, savoir-être (avec la ponctualité) et mot du formateur.
+// Les chiffres (quiz, % par thème, XP) viennent de `rapportDonnees`, enregistré
+// dans la fiche par l'outil formateur ; une ancienne fiche sans ces chiffres
+// garde un rapport complet, simplement sans les anneaux ni les barres.
+// Pas de conic-gradient ni de flou : le PDF (html2canvas) ne les rend pas.
 import { MODULE_DATA } from '@/lib/modulesData'
 
 // ── Constantes ────────────────────────────────────────────────────
@@ -7,17 +15,32 @@ const THEMES_FRANCE   = ['entreprise','types-verres','pdm','optique','offres','v
 const THEMES_BELGIQUE = ['entreprise','types-verres','pdm','optique','offres','verre-progressif','trame-accueil','montures','mutuelles-inami']
 
 const APPRECIATION_META = {
-  'tres-bon':       { label: 'Très bon potentiel',                                             bg: '#16a34a', light: '#dcfce7', border: '#bbf7d0', icon: '🌟' },
-  'ca-va-le-faire': { label: 'Ça va le faire',                                                  bg: '#84cc16', light: '#ecfccb', border: '#d9f99d', icon: '👍' },
-  'accompagnement': { label: 'Aura besoin d\'accompagnement, mais ça ira !',                   bg: '#d97706', light: '#fef3c7', border: '#fde68a', icon: '🤝' },
-  'complique':      { label: 'Ça va être compliqué — accompagnement renforcé nécessaire',      bg: '#dc2626', light: '#fee2e2', border: '#fecaca', icon: '⚠️' },
+  'tres-bon':       { label: 'Je pense que ça peut être un très bon élément.',         color: '#1e8a3c', light: '#e6f6ea', icon: '★' },
+  'ca-va-le-faire': { label: 'Je pense que ça va le faire.',                           color: '#4d9a1a', light: '#eef8e3', icon: '✓' },
+  'accompagnement': { label: 'Aura vraiment besoin d’accompagnement, mais ça ira !',   color: '#b86a00', light: '#fff2de', icon: '↗' },
+  'complique':      { label: 'Je pense que ça va être très compliqué.',                color: '#c8102e', light: '#fde6e8', icon: '!' },
 }
 
-const COMMENTAIRE_META = {
-  'ras':         { label: 'Rien à signaler', bg: '#dcfce7', color: '#16a34a', border: '#bbf7d0' },
-  'peut-mieux':  { label: 'Peut mieux faire', bg: '#fef3c7', color: '#d97706', border: '#fde68a' },
-  'attention':   { label: 'Attention', bg: '#fee2e2', color: '#dc2626', border: '#fecaca' },
+const STATUT_META = {
+  'maitrise':    { label: 'Maîtrisé',         color: '#1e8a3c', light: '#e6f6ea' },
+  'en-cours':    { label: 'En cours',         color: '#b86a00', light: '#fff2de' },
+  'notions':     { label: 'Quelques notions', color: '#c2410c', light: '#ffe9dc' },
+  'non-compris': { label: 'Pas compris',      color: '#c8102e', light: '#fde6e8' },
 }
+const ORDRE_STATUT = ['maitrise', 'en-cours', 'notions', 'non-compris']
+
+const COMMENTAIRE_META = {
+  'ras':        { label: 'Rien à signaler',  color: '#1e8a3c' },
+  'peut-mieux': { label: 'Peut mieux faire', color: '#b86a00' },
+  'attention':  { label: 'Attention',        color: '#c8102e' },
+}
+const PONCTUALITE_META = {
+  heure:   { label: 'À l’heure toute la semaine', color: '#1e8a3c' },
+  retard:  { label: 'Retards',                    color: '#b86a00' },
+  absence: { label: 'Absences',                   color: '#c8102e' },
+}
+
+const NUIT = '#071a36'
 
 function computeRate(assessments) {
   const vals = Object.values(assessments || {}).filter(Boolean)
@@ -35,13 +58,6 @@ function toStars(v) {
   return 0
 }
 
-function starColor(n) {
-  if (n >= 5) return '#16a34a'
-  if (n >= 4) return '#65a30d'
-  if (n >= 3) return '#d97706'
-  return '#dc2626'
-}
-
 function ordFR(n) { return n === 1 ? 'er' : 'e' }
 
 function formatDate(dateStr) {
@@ -50,44 +66,32 @@ function formatDate(dateStr) {
   return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
+const ton = (pct) => pct == null ? '#a1a1aa' : pct >= 75 ? '#1e8a3c' : pct >= 50 ? '#b86a00' : '#c8102e'
+
 // ── Sous-composants ───────────────────────────────────────────────
 
-function SectionHead({ children, accent = '#0f172a' }) {
+function Anneau({ pct, couleur, taille = 76 }) {
+  const r = (taille - 10) / 2
+  const c = 2 * Math.PI * r
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
-      <div style={{ width: 3, height: 20, background: accent, borderRadius: 2, flexShrink: 0 }} />
-      <span style={{ fontSize: 11, fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.1em' }}>
-        {children}
-      </span>
-    </div>
+    <svg width={taille} height={taille} viewBox={`0 0 ${taille} ${taille}`} style={{ display: 'block' }}>
+      <circle cx={taille / 2} cy={taille / 2} r={r} fill="none" stroke="#e8eaef" strokeWidth="7" />
+      {pct != null && (
+        <circle cx={taille / 2} cy={taille / 2} r={r} fill="none" stroke={couleur} strokeWidth="7" strokeLinecap="round"
+          strokeDasharray={`${(c * Math.min(100, pct)) / 100} ${c}`} transform={`rotate(-90 ${taille / 2} ${taille / 2})`} />
+      )}
+      <text x="50%" y="50%" dominantBaseline="central" textAnchor="middle" fontSize="17" fontWeight="800" fill="#0b1324" fontFamily="DM Sans, system-ui, sans-serif">
+        {pct == null ? '—' : `${pct}%`}
+      </text>
+    </svg>
   )
 }
 
-function ThemeCol({ title, statusKey, themes, assessments, color, bg, border, icon }) {
-  const items = themes.filter(t => assessments[t] === statusKey)
-  if (items.length === 0) return null
+function Titre({ children, droite }) {
   return (
-    <div style={{ flex: 1, minWidth: 0 }}>
-      <div style={{
-        background: bg, border: `1.5px solid ${border}`, borderRadius: 14,
-        overflow: 'hidden',
-      }}>
-        <div style={{ padding: '10px 14px', borderBottom: `1px solid ${border}`, display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ fontSize: 14 }}>{icon}</span>
-          <span style={{ fontSize: 12, fontWeight: 800, color, textTransform: 'uppercase', letterSpacing: '0.08em' }}>{title}</span>
-          <span style={{ marginLeft: 'auto', fontSize: 11, fontWeight: 700, color, opacity: 0.7 }}>{items.length}</span>
-        </div>
-        <div style={{ padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: 6 }}>
-          {items.map(t => {
-            const meta = MODULE_DATA[t]
-            return (
-              <div key={t} style={{ fontSize: 13, fontWeight: 600, color: '#1e293b', lineHeight: 1.3 }}>
-                {meta?.label || t}
-              </div>
-            )
-          })}
-        </div>
-      </div>
+    <div className="crm-titre">
+      <span>{children}</span>
+      {droite}
     </div>
   )
 }
@@ -110,6 +114,8 @@ export default function CompteRenduManager({ data }) {
     appreciation,
     ponctualite,
     ponctualiteNote,
+    magasin,
+    rapportDonnees,
     commentaireLibre,
     autoEval,
     pointsRank,
@@ -120,6 +126,23 @@ export default function CompteRenduManager({ data }) {
   const themes = categoryKey === 'belgique' ? THEMES_BELGIQUE : THEMES_FRANCE
   const rate = computeRate(assessments)
   const appMeta = APPRECIATION_META[appreciation]
+  const rd = rapportDonnees || null
+  const pctThemes = rd?.themes || {}
+
+  // Quiz du parcours : J1, J2 et J3 — la simulation finale prend la place du J3 quand elle a été faite
+  const idJ3 = categoryKey === 'belgique' ? 'quiz-final-belgique' : 'quiz-final'
+  const cartesQuiz = [
+    ['quiz-j1', 'Quiz Jour 1'],
+    ['quiz-j2', 'Quiz Jour 2'],
+    rd?.quiz?.['simulation-accueil'] ? ['simulation-accueil', 'Simulation finale'] : [idJ3, 'Quiz Jour 3'],
+  ]
+
+  const evalues = themes
+    .filter(t => assessments[t])
+    .sort((a, b) => ORDRE_STATUT.indexOf(assessments[a]) - ORDRE_STATUT.indexOf(assessments[b]) || (pctThemes[b]?.pct ?? -1) - (pctThemes[a]?.pct ?? -1))
+  const nonEvalues = themes.filter(t => !assessments[t])
+  const aRetravailler = themes.filter(t => assessments[t] === 'non-compris' || assessments[t] === 'notions')
+  const aConsolider = themes.filter(t => assessments[t] === 'en-cours')
 
   const autoEvalThemes = Object.keys(autoEval?.theme_self_assessments || {})
     .map(t => ({ themeId: t, stars: toStars(autoEval.theme_self_assessments[t]) }))
@@ -127,425 +150,246 @@ export default function CompteRenduManager({ data }) {
     .sort((a, b) => a.stars - b.stars)
   const autoAccomp = autoEval?.accompagnement_themes || []
 
-  const maitrise   = themes.filter(t => assessments[t] === 'maitrise')
-  const enCours    = themes.filter(t => assessments[t] === 'en-cours')
-  const notions    = themes.filter(t => assessments[t] === 'notions')
-  const nonCompris = themes.filter(t => assessments[t] === 'non-compris')
-  const nonRenseigne = themes.filter(t => !assessments[t])
+  const xp = rd?.xp
+  const xpMax = rd?.xp_max
+  const rang = rd?.rang ?? pointsRank
+  const rangSur = rd?.rang_sur ?? pointsRankOf
 
-  const rateColor = rate === null ? '#64748b' : rate >= 75 ? '#16a34a' : rate >= 50 ? '#d97706' : '#dc2626'
+  const savoirEtre = [
+    ['Attitude générale', COMMENTAIRE_META[attitudeStatus], attitudeNote],
+    ['Participation', COMMENTAIRE_META[participationStatus], participationNote],
+    ['Compréhension des contenus', COMMENTAIRE_META[comprehensionStatus], comprehensionNote],
+    ['Ponctualité', PONCTUALITE_META[ponctualite], ponctualiteNote],
+  ].filter(([, m]) => m)
 
   return (
-    <div style={{
-      fontFamily: 'DM Sans, system-ui, sans-serif',
-      background: '#fff',
-      maxWidth: 780,
-      margin: '0 auto',
-      borderRadius: 20,
-      overflow: 'hidden',
-      boxShadow: '0 8px 40px rgba(0,0,0,0.12)',
-    }}>
+    <div className="crm">
+      <style>{CSS}</style>
 
-      {/* ── En-tête ── */}
-      <div style={{
-        background: 'linear-gradient(135deg, #03112a 0%, #0a2a5c 60%, #00abe9 150%)',
-        padding: '32px 36px',
-        position: 'relative',
-        overflow: 'hidden',
-      }}>
-        {/* Cercle décoratif */}
-        <div style={{ position: 'absolute', top: -40, right: -40, width: 200, height: 200, borderRadius: '50%', background: 'rgba(0,171,233,0.12)', pointerEvents: 'none' }} />
-        <div style={{ position: 'absolute', bottom: -60, right: 60, width: 140, height: 140, borderRadius: '50%', background: 'rgba(0,171,233,0.07)', pointerEvents: 'none' }} />
-
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16 }}>
-          <div>
-            <div style={{ fontSize: 10, fontWeight: 700, color: 'rgba(0,171,233,0.9)', textTransform: 'uppercase', letterSpacing: '0.15em', marginBottom: 10 }}>
-              Lunettes Pour Tous · Compte rendu de formation
-            </div>
-            <div style={{ fontSize: 28, fontWeight: 900, color: '#fff', marginBottom: 8, lineHeight: 1.15 }}>
-              {collaborateur || '—'}
-            </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 6 }}>
-              {weekDate && (
-                <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)', fontWeight: 500 }}>
-                  📅 Formation du {formatDate(weekDate)}
-                </span>
-              )}
-              {trainerName && (
-                <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)', fontWeight: 500 }}>
-                  👤 Formateur : {trainerName}
-                </span>
-              )}
-            </div>
-          </div>
-
-          {/* Badge taux */}
-          {rate !== null && (
-            <div style={{
-              flexShrink: 0, textAlign: 'center',
-              background: 'rgba(255,255,255,0.08)', border: '1.5px solid rgba(255,255,255,0.15)',
-              borderRadius: 16, padding: '14px 20px',
-            }}>
-              <div style={{ fontSize: 32, fontWeight: 900, color: rate >= 75 ? '#4ade80' : rate >= 50 ? '#fbbf24' : '#f87171', lineHeight: 1 }}>
-                {rate}%
-              </div>
-              <div style={{ fontSize: 10, fontWeight: 700, color: 'rgba(255,255,255,0.5)', textTransform: 'uppercase', letterSpacing: 1, marginTop: 4 }}>
-                Acquisition
-              </div>
-            </div>
-          )}
+      {/* ── En-tête bleu nuit ── */}
+      <div className="crm-tete">
+        <div className="crm-tete-l">
+          <span className="crm-marque">Lunettes Pour Tous · Compte rendu de formation</span>
+          <span className="crm-conf">Confidentiel · Manager</span>
+        </div>
+        <h1>{collaborateur || '—'}</h1>
+        <div className="crm-sous">
+          {[magasin, weekDate ? `Formation de la semaine du ${formatDate(weekDate)}` : null, trainerName ? `Formateur : ${trainerName}` : null].filter(Boolean).join(' · ')}
         </div>
       </div>
 
-      {/* ── Barre de progression ── */}
-      {rate !== null && (
-        <div style={{ height: 6, background: '#e2e8f0' }}>
-          <div style={{ width: `${rate}%`, height: '100%', background: rateColor, transition: 'width .6s' }} />
-        </div>
-      )}
+      <div className="crm-corps">
 
-      <div style={{ padding: '28px 36px', display: 'flex', flexDirection: 'column', gap: 32 }}>
-
-        {/* ── KPIs ── */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 14 }}>
-          {[
-            {
-              value: maitrise.length > 0 ? `${maitrise.length}/${themes.length}` : '—',
-              label: 'Maîtrisé',
-              color: '#16a34a', bg: '#dcfce7', border: '#bbf7d0',
-            },
-            {
-              value: enCours.length > 0 ? `${enCours.length}/${themes.length}` : '—',
-              label: 'En cours',
-              color: '#d97706', bg: '#fef3c7', border: '#fde68a',
-            },
-            {
-              value: notions.length > 0 ? `${notions.length}/${themes.length}` : '—',
-              label: 'Quelques notions',
-              color: '#f97316', bg: '#fff7ed', border: '#fed7aa',
-            },
-            {
-              value: nonCompris.length > 0 ? `${nonCompris.length}/${themes.length}` : '—',
-              label: 'Pas compris',
-              color: '#dc2626', bg: '#fee2e2', border: '#fecaca',
-            },
-          ].map(kpi => (
-            <div key={kpi.label} style={{
-              background: kpi.bg, border: `1.5px solid ${kpi.border}`,
-              borderRadius: 14, padding: '16px 18px', textAlign: 'center',
-            }}>
-              <div style={{ fontSize: 26, fontWeight: 900, color: kpi.color, lineHeight: 1 }}>{kpi.value}</div>
-              <div style={{ fontSize: 11, fontWeight: 700, color: kpi.color, opacity: 0.75, marginTop: 4, textTransform: 'uppercase', letterSpacing: '0.06em' }}>{kpi.label}</div>
+        {/* ── Chiffres clés ── */}
+        <div className="crm-kpis">
+          <div className="crm-kpi crm-acq">
+            <div className="t">Acquisition globale</div>
+            <div className="v">{rate == null ? '—' : `${rate} %`}</div>
+            <div className="s" style={{ color: rate == null ? '#94a3b8' : rate >= 75 ? '#86efac' : rate >= 50 ? '#fcd34d' : '#fca5a5' }}>
+              {rate == null ? 'Non évaluée' : rate >= 75 ? 'Bonne acquisition' : rate >= 50 ? 'Acquisition partielle' : 'À renforcer'}
             </div>
-          ))}
+          </div>
+          {cartesQuiz.map(([mid, titre]) => {
+            const q = rd?.quiz?.[mid]
+            const pct = q?.total ? Math.round((q.score / q.total) * 100) : null
+            return (
+              <div key={mid} className="crm-kpi crm-quiz">
+                <Anneau pct={pct} couleur={mid === 'simulation-accueil' ? '#b8892a' : NUIT} />
+                <div className="n">{titre}</div>
+                <div className="s">{q ? `${q.score} / ${q.total}` : 'Non réalisé'}{q?.groupe != null ? ` · groupe ${q.groupe} %` : ''}</div>
+              </div>
+            )
+          })}
         </div>
 
-        {/* ── Classement de la session (quiz) ── */}
-        {!!pointsRankOf && !!pointsRank && (
-          <div style={{
-            background: pointsRank === 1 ? 'linear-gradient(135deg, #fef9c3, #fde68a)' : '#f8fafc',
-            border: `1.5px solid ${pointsRank === 1 ? '#f59e0b' : '#e2e8f0'}`,
-            borderRadius: 16, padding: '18px 22px',
-            display: 'flex', alignItems: 'center', gap: 18,
-          }}>
-            <span style={{ fontSize: 34, flexShrink: 0 }}>
-              {pointsRank === 1 ? '🏆' : pointsRank === 2 ? '🥈' : pointsRank === 3 ? '🥉' : '📊'}
-            </span>
+        {/* ── XP et classement ── */}
+        {(xp != null || totalPoints > 0) && (
+          <div className="crm-carte crm-xp">
             <div>
-              <div style={{ fontSize: 11, fontWeight: 800, color: pointsRank === 1 ? '#92400e' : '#64748b', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 4 }}>
-                Classement de la session (quiz)
-              </div>
-              <div style={{ fontSize: 20, fontWeight: 900, color: pointsRank === 1 ? '#92400e' : '#1e293b' }}>
-                {pointsRank}{ordFR(pointsRank)} sur {pointsRankOf} formé{pointsRankOf > 1 ? 's' : ''}
-              </div>
-              <div style={{ fontSize: 12, color: pointsRank === 1 ? '#92400e' : '#64748b', marginTop: 2 }}>
-                {totalPoints || 0} point{(totalPoints || 0) > 1 ? 's' : ''} cumulé{(totalPoints || 0) > 1 ? 's' : ''} sur l&apos;ensemble des quiz de la formation
-              </div>
+              <div className="t">XP gagnés aux quiz de la formation</div>
+              <div className="v">{xp != null ? <>{xp} <small>/ {xpMax} XP</small></> : <>{totalPoints} <small>XP</small></>}</div>
+            </div>
+            {xp != null && xpMax > 0 && (
+              <div className="crm-barre large"><i style={{ width: `${Math.min(100, Math.round((xp / xpMax) * 100))}%`, background: NUIT }} /></div>
+            )}
+            {rang && rangSur && <div className="crm-rang"><b>{rang}{ordFR(rang)}</b> sur {rangSur}<span>classement du groupe</span></div>}
+          </div>
+        )}
+
+        {/* ── Appréciation du formateur ── */}
+        {appMeta && (
+          <div className="crm-carte crm-appr">
+            <span className="i" style={{ background: appMeta.light, color: appMeta.color }}>{appMeta.icon}</span>
+            <div>
+              <div className="q">« {appMeta.label} »</div>
+              <div className="s">Appréciation globale du formateur</div>
             </div>
           </div>
         )}
 
-        {/* ── Thèmes par statut ── */}
-        <div>
-          <SectionHead accent="#00abe9">Thèmes de formation</SectionHead>
-          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-            <ThemeCol title="Maîtrisé"         statusKey="maitrise"    themes={themes} assessments={assessments} color="#16a34a" bg="#f0fdf4" border="#bbf7d0" icon="✓" />
-            <ThemeCol title="En cours"          statusKey="en-cours"    themes={themes} assessments={assessments} color="#d97706" bg="#fffbeb" border="#fde68a" icon="◑" />
-            <ThemeCol title="Quelques notions"  statusKey="notions"     themes={themes} assessments={assessments} color="#f97316" bg="#fff7ed" border="#fed7aa" icon="◔" />
-            <ThemeCol title="Pas compris"       statusKey="non-compris" themes={themes} assessments={assessments} color="#dc2626" bg="#fff1f2" border="#fecaca" icon="✗" />
-          </div>
-          {nonRenseigne.length > 0 && (
-            <div style={{ marginTop: 10, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-              {nonRenseigne.map(t => (
-                <span key={t} style={{ fontSize: 12, color: '#94a3b8', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 20, padding: '4px 12px' }}>
-                  {MODULE_DATA[t]?.label || t}
-                </span>
-              ))}
-              <span style={{ fontSize: 11, color: '#94a3b8', alignSelf: 'center' }}>non évalués</span>
-            </div>
-          )}
+        {/* ── Acquis par thème ── */}
+        <Titre droite={<span className="crm-leg"><i style={{ background: '#1e8a3c' }} />Maîtrisé<i style={{ background: '#b86a00' }} />En cours<i style={{ background: '#c8102e' }} />À retravailler</span>}>
+          Acquis par thème
+        </Titre>
+        <div className="crm-themes">
+          {evalues.map(t => {
+            const m = STATUT_META[assessments[t]]
+            const p = pctThemes[t]
+            return (
+              <div key={t} className="crm-carte crm-theme">
+                <div className="h">
+                  <span className="n">{MODULE_DATA[t]?.label || t}</span>
+                  {p && <span className="p" style={{ color: m.color }}>{p.pct} %</span>}
+                </div>
+                <span className="pill" style={{ background: m.light, color: m.color }}>{m.label}</span>
+                {p && (
+                  <>
+                    <div className="crm-barre"><i style={{ width: `${p.pct}%`, background: m.color }} /></div>
+                    {p.groupe != null && <div className="g">Groupe : {p.groupe} %</div>}
+                  </>
+                )}
+              </div>
+            )
+          })}
+          {nonEvalues.map(t => (
+            <div key={t} className="crm-theme vide"><span>{MODULE_DATA[t]?.label || t}</span><span>Non évalué</span></div>
+          ))}
         </div>
 
-        {/* ── Auto-évaluation du formé ── */}
-        {(autoEvalThemes.length > 0 || autoAccomp.length > 0) && (
-          <div>
-            <SectionHead accent="#0089ba">Auto-évaluation du formé</SectionHead>
-            {autoEvalThemes.length > 0 && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: autoAccomp.length > 0 ? 18 : 0 }}>
-                {autoEvalThemes.map(({ themeId, stars }) => (
-                  <div key={themeId} style={{
-                    display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
-                    padding: '8px 12px', borderRadius: 10, background: '#f8fafc', border: '1px solid #f1f5f9',
-                  }}>
-                    <span style={{ fontSize: 13, fontWeight: 600, color: '#1e293b' }}>{MODULE_DATA[themeId]?.label || themeId}</span>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-                      <span style={{ fontSize: 13, letterSpacing: 1 }}>
-                        {[1,2,3,4,5].map(s => (
-                          <span key={s} style={{ opacity: s <= stars ? 1 : 0.25, filter: s <= stars ? 'none' : 'grayscale(1)' }}>⭐</span>
-                        ))}
-                      </span>
-                      <span style={{ fontSize: 12, fontWeight: 800, color: starColor(stars), minWidth: 24, textAlign: 'right' }}>{stars}/5</span>
-                    </div>
+        {/* ── Savoir-être + mot du formateur ── */}
+        {(savoirEtre.length > 0 || commentaireLibre) && (
+          <div className="crm-duo">
+            {savoirEtre.length > 0 && (
+              <div className="crm-carte">
+                <div className="crm-mini">Savoir-être</div>
+                {savoirEtre.map(([titre, m, note]) => (
+                  <div key={titre} className="crm-se">
+                    <div className="t">{titre}</div>
+                    <div className="v" style={{ color: m.color }}>{m.label}</div>
+                    {note && <div className="note">« {note} »</div>}
                   </div>
                 ))}
               </div>
             )}
-            {autoAccomp.length > 0 && (
-              <div>
-                <div style={{ fontSize: 11, fontWeight: 700, color: '#0369a1', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 8 }}>
-                  👥 Le formé a demandé de l'accompagnement sur
-                </div>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                  {autoAccomp.map(t => (
-                    <span key={t} style={{
-                      padding: '5px 12px', borderRadius: 20, fontSize: 12, fontWeight: 600,
-                      background: 'rgba(0,137,186,0.1)', color: '#0089ba', border: '1px solid rgba(0,137,186,0.25)',
-                    }}>
-                      {MODULE_DATA[t]?.label || t}
-                    </span>
-                  ))}
-                </div>
+            {commentaireLibre && (
+              <div className="crm-carte">
+                <div className="crm-mini">Mot du formateur</div>
+                <p className="crm-mot">{commentaireLibre}</p>
+                {trainerName && <div className="crm-sign">— {trainerName}</div>}
               </div>
             )}
           </div>
         )}
 
-        {/* ── Observations formateur ── */}
-        {(attitudeStatus || participationStatus || comprehensionStatus) && (
-          <div>
-            <SectionHead accent="#7c3aed">Observations du formateur</SectionHead>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-              {attitudeStatus && (() => {
-                const m = COMMENTAIRE_META[attitudeStatus]
-                return (
-                  <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 14, padding: '14px 18px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: attitudeNote ? 10 : 0 }}>
-                      <span style={{ fontSize: 12, fontWeight: 700, color: '#64748b' }}>Attitude générale</span>
-                      <span style={{
-                        fontSize: 12, fontWeight: 700, padding: '3px 12px', borderRadius: 20,
-                        background: m.bg, color: m.color, border: `1px solid ${m.border}`,
-                      }}>
-                        {m.label}
-                      </span>
-                    </div>
-                    {attitudeNote && (
-                      <p style={{ margin: 0, fontSize: 13, color: '#475569', lineHeight: 1.7, fontStyle: 'italic', whiteSpace: 'pre-wrap' }}>
-                        « {attitudeNote} »
-                      </p>
-                    )}
-                  </div>
-                )
-              })()}
-              {participationStatus && (() => {
-                const m = COMMENTAIRE_META[participationStatus]
-                return (
-                  <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 14, padding: '14px 18px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: participationNote ? 10 : 0 }}>
-                      <span style={{ fontSize: 12, fontWeight: 700, color: '#64748b' }}>Participation</span>
-                      <span style={{
-                        fontSize: 12, fontWeight: 700, padding: '3px 12px', borderRadius: 20,
-                        background: m.bg, color: m.color, border: `1px solid ${m.border}`,
-                      }}>
-                        {m.label}
-                      </span>
-                    </div>
-                    {participationNote && (
-                      <p style={{ margin: 0, fontSize: 13, color: '#475569', lineHeight: 1.7, fontStyle: 'italic', whiteSpace: 'pre-wrap' }}>
-                        « {participationNote} »
-                      </p>
-                    )}
-                  </div>
-                )
-              })()}
-              {comprehensionStatus && (() => {
-                const m = COMMENTAIRE_META[comprehensionStatus]
-                return (
-                  <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 14, padding: '14px 18px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: comprehensionNote ? 10 : 0 }}>
-                      <span style={{ fontSize: 12, fontWeight: 700, color: '#64748b' }}>Compréhension</span>
-                      <span style={{
-                        fontSize: 12, fontWeight: 700, padding: '3px 12px', borderRadius: 20,
-                        background: m.bg, color: m.color, border: `1px solid ${m.border}`,
-                      }}>
-                        {m.label}
-                      </span>
-                    </div>
-                    {comprehensionNote && (
-                      <p style={{ margin: 0, fontSize: 13, color: '#475569', lineHeight: 1.7, fontStyle: 'italic', whiteSpace: 'pre-wrap' }}>
-                        « {comprehensionNote} »
-                      </p>
-                    )}
-                  </div>
-                )
-              })()}
+        {/* ── Guide pour le manager ── */}
+        {(aRetravailler.length > 0 || aConsolider.length > 0) && (
+          <>
+            <Titre>Pour l’accompagner en magasin</Titre>
+            <div className="crm-carte crm-guide">
+              {aRetravailler.length > 0 && (
+                <div><b style={{ color: '#c8102e' }}>À retravailler en priorité</b><span>{aRetravailler.map(t => MODULE_DATA[t]?.label || t).join(' · ')}</span></div>
+              )}
+              {aConsolider.length > 0 && (
+                <div><b style={{ color: '#b86a00' }}>À consolider par la pratique</b><span>{aConsolider.map(t => MODULE_DATA[t]?.label || t).join(' · ')}</span></div>
+              )}
             </div>
-          </div>
+          </>
         )}
 
-        {/* ── Ponctualité (retards / absences notés par le formateur, 03/12) ── */}
-        {ponctualite && (() => {
-          const m = {
-            heure:   { label: 'À l’heure toute la semaine', color: '#16a34a', bg: '#dcfce7', border: '#bbf7d0' },
-            retard:  { label: 'Retards',                    color: '#d97706', bg: '#fef3c7', border: '#fde68a' },
-            absence: { label: 'Absences',                   color: '#dc2626', bg: '#fee2e2', border: '#fecaca' },
-          }[ponctualite]
-          if (!m) return null
-          return (
-            <div>
-              <SectionHead accent={m.color}>Ponctualité</SectionHead>
-              <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 14, padding: '14px 18px' }}>
-                <span style={{ fontSize: 12, fontWeight: 700, padding: '3px 12px', borderRadius: 20, background: m.bg, color: m.color, border: `1px solid ${m.border}` }}>
-                  {m.label}
-                </span>
-                {ponctualiteNote && (
-                  <p style={{ margin: '10px 0 0', fontSize: 13, color: '#475569', lineHeight: 1.7, fontStyle: 'italic', whiteSpace: 'pre-wrap' }}>
-                    « {ponctualiteNote} »
-                  </p>
-                )}
-              </div>
+        {/* ── Auto-évaluation du formé ── */}
+        {(autoEvalThemes.length > 0 || autoAccomp.length > 0) && (
+          <>
+            <Titre>Ce que le collaborateur pense de sa formation</Titre>
+            <div className="crm-carte">
+              {autoEvalThemes.map(({ themeId, stars }) => (
+                <div key={themeId} className="crm-ae">
+                  <span>{MODULE_DATA[themeId]?.label || themeId}</span>
+                  <span className="etoiles">{[1, 2, 3, 4, 5].map(k => <i key={k} className={k <= stars ? 'on' : ''}>★</i>)}</span>
+                </div>
+              ))}
+              {autoAccomp.length > 0 && (
+                <div className="crm-accomp">
+                  <b>Demande d’accompagnement sur :</b> {autoAccomp.map(t => MODULE_DATA[t]?.label || t).join(' · ')}
+                </div>
+              )}
             </div>
-          )
-        })()}
-
-        {/* ── Appréciation globale ── */}
-        {appMeta && (
-          <div>
-            <SectionHead accent={appMeta.bg}>Appréciation globale du formateur</SectionHead>
-            <div style={{
-              background: appMeta.bg, borderRadius: 16, padding: '20px 24px',
-              display: 'flex', alignItems: 'center', gap: 16,
-            }}>
-              <span style={{ fontSize: 32, flexShrink: 0 }}>{appMeta.icon}</span>
-              <span style={{ fontSize: 16, fontWeight: 800, color: '#fff', lineHeight: 1.4 }}>
-                {appMeta.label}
-              </span>
-            </div>
-          </div>
+          </>
         )}
 
-        {/* ── Recommandations manager ── */}
-        {(nonCompris.length > 0 || notions.length > 0 || enCours.length > 0 || maitrise.length > 0) && (
-          <div>
-            <SectionHead accent="#f59e0b">Guide pour le manager</SectionHead>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-
-              {nonCompris.length > 0 && (
-                <div style={{ background: '#fff1f2', border: '1.5px solid #fecaca', borderRadius: 14, padding: '14px 18px' }}>
-                  <div style={{ fontSize: 12, fontWeight: 800, color: '#dc2626', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 10 }}>
-                    🔴 Pas compris — à retravailler en priorité
-                  </div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                    {nonCompris.map(t => (
-                      <span key={t} style={{ fontSize: 13, fontWeight: 600, color: '#991b1b', background: '#fee2e2', border: '1px solid #fca5a5', borderRadius: 20, padding: '4px 12px' }}>
-                        {MODULE_DATA[t]?.label || t}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {notions.length > 0 && (
-                <div style={{ background: '#fff7ed', border: '1.5px solid #fed7aa', borderRadius: 14, padding: '14px 18px' }}>
-                  <div style={{ fontSize: 12, fontWeight: 800, color: '#f97316', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 10 }}>
-                    🟠 Quelques notions — bases à consolider
-                  </div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                    {notions.map(t => (
-                      <span key={t} style={{ fontSize: 13, fontWeight: 600, color: '#c2410c', background: '#ffedd5', border: '1px solid #fb923c', borderRadius: 20, padding: '4px 12px' }}>
-                        {MODULE_DATA[t]?.label || t}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {enCours.length > 0 && (
-                <div style={{ background: '#fffbeb', border: '1.5px solid #fde68a', borderRadius: 14, padding: '14px 18px' }}>
-                  <div style={{ fontSize: 12, fontWeight: 800, color: '#d97706', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 10 }}>
-                    🟡 En cours — peut encore progresser
-                  </div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                    {enCours.map(t => (
-                      <span key={t} style={{ fontSize: 13, fontWeight: 600, color: '#92400e', background: '#fef3c7', border: '1px solid #fcd34d', borderRadius: 20, padding: '4px 12px' }}>
-                        {MODULE_DATA[t]?.label || t}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {maitrise.length > 0 && (
-                <div style={{ background: '#f0fdf4', border: '1.5px solid #bbf7d0', borderRadius: 14, padding: '14px 18px' }}>
-                  <div style={{ fontSize: 12, fontWeight: 800, color: '#16a34a', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 10 }}>
-                    🟢 Maîtrisé
-                  </div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                    {maitrise.map(t => (
-                      <span key={t} style={{ fontSize: 13, fontWeight: 600, color: '#166534', background: '#dcfce7', border: '1px solid #86efac', borderRadius: 20, padding: '4px 12px' }}>
-                        {MODULE_DATA[t]?.label || t}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-            </div>
-          </div>
-        )}
-
-        {/* ── Commentaire libre formateur ── */}
-        {commentaireLibre && (
-          <div>
-            <SectionHead accent="#0f172a">Mot du formateur</SectionHead>
-            <div style={{
-              background: '#f8fafc', border: '1px solid #e2e8f0', borderLeft: '3px solid #0f172a',
-              borderRadius: 14, padding: '16px 20px',
-            }}>
-              <p style={{ margin: 0, fontSize: 14, color: '#1e293b', lineHeight: 1.8, fontStyle: 'italic', whiteSpace: 'pre-wrap' }}>
-                « {commentaireLibre} »
-              </p>
-              <div style={{ marginTop: 10, fontSize: 12, color: '#94a3b8', fontWeight: 600 }}>
-                — {trainerName}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ── Footer ── */}
-        <div style={{
-          borderTop: '1px solid #f1f5f9', paddingTop: 20,
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap',
-        }}>
-          <div style={{ fontSize: 11, color: '#94a3b8', lineHeight: 1.6 }}>
-            Document confidentiel · À destination du manager direct<br />
-            Généré par LPT Formation · {trainerName}
-          </div>
-          <div style={{ fontSize: 11, color: '#cbd5e1', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-            Lunettes Pour Tous
-          </div>
+        <div className="crm-pied">
+          Généré par LPT Formation{trainerName ? ` · ${trainerName}` : ''} · Document confidentiel à destination du manager direct
         </div>
-
       </div>
     </div>
   )
 }
+
+const CSS = `
+.crm { font-family: 'DM Sans', system-ui, -apple-system, sans-serif; background: #f3f5f9; max-width: 800px; margin: 0 auto; border-radius: 20px; overflow: hidden; box-shadow: 0 8px 40px rgba(0,0,0,.12); color: #0b1324; }
+.crm-tete { background: ${NUIT}; padding: 30px 36px 78px; color: #fff; }
+.crm-tete-l { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 10.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+.crm-marque { color: rgba(255,255,255,.85); }
+.crm-conf { color: rgba(255,255,255,.45); }
+.crm-tete h1 { font-size: 34px; font-weight: 800; letter-spacing: -.8px; margin: 22px 0 6px; line-height: 1.1; }
+.crm-sous { font-size: 13.5px; color: rgba(255,255,255,.65); }
+.crm-corps { padding: 0 36px 28px; margin-top: -54px; }
+.crm-kpis { break-inside: avoid; display: grid; grid-template-columns: 1.1fr 1fr 1fr 1fr; gap: 12px; }
+.crm-kpi { background: #fff; border-radius: 16px; padding: 16px; box-shadow: 0 4px 18px rgba(7,26,54,.08); }
+.crm-acq { background: #0e2547; color: #fff; display: flex; flex-direction: column; justify-content: center; }
+.crm-acq .t { font-size: 10.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.6); }
+.crm-acq .v { font-size: 38px; font-weight: 800; letter-spacing: -1px; margin: 6px 0 4px; }
+.crm-acq .s { font-size: 12.5px; font-weight: 700; }
+.crm-quiz { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.crm-quiz .n { font-size: 13.5px; font-weight: 700; margin-top: 8px; }
+.crm-quiz .s { font-size: 11.5px; color: #64748b; margin-top: 2px; }
+.crm-carte { break-inside: avoid; page-break-inside: avoid; background: #fff; border-radius: 16px; padding: 16px 18px; box-shadow: 0 2px 10px rgba(7,26,54,.05); }
+.crm-xp { margin-top: 12px; display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
+.crm-xp .t { font-size: 12px; color: #64748b; font-weight: 600; }
+.crm-xp .v { font-size: 26px; font-weight: 800; letter-spacing: -.5px; }
+.crm-xp small { font-size: 14px; font-weight: 600; color: #64748b; }
+.crm-xp .crm-barre { flex: 1; min-width: 160px; }
+.crm-rang { text-align: right; font-size: 13px; color: #334155; }
+.crm-rang b { font-size: 22px; font-weight: 800; color: #0b1324; }
+.crm-rang span { display: block; font-size: 11px; color: #94a3b8; }
+.crm-appr { margin-top: 12px; display: flex; align-items: center; gap: 16px; }
+.crm-appr .i { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; font-weight: 800; flex-shrink: 0; }
+.crm-appr .q { font-size: 17px; font-weight: 800; }
+.crm-appr .s { font-size: 12px; color: #64748b; margin-top: 2px; }
+.crm-titre { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 26px 2px 12px; font-size: 16px; font-weight: 800; }
+.crm-leg { display: flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 500; color: #64748b; }
+.crm-leg i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-left: 8px; }
+.crm-themes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+.crm-theme .h { display: flex; justify-content: space-between; gap: 10px; }
+.crm-theme .n { font-size: 14px; font-weight: 700; }
+.crm-theme .p { font-size: 14px; font-weight: 800; white-space: nowrap; }
+.crm-theme .pill { display: inline-block; margin-top: 8px; font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 20px; }
+.crm-theme .g { font-size: 11px; color: #94a3b8; margin-top: 5px; }
+.crm-theme.vide { display: flex; justify-content: space-between; align-items: center; border: 1.5px dashed #d6dbe4; border-radius: 14px; padding: 12px 16px; font-size: 13px; color: #94a3b8; background: transparent; }
+.crm-barre { height: 6px; border-radius: 6px; background: #e8eaef; overflow: hidden; margin-top: 10px; }
+.crm-barre.large { height: 8px; margin-top: 0; }
+.crm-barre i { display: block; height: 100%; border-radius: 6px; }
+.crm-duo { display: grid; grid-template-columns: 1fr 1.3fr; gap: 12px; margin-top: 26px; }
+.crm-mini { font-size: 10.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #94a3b8; margin-bottom: 12px; }
+.crm-se { margin-bottom: 11px; }
+.crm-se .t { font-size: 12px; color: #64748b; }
+.crm-se .v { font-size: 14.5px; font-weight: 800; }
+.crm-se .note { font-size: 12.5px; color: #475569; font-style: italic; margin-top: 2px; white-space: pre-wrap; }
+.crm-mot { margin: 0; font-size: 14.5px; line-height: 1.65; color: #1e293b; white-space: pre-wrap; }
+.crm-sign { margin-top: 10px; font-size: 12px; color: #94a3b8; font-weight: 600; }
+.crm-guide { display: flex; flex-direction: column; gap: 10px; }
+.crm-guide b { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 2px; }
+.crm-guide span { font-size: 14px; color: #1e293b; }
+.crm-ae { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid #f1f3f7; font-size: 13.5px; }
+.crm-ae .etoiles i { color: #e2e5ec; font-style: normal; font-size: 14px; }
+.crm-ae .etoiles i.on { color: #f5a623; }
+.crm-accomp { margin-top: 10px; font-size: 13px; color: #334155; }
+.crm-pied { text-align: center; font-size: 11px; color: #94a3b8; margin-top: 26px; }
+@media (max-width: 640px) {
+  .crm-tete { padding: 24px 20px 70px; }
+  .crm-tete h1 { font-size: 28px; }
+  .crm-corps { padding: 0 14px 22px; }
+  .crm-kpis { grid-template-columns: 1fr 1fr; }
+  .crm-themes, .crm-duo { grid-template-columns: 1fr; }
+  .crm-rang { text-align: left; }
+}
+`

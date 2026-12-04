@@ -3,13 +3,13 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { sbSelect, sbUpsert, getSharedState } from '@/lib/supabase'
 import { getLevelInfo } from '@/lib/scoring'
 import { classifyMagasin } from '@/lib/formationCategories'
-import { MODULE_DATA } from '@/lib/modulesData'
+import { MODULE_DATA, moduleDataPour } from '@/lib/modulesData'
 import CompteRenduManager from './CompteRenduManager'
 import { BilanFormationContent } from '@/app/bilan-formation/page'
 import { getManagers, canonicalMagasinLabel } from '@/lib/managersData'
 import { DIRECTEURS } from '@/lib/directeursData'
 import { PUBLIC_ORIGIN } from '@/lib/sessionCode'
-import { themeForAnswer, DIRECT_THEME_MODULES, TRANSVERSAL_MODULE_IDS } from '@/lib/quizThemeMap'
+import { themeForAnswer, DIRECT_THEME_MODULES, TRANSVERSAL_MODULE_IDS, longueurQuizAuMoment } from '@/lib/quizThemeMap'
 import { extractPrenom } from '@/lib/participantNames'
 import { calculerSeries } from '@/lib/quizClassement'
 import { readTrainerMode } from '@/lib/trainerMode'
@@ -406,6 +406,28 @@ function libelleModule(moduleId, label) {
   return label && label !== moduleId ? label : (MODULE_DATA[moduleId]?.label || moduleId)
 }
 
+// Quiz du parcours (J1, J2, J3) : base du « XP / max » vu par le formateur et le manager
+const quizDuParcours = (cat) => ['quiz-j1', 'quiz-j2', cat === 'belgique' ? 'quiz-final-belgique' : 'quiz-final']
+
+// XP gagnés sur les 3 quiz du parcours et maximum possible : 10 XP par bonne
+// réponse + bonus de série (5 XP aux 3e et 4e d'affilée, 10 XP à partir de la
+// 5e) — soit 20 × questions − 30 pour un sans-faute (J1 570, J2 370, J3 570).
+function xpDuParcours(answerRows, categoryKey) {
+  const ids = quizDuParcours(categoryKey)
+  const lignes = (answerRows || []).filter(r => ids.includes(r.module_id) && (r.question_idx ?? 0) < 100)
+  const parQuestion = {}
+  for (const r of lignes) parQuestion[`${r.module_id}:${r.question_idx}`] = r
+  const bonnes = Object.values(parQuestion).filter(r => r.is_correct).length
+  const bonus = Object.values(calculerSeries(lignes)).reduce((t, x) => t + x.bonus, 0)
+  const max = ids.reduce((t, mid) => {
+    const prevues = longueurQuizAuMoment(mid, moduleDataPour(mid, categoryKey === 'belgique')?.quiz?.length || 0, lignes)
+    const repondues = Object.keys(parQuestion).filter(k => k.startsWith(`${mid}:`)).length // ancien J3 à 32 questions
+    const n = Math.max(prevues, repondues)
+    return t + (n ? 20 * n - 30 : 0)
+  }, 0)
+  return { xp: bonnes * 10 + bonus, max }
+}
+
 const RF_CSS = `
 .rf-plein { position: fixed; inset: 0; z-index: 300; background: #f5f5f7; overflow-y: auto; overscroll-behavior: contain; }
 .rf-plein-barre { position: sticky; top: 0; z-index: 30; height: 52px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 16px; background: rgba(255,255,255,.85); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-bottom: .5px solid rgba(0,0,0,.1); font: 600 15px -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif; color: #1d1d1f; }
@@ -520,6 +542,9 @@ const RF_CSS = `
 .rf-resume-q { margin-left: auto; display: flex; gap: 24px; text-align: right; }
 .rf-resume-q b { display: block; font-size: 21px; font-weight: 600; letter-spacing: -.4px; }
 .rf-resume-q span { font-size: 12.5px; color: #515154; white-space: nowrap; }
+.rf-resume-q { align-items: center; }
+.rf-xp { background: #1d1d1f; color: #fff; border-radius: 14px; padding: 10px 16px; text-align: right; }
+.rf-xp b { font-size: 22px !important; } .rf-xp small { font-size: 14px; font-weight: 500; opacity: .75; } .rf-xp span { color: rgba(255,255,255,.8) !important; }
 .rf-etapes { scroll-margin-top: 64px; display: flex; justify-content: center; align-items: center; gap: 6px; margin: 26px 0 16px; flex-wrap: wrap; }
 .rf-etapes > span > i { width: 26px; height: 1px; background: #d1d1d6; }
 .rf-etapes button { border: none; background: none; display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 500; color: #86868b; padding: 4px 2px; }
@@ -612,7 +637,7 @@ export function mergeFormationReports(rows) {
   return { snapshot, trainerName: latest.trainer_name, weekDate: latest.week_date, latestRow: latest }
 }
 
-function FicheCollab({ entree, categoryKey, trainerName, weekDate, rank, rankOf, pointsRank, totalPoints = 0, pointsRankOf, myActiveSeconds = 0, groupAvgActiveSeconds = 0, moyennesGroupe = {}, onSaved }) {
+function FicheCollab({ entree, categoryKey, trainerName, weekDate, rank, rankOf, pointsRank, totalPoints = 0, pointsRankOf, myActiveSeconds = 0, groupAvgActiveSeconds = 0, moyennesGroupe = {}, rapportDonnees = null, onSaved }) {
   const [quizData, setQuizData]                 = useState([])
   // Taux de compréhension par thème calculé depuis les vraies réponses aux quiz
   // — { theme: { correct, total } } — affiché à côté de l'évaluation manuelle
@@ -646,6 +671,9 @@ function FicheCollab({ entree, categoryKey, trainerName, weekDate, rank, rankOf,
   const [etape, setEtape]                       = useState(1) // 1 Acquis · 2 Savoir-être · 3 Appréciation · 4 Envoi
   const [menuTheme, setMenuTheme]               = useState(null) // tuile dont le menu de niveau est ouvert
   const etapesRef = useRef(null)
+  // Chiffres du compte rendu manager déjà enregistrés dans la fiche ; mis à
+  // jour (une seule écriture) dès que la fiche est chargée et qu'ils ont changé
+  const rapportEnregistre = useRef(null)
   const allerEtape = (n) => {
     setEtape(n)
     const el = etapesRef.current
@@ -701,7 +729,7 @@ function FicheCollab({ entree, categoryKey, trainerName, weekDate, rank, rankOf,
       }
       for (const [mid, qMap] of Object.entries(qaByModule)) {
         const correct = Object.values(qMap).filter(Boolean).length
-        const total = Math.max(MODULE_DATA[mid]?.quiz?.length || 0, Object.keys(qMap).length) // un quiz raccourci depuis (quiz final 32 → 30, 04/12) ne doit pas afficher 32/30
+        const total = Math.max(longueurQuizAuMoment(mid, MODULE_DATA[mid]?.quiz?.length || 0, answerRows), Object.keys(qMap).length) // quiz Jour 3 passé à 32 questions : total 32
         if (total > 0 && (!byModule[mid] || total >= byModule[mid].total)) {
           byModule[mid] = { moduleId: mid, label: MODULE_DATA[mid]?.label || mid, score: correct, total }
         }
@@ -867,6 +895,7 @@ function FicheCollab({ entree, categoryKey, trainerName, weekDate, rank, rankOf,
       setMessageFormé(snap.message_formateur_forme || '')
       setMailFormeSentAt(snap.mail_forme_sent_at || null)
       setNotesSemaine(snap.notes_semaine || '')
+      rapportEnregistre.current = snap.rapport_donnees || null
       setAutoEval(autoEvalRow?.[0]?.stats_snapshot?.auto_eval || null)
     } catch (e) {
       console.error('[RetourFormation] loadData', e)
@@ -876,6 +905,13 @@ function FicheCollab({ entree, categoryKey, trainerName, weekDate, rank, rankOf,
   }, [name, trainerName, weekDate])
 
   useEffect(() => { loadData() }, [loadData])
+
+  useEffect(() => {
+    if (loading || !rapportDonnees) return
+    if (JSON.stringify(rapportDonnees) === JSON.stringify(rapportEnregistre.current)) return
+    rapportEnregistre.current = rapportDonnees
+    saveSnapshot(buildSnap({ rapport_donnees: rapportDonnees }))
+  }, [loading, rapportDonnees]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const buildSnap = (overrides = {}) => ({
     theme_assessments: assessments,
@@ -895,6 +931,7 @@ function FicheCollab({ entree, categoryKey, trainerName, weekDate, rank, rankOf,
     message_formateur_forme: messageFormé,
     mail_forme_sent_at: mailFormeSentAt,
     notes_semaine: notesSemaine,
+    rapport_donnees: rapportDonnees || rapportEnregistre.current || null,
     // Classement figé au moment de l'envoi (le stats_snapshot remplace tout à
     // chaque sauvegarde, donc on le reporte par défaut pour ne pas l'écraser
     // après un envoi si le formateur retouche la fiche ensuite)
@@ -1053,6 +1090,8 @@ function FicheCollab({ entree, categoryKey, trainerName, weekDate, rank, rankOf,
     appreciation,
     ponctualite,
     ponctualiteNote,
+    magasin: entree.magasin || '',
+    rapportDonnees: rapportDonnees || rapportEnregistre.current || null,
     commentaireLibre,
     autoEval,
     pointsRank,
@@ -1314,7 +1353,6 @@ function FicheCollab({ entree, categoryKey, trainerName, weekDate, rank, rankOf,
           <div className="rf-meta">
             <span className={entree.magasin ? '' : 'rf-alerte'}>{entree.magasin ? canonicalMagasinLabel(entree.magasin) : 'Magasin non renseigné'}</span>
             {pointsRank && pointsRankOf ? <span> · {pointsRank}{ordFR(pointsRank)} du groupe sur {pointsRankOf}</span> : null}
-            <span> · {totalPoints} XP</span>
             <span> · {saving ? 'Enregistrement…' : '✓ enregistré'}</span>
             {lastEditor && lastEditor !== trainerName && <span> · dernière saisie par {lastEditor}</span>}
           </div>
@@ -1357,6 +1395,11 @@ function FicheCollab({ entree, categoryKey, trainerName, weekDate, rank, rankOf,
                   </div>
                 )
               })}
+              {/* XP finaux de la semaine, bien visibles (demande de Kevin, 03/12) */}
+              <div className="rf-xp" title="XP gagnés sur les quiz Jour 1, Jour 2 et Jour 3, sur le maximum possible (sans faute avec toutes les séries)">
+                <b>{rapportDonnees ? <>{rapportDonnees.xp} <small>/ {rapportDonnees.xp_max} XP</small></> : `${totalPoints} XP`}</b>
+                <span>{rapportDonnees ? 'Quiz J1 + J2 + J3' : getLevelInfo(totalPoints).levelDef.name}{pointsRank && pointsRankOf ? ` · ${pointsRank}${ordFR(pointsRank)} sur ${pointsRankOf}` : ''}</span>
+              </div>
             </div>
           </div>
         )
@@ -1635,6 +1678,7 @@ function CollabListView({ entrees, categoryKey, trainerName, onBack }) {
   const [recherche, setRecherche] = useState('')
   const [resumes, setResumes] = useState({}) // { name: { moduleId: % } } — résumé J1 · J2 · J3 de la liste
   const [moyennes, setMoyennes] = useState({}) // { moduleId: % moyen du groupe }
+  const [rapportMap, setRapportMap] = useState({}) // { name: chiffres du compte rendu manager (quiz, thèmes, XP) }
   const weekDate = getWeekDate()
   const catMeta  = CATEGORY_META[categoryKey] || {}
 
@@ -1716,7 +1760,7 @@ function CollabListView({ entrees, categoryKey, trainerName, onBack }) {
         }
         for (const [mid, qMap] of Object.entries(qaByModule)) {
           const correct = Object.values(qMap).filter(Boolean).length
-          const total = Math.max(MODULE_DATA[mid]?.quiz?.length || 0, Object.keys(qMap).length) // un quiz raccourci depuis (quiz final 32 → 30, 04/12) ne doit pas afficher 32/30
+          const total = Math.max(longueurQuizAuMoment(mid, MODULE_DATA[mid]?.quiz?.length || 0, ansRows), Object.keys(qMap).length) // quiz Jour 3 passé à 32 questions : total 32
           if (total > 0 && (!byModule[mid] || total >= byModule[mid].total)) {
             byModule[mid] = { score: correct, total }
           }
@@ -1813,6 +1857,39 @@ function CollabListView({ entrees, categoryKey, trainerName, onBack }) {
       setPointsRanks(ptsRankMap)
       setPointsTotals(ptsTotMap)
       setPointsRankOf(Object.keys(ptsRankMap).length)
+
+      // Chiffres du compte rendu manager, par formé, avec la moyenne du groupe
+      // (enregistrés dans la fiche pour que le rapport n'ait rien à recalculer)
+      const pctGroupeQuiz = {}
+      for (const { byModule: bm } of scores) {
+        for (const [mid, m] of Object.entries(bm)) if (m.total) (pctGroupeQuiz[mid] ||= []).push(m.score / m.total)
+      }
+      const moy = (l) => l?.length ? Math.round((l.reduce((a, b) => a + b, 0) / l.length) * 100) : null
+      const themesCat = catMeta.themes || THEMES_FRANCE
+      const rapports = {}
+      scores.forEach(({ name, byModule: bm }, i) => {
+        const quiz = {}
+        for (const mid of [...quizDuParcours(categoryKey), 'simulation-accueil']) {
+          if (bm[mid]?.total) quiz[mid] = { score: bm[mid].score, total: bm[mid].total, groupe: moy(pctGroupeQuiz[mid]) }
+        }
+        const parTheme = {}
+        const ajoute = (t, c, n) => { if (!t || !n) return; (parTheme[t] ||= { c: 0, n: 0 }); parTheme[t].c += c; parTheme[t].n += n }
+        for (const [mid, m] of Object.entries(bm)) if (DIRECT_THEME_MODULES.has(mid)) ajoute(mid, m.score, m.total)
+        const transv = {}
+        for (const r of (answerArrays[i] || [])) {
+          if (!TRANSVERSAL_MODULE_IDS.has(r.module_id) || (r.question_idx ?? 0) >= 100) continue
+          transv[`${r.module_id}:${r.question_idx}`] = r
+        }
+        for (const r of Object.values(transv)) ajoute(themeForAnswer(r.module_id, r.question_idx, r.created_at), r.is_correct ? 1 : 0, 1)
+        const themesPct = {}
+        for (const t of themesCat) {
+          const g = groupThemeTotals[t]
+          if (parTheme[t]?.n) themesPct[t] = { pct: Math.round((parTheme[t].c / parTheme[t].n) * 100), groupe: g?.total ? Math.round((g.correct / g.total) * 100) : null }
+        }
+        const { xp, max } = xpDuParcours(answerArrays[i], categoryKey)
+        rapports[name] = { quiz, themes: themesPct, xp, xp_max: max, total_points: ptsTotMap[name] ?? 0, rang: ptsRankMap[name] ?? null, rang_sur: Object.keys(ptsRankMap).length || null }
+      })
+      setRapportMap(rapports)
 
       setRanks(ptsRankMap)
       setRankOf(Object.keys(ptsRankMap).length)
@@ -1922,6 +1999,7 @@ function CollabListView({ entrees, categoryKey, trainerName, onBack }) {
           stats_snapshot: {
             ...snap,
             mail_sent_at: now,
+            rapport_donnees: rapportMap[nm] || snap.rapport_donnees || null,
             points_rank: pointsRanks[nm] ?? snap.points_rank ?? null,
             points_rank_of: pointsRankOf || snap.points_rank_of || null,
             total_points: pointsTotals[nm] ?? snap.total_points ?? 0,
@@ -2156,6 +2234,7 @@ function CollabListView({ entrees, categoryKey, trainerName, onBack }) {
             myActiveSeconds={activeSecondsMap[selEntry.fullName || `${selEntry.nom} ${selEntry.prenom}`.trim()] ?? 0}
             groupAvgActiveSeconds={activeSecondsAvg}
             moyennesGroupe={moyennes}
+            rapportDonnees={rapportMap[selEntry.fullName || `${selEntry.nom} ${selEntry.prenom}`.trim()] || null}
             onSaved={(snap) => {
               const nm = selEntry.fullName || `${selEntry.nom} ${selEntry.prenom}`.trim()
               setReportSnapMap(prev => ({ ...prev, [nm]: { ...(prev[nm] || {}), ...snap } }))

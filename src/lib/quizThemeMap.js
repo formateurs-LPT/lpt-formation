@@ -183,6 +183,16 @@ const QUIZ_FINAL_THEMES_32 = [
 // trame » (ancienne 0) et « délai de fabrication verre progressif »
 // (ancienne 17) retirées. Les réponses antérieures gardent l'ancienne table.
 export const QUIZ_FINAL_RETRAIT_DEPUIS = '2026-12-04T00:00:00'
+
+// Nombre de questions du quiz Jour 3 au moment où le formé l'a passé : 32
+// pour un quiz passé avant le retrait des 2 questions (04/12), sinon la
+// longueur actuelle — un quiz à 32 questions ne doit pas s'afficher « sur 30 »
+export function longueurQuizAuMoment(moduleId, longueurActuelle, rows) {
+  if (moduleId !== 'quiz-final' && moduleId !== 'quiz-final-belgique') return longueurActuelle
+  const avantRetrait = (rows || []).some(r => r.module_id === moduleId && (r.question_idx ?? 0) < 100 && r.created_at && new Date(r.created_at) < new Date(QUIZ_FINAL_RETRAIT_DEPUIS))
+  if (!avantRetrait) return longueurActuelle
+  return moduleId === 'quiz-final' ? QUIZ_FINAL_THEMES_32.length : QUIZ_FINAL_THEMES_BELGIQUE_32.length
+}
 const QUIZ_FINAL_THEMES = QUIZ_FINAL_THEMES_32.filter((_, i) => i !== 0 && i !== 17)
 
 // Index = question_idx (0-based) dans src/lib/quizJ2Data.js (QUIZ_J2, 19 questions).

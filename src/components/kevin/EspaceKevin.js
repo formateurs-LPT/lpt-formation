@@ -95,6 +95,7 @@ const SVG = {
   ship: <><path d="M2 7h11v9H2z" /><path d="M13 10h4l3 3v3h-7" /><circle cx="6" cy="17.5" r="1.8" /><circle cx="17" cy="17.5" r="1.8" /></>,
   planning: <><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /><path d="M8 14h2M14 14h2M8 17h2" /></>,
   pilotage: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
+  fournitures: <><path d="M3 7h18l-1.5 12.5a1 1 0 0 1-1 .9H5.5a1 1 0 0 1-1-.9z" /><path d="M8 7V5a4 4 0 0 1 8 0v2" /></>,
   supervision: <><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></>,
   people: <><circle cx="9" cy="8" r="3.2" /><path d="M3 20c.6-3.4 3-5.5 6-5.5s5.4 2.1 6 5.5" /><path d="M16 4.8a3.2 3.2 0 0 1 0 6.4M18 14.8c1.6.7 2.7 2.4 3 5.2" /></>,
 }
@@ -107,13 +108,14 @@ const GROUPES = [
     { nom: 'Commandes labo', desc: 'Commandes passées au laboratoire', url: 'https://retail.lunettes.com/commandes-labo', i: 'labo', c: '#30b0c7' },
     { nom: 'Merch', desc: 'Merchandising des magasins', url: 'https://merch.lunettes.com/', i: 'merch', c: '#ff2d55' },
   ] },
-  { titre: 'Produits', demi: true, apps: [
+  { titre: 'Produits', apps: [
     { nom: 'Lens', desc: 'Catalogue des verres', url: 'https://lens.lunettes.com/login', i: 'lens', c: '#007aff' },
     { nom: 'Frames', desc: 'Catalogue des montures', url: 'https://frames.lunettes.com/login', i: 'frames', c: '#1d1d1f' },
   ] },
-  { titre: 'Logistique', demi: true, apps: [
+  { titre: 'Logistique', apps: [
     { nom: 'Ship', desc: 'Expéditions et suivi des envois', url: 'https://ship.lunettes.com/', i: 'ship', c: '#a2845e' },
     { nom: 'Planning', desc: 'Plannings des équipes', url: 'https://planning.lunettes.com/login?return_to=%2F', i: 'planning', c: '#ff3b30' },
+    { nom: 'Fournitures', desc: 'Commandes de fournitures Beauchamps', url: 'https://fournitures.lunettes.com/', i: 'fournitures', c: '#ff9f0a' },
   ] },
   { titre: 'Pilotage et équipes', apps: [
     { nom: 'Pilotage', desc: 'Indicateurs et suivi de l’activité', url: 'https://pilotage.lunettes.com/login', i: 'pilotage', c: '#34c759' },
