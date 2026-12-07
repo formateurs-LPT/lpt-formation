@@ -71,8 +71,9 @@ const VIGNETTES = {
 }
 
 // onLancer(simulation, mode, pays) : appelé quand on clique « Jouer »
-export default function ApprendreAvecLipto({ onLancer, integre = false }) {
-  const [pays, setPays] = useState(null)
+// paysInitial : ouvre directement les simulations d'un pays (depuis une journée)
+export default function ApprendreAvecLipto({ onLancer, integre = false, paysInitial = null }) {
+  const [pays, setPays] = useState(paysInitial)
   const [fiche, setFiche] = useState(null)
   return (
     <div className={integre ? 'al-integre' : ''} style={{ minHeight: integre ? 0 : '100vh', background: integre ? 'transparent' : '#f5f6fa', color: NAVY }}>

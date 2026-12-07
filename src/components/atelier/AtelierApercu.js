@@ -32,6 +32,8 @@ export default function AtelierApercu({ projet, depart, onFermer, onEditer, jeu 
   // Numéro de partie : change à chaque « Recommencer », pour que les
   // téléphones repartent d'une partie vierge
   const [partie, setPartie] = useState(seance?.partie || '')
+  // Liste des réponses des téléphones ouverte ou repliée (gardé d'une question à l'autre)
+  const [voirReponses, setVoirReponses] = useState(true)
 
   // replique : la réplique choisie par le formateur, que Lipto dit à l'écran
   const aller = (id, depuis, garder = true, replique = null) => {
@@ -98,7 +100,7 @@ export default function AtelierApercu({ projet, depart, onFermer, onEditer, jeu 
     actions = <>{source && onEditer && <Bouton plein onClick={() => onEditer(source.id)}>Aller à cette case dans l’éditeur</Bouton>}<Bouton onClick={recommencer}>↺ Recommencer</Bouton></>
   } else if (c.type === 'fin') {
     vue = { g: 'fin', message: c.message || '' }
-    contenu = <EcranFin message={c.message} seance={modeScore ? seance : null} />
+    contenu = <EcranFin message={c.message} seance={modeScore ? seance : null} bacBlanc={!modeScore ? seance : null} />
     actions = <Bouton plein onClick={recommencer}>↺ Recommencer</Bouton>
   } else if (c.type === 'examen') {
     vue = { g: 'examen', duree: c.duree }
@@ -135,8 +137,8 @@ export default function AtelierApercu({ projet, depart, onFermer, onEditer, jeu 
       contenu = <Scene c={cAffichee} correction={correction} diffuseur key={etat.id + etat.etape} />
       actions = c.type !== 'question' ? suivante
         : !correction
-          ? <><SuiviReponses seance={seance} q={etat.q} /><Bouton plein onClick={() => setEtat({ ...etat, etape: 'correction' })}>Afficher la correction</Bouton></>
-          : <><ValidationReponses seance={seance} q={etat.q} c={c} />{suivante}</>
+          ? <><PanneauReponses key={etat.q} seance={seance} q={etat.q} c={c} ouvert={voirReponses} setOuvert={setVoirReponses} /><Bouton plein onClick={() => setEtat({ ...etat, etape: 'correction' })}>Afficher la correction</Bouton></>
+          : <><PanneauReponses key={etat.q} seance={seance} q={etat.q} c={c} ouvert={voirReponses} setOuvert={setVoirReponses} />{suivante}</>
     } else {
       // Test dans l'atelier : on répond soi-même (comme un collaborateur sur son téléphone)
       const reponse = etat.reponse || null
@@ -225,58 +227,107 @@ function useConnectes(seance) {
   return noms
 }
 
-function SuiviReponses({ seance, q }) {
-  const [lignes] = useReponses(seance, q)
+// Réponses des téléphones (demandes de Thomas, 07/12) : pendant la question
+// comme à la correction, le formateur voit la réponse de chaque collaborateur
+// et son verdict (juste, faux, à valider). Il valide ou refuse les réponses
+// rédigées et peut corriger un verdict posé par l'app ; le téléphone du
+// collaborateur l'affiche à la correction. Pas encore répondu : ⏳.
+function PanneauReponses({ seance, q, c, ouvert, setOuvert }) {
+  const [lignes, setLignes] = useReponses(seance, q)
   const connectes = useConnectes(seance)
   const ont = new Set(lignes.map(l => (l.collaborateur || '').trim()))
-  const tous = [...new Set([...connectes, ...ont])]
+  const attente = connectes.filter(n => !ont.has(n))
+  const total = new Set([...connectes, ...ont]).size
+  const nb = { juste: 0, faux: 0, 'a-valider': 0 }
+  for (const l of lignes) nb[etatReponse(l)] += 1
+  const ordreEtat = { 'a-valider': 0, faux: 1, juste: 2 }
+  const triees = [...lignes].sort((a, b) => ordreEtat[etatReponse(a)] - ordreEtat[etatReponse(b)] || (a.collaborateur || '').localeCompare(b.collaborateur || ''))
+  const trancher = async (l, juste) => {
+    const answer = JSON.stringify({ ...lireReponse(l), verdict: juste ? 'juste' : 'faux', formateur: true })
+    setLignes(ls => ls.map(x => x.id === l.id ? { ...x, is_correct: juste, answer } : x))
+    await sbUpdate('quiz_answers', { is_correct: juste, answer }, `id=eq.${l.id}`).catch(() => {})
+  }
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end', color: '#fff', fontSize: 13 }}>
-      <b style={{ fontSize: 14, marginRight: 4 }}>📱 {lignes.length}{tous.length ? ` / ${tous.length}` : ''} réponse{lignes.length > 1 ? 's' : ''}</b>
-      {tous.map(n => (
-        <span key={n} className="aa-nom" style={{ background: ont.has(n) ? 'rgba(74,222,128,0.22)' : 'rgba(255,255,255,0.1)', color: ont.has(n) ? VERT : 'rgba(255,255,255,0.75)' }}>
-          {ont.has(n) ? '✓' : '⏳'} {n}
-        </span>
+    <div style={{ position: 'relative' }}>
+      <button onClick={() => setOuvert(!ouvert)} className={'aa-resume' + (nb['a-valider'] ? ' aa-resume-or' : '')}>
+        <b>📱 {lignes.length}{total ? ` / ${total}` : ''} réponse{lignes.length > 1 ? 's' : ''}</b>
+        {lignes.length > 0 && <span>✓ {nb.juste} · ✗ {nb.faux}{nb['a-valider'] ? ` · ✍️ ${nb['a-valider']} à valider` : ''}</span>}
+        <span style={{ opacity: 0.7 }}>{ouvert ? '▾' : '▴'}</span>
+      </button>
+      {ouvert && (lignes.length > 0 || attente.length > 0) && (
+        <div className="aa-valider-liste">
+          {triees.map(l => {
+            const e = etatReponse(l), a = lireReponse(l)
+            return (
+              <div key={l.id} className={'aa-valider-ligne' + (e === 'a-valider' ? ' aa-a-valider' : '')}>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                    <b>{l.collaborateur}</b>
+                    <span className={'aa-badge aa-badge-' + e}>{ETATS_REPONSE[e]}{a.formateur ? ' · par toi' : ''}</span>
+                  </div>
+                  <div style={{ whiteSpace: 'pre-line', marginTop: 3, color: '#3b4558' }}>{resumeReponse(c, a.rep)}</div>
+                </div>
+                <button onClick={() => trancher(l, false)} title="Refuser : réponse fausse" className={'aa-mini aa-non' + (e === 'faux' ? ' on' : '')}>✗</button>
+                <button onClick={() => trancher(l, true)} title="Valider : bonne réponse" className={'aa-mini aa-oui' + (e === 'juste' ? ' on' : '')}>✓</button>
+              </div>
+            )
+          })}
+          {attente.map(n => (
+            <div key={n} className="aa-valider-ligne" style={{ color: '#8a93a6' }}>⏳ <b style={{ color: '#5b6577' }}>{n}</b> · pas encore répondu</div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+const ETATS_REPONSE = { juste: '✓ Juste', faux: '✗ Faux', 'a-valider': '✍️ À valider' }
+const etatReponse = l => lireReponse(l).verdict === 'a-valider' ? 'a-valider' : l.is_correct ? 'juste' : 'faux'
+// La réponse du collaborateur, en clair
+function resumeReponse(c, rep) {
+  if (!rep) return '—'
+  if (c?.mode === 'qcm') return choixQcm(rep).map(i => `${LETTRES[i]}. ${c.options[i]?.texte || ''}`).join('\n') || '—'
+  if (c?.mode === 'vraifaux') return rep.choix === 'vrai' ? 'Vrai' : 'Faux'
+  if (c?.mode === 'nombre') return `${rep.nombre ?? '—'} ${reglage(c, 'unite') || ''}`.trim()
+  if (c?.mode === 'ordre') { const etapes = reglage(c, 'etapes'); return (rep.ordre || []).map((x, i) => `${i + 1}. ${etapes[x] || ''}`).join('\n') || '—' }
+  if (rep.cases) return rep.cases.filter(x => x?.trim()).join(' · ') || '—'
+  return rep.texte ?? rep.nombre ?? '—'
+}
+
+// Mode libre : « Bac blanc » sur l'écran du formateur (demande de Thomas,
+// 07/12) — résultat indicatif de chacun, sans classement ni note : ni le
+// diffuseur ni le rapport ne l'affichent.
+function BacBlanc({ seance }) {
+  const [lignes, setLignes] = useState([])
+  useEffect(() => {
+    let vivant = true
+    const lire = () => sbSelect('quiz_answers', `session_code=eq.${encodeURIComponent(seance.sessionCode)}&module_id=eq.${encodeURIComponent(seance.moduleId)}&question_idx=lt.100&select=collaborateur,is_correct,answer`)
+      .then(r => { if (vivant) setLignes(r || []) }).catch(() => {})
+    lire()
+    const t = setInterval(lire, 4000)
+    return () => { vivant = false; clearInterval(t) }
+  }, [seance.sessionCode, seance.moduleId])
+  const parNom = {}
+  for (const l of lignes) {
+    const x = parNom[l.collaborateur] || (parNom[l.collaborateur] = { nom: l.collaborateur, juste: 0, faux: 0, 'a-valider': 0 })
+    x[etatReponse(l)] += 1
+  }
+  const liste = Object.values(parNom).sort((a, b) => a.nom.localeCompare(b.nom))
+  if (!liste.length) return null
+  return (
+    <div style={{ marginTop: '1.6cqw', background: 'rgba(3,17,42,0.75)', border: '2px solid rgba(255,255,255,0.35)', borderRadius: '1.4cqw', padding: '1.2cqw 2.4cqw', minWidth: '38cqw', maxHeight: '22cqw', overflowY: 'auto', textAlign: 'left' }}>
+      <div style={{ fontSize: '1.1cqw', letterSpacing: 4, textTransform: 'uppercase', fontWeight: 800, textAlign: 'center' }}>📝 Bac blanc</div>
+      <div style={{ fontSize: '1cqw', opacity: 0.7, textAlign: 'center', marginTop: 2 }}>Résultat indicatif · hors classement et hors note · visible sur ton écran seulement</div>
+      {liste.map(x => (
+        <div key={x.nom} style={{ display: 'flex', alignItems: 'center', gap: '1.4cqw', marginTop: '0.6cqw', fontSize: '1.5cqw', fontWeight: 700 }}>
+          <span style={{ flex: 1 }}>{x.nom}</span>
+          <span style={{ color: VERT }}>✓ {x.juste}</span>
+          <span style={{ color: '#f87171' }}>✗ {x.faux}</span>
+          {x['a-valider'] > 0 && <span style={{ color: OR }}>✍️ {x['a-valider']}</span>}
+        </div>
       ))}
     </div>
   )
 }
-
-// Correction : le formateur valide les réponses rédigées que l'app ne peut pas trancher
-function ValidationReponses({ seance, q }) {
-  const [lignes, setLignes] = useReponses(seance, q)
-  const aValider = lignes.filter(l => lireReponse(l).verdict === 'a-valider')
-  const bonnes = lignes.filter(l => l.is_correct).length
-  const trancher = async (l, juste) => {
-    const a = lireReponse(l)
-    setLignes(ls => ls.map(x => x.id === l.id ? { ...x, is_correct: juste, answer: JSON.stringify({ ...a, verdict: juste ? 'juste' : 'faux' }) } : x))
-    await sbUpdate('quiz_answers', { is_correct: juste, answer: JSON.stringify({ ...a, verdict: juste ? 'juste' : 'faux' }) }, `id=eq.${l.id}`).catch(() => {})
-  }
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: 'flex-end', color: '#fff', fontSize: 14 }}>
-      {aValider.length > 0 ? (
-        <div style={{ position: 'relative' }}>
-          <details className="aa-valider" open>
-            <summary>✍️ {aValider.length} réponse{aValider.length > 1 ? 's' : ''} à valider</summary>
-            <div className="aa-valider-liste">
-              {aValider.map(l => (
-                <div key={l.id} className="aa-valider-ligne">
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <b>{l.collaborateur}</b>
-                    <div style={{ opacity: 0.85, whiteSpace: 'pre-line', marginTop: 2 }}>{resumeReponse(lireReponse(l).rep)}</div>
-                  </div>
-                  <button onClick={() => trancher(l, false)} className="aa-mini" style={{ background: '#fee2e2', color: '#b91c1c' }}>✗</button>
-                  <button onClick={() => trancher(l, true)} className="aa-mini" style={{ background: '#dcfce7', color: '#15803d' }}>✓</button>
-                </div>
-              ))}
-            </div>
-          </details>
-        </div>
-      ) : <span>📱 {bonnes} / {lignes.length} bonne{bonnes > 1 ? 's' : ''} réponse{bonnes > 1 ? 's' : ''}</span>}
-    </div>
-  )
-}
-const resumeReponse = rep => !rep ? '—' : rep.texte ?? (rep.cases ? rep.cases.filter(x => x?.trim()).join(' · ') : rep.nombre ?? '—')
 
 // Classement de la partie (mode score) : bonnes réponses par collaborateur
 export function Classement({ seance }) {
@@ -310,7 +361,7 @@ export function Classement({ seance }) {
   )
 }
 
-function EcranFin({ message, seance }) {
+function EcranFin({ message, seance, bacBlanc = null }) {
   return (
     <Ecran fond="/assets/magasins/magasin-10-minutes.webp">
       <Centre>
@@ -318,6 +369,7 @@ function EcranFin({ message, seance }) {
         <div style={{ fontSize: '3cqw', fontWeight: 800, marginTop: '1.2cqw' }}>🏁 Fin de la simulation</div>
         {message && <div style={{ fontSize: '1.7cqw', opacity: 0.85, marginTop: 8 }}>{message}</div>}
         {seance && <Classement seance={seance} />}
+        {bacBlanc && <BacBlanc seance={bacBlanc} />}
       </Centre>
     </Ecran>
   )
@@ -775,6 +827,15 @@ const CSS = `
 .aa-valider summary { cursor: pointer; list-style: none; background: ${OR}; color: ${NAVY}; font-weight: 800; border-radius: 10px; padding: 9px 14px; }
 .aa-valider-liste { position: absolute; right: 0; bottom: calc(100% + 8px); width: 420px; max-height: 50vh; overflow-y: auto; background: #fff; color: ${NAVY}; border-radius: 14px; padding: 8px; box-shadow: 0 20px 50px rgba(0,0,0,0.4); }
 .aa-valider-ligne { display: flex; align-items: center; gap: 8px; padding: 8px; border-bottom: 1px solid #eef0f6; font-size: 13px; }
+.aa-resume { display: flex; align-items: center; gap: 10px; border: none; border-radius: 10px; padding: 9px 14px; background: rgba(255,255,255,0.12); color: #fff; font-family: inherit; font-size: 14px; cursor: pointer; white-space: nowrap; }
+.aa-resume-or { background: ${OR}; color: ${NAVY}; }
+.aa-a-valider { background: #fff8e1; border-radius: 10px; }
+.aa-badge { font-size: 11px; font-weight: 800; border-radius: 20px; padding: 2px 8px; }
+.aa-badge-juste { background: #dcfce7; color: #15803d; }
+.aa-badge-faux { background: #fee2e2; color: #b91c1c; }
+.aa-badge-a-valider { background: #fdf0c4; color: #8a6d0b; }
+.aa-oui { background: #f0fdf4; color: #15803d; } .aa-oui.on { background: #16a34a; color: #fff; }
+.aa-non { background: #fef2f2; color: #b91c1c; } .aa-non.on { background: #dc2626; color: #fff; }
 .aa-mini { border: none; border-radius: 8px; width: 34px; height: 34px; font-size: 16px; font-weight: 800; cursor: pointer; flex-shrink: 0; }
 .aa-nom { border-radius: 20px; padding: 4px 10px; font-weight: 700; white-space: nowrap; }
 .aa-replique { display: flex; flex-direction: column; gap: 0.6cqw; text-align: left; padding: 1.6cqw 1.8cqw; border-radius: 1.2cqw; border: 1.5px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.08); color: #fff; cursor: pointer; font-family: inherit; transition: background .15s, border-color .15s, transform .15s; }

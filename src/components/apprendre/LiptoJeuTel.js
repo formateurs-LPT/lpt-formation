@@ -67,7 +67,7 @@ function Regarde({ t, jeu, v }) {
 
 // Ma réponse déjà enregistrée pour cette question
 function useMaReponse({ jeu, q, pName, moduleId, suivre }) {
-  const [etat, setEtat] = useState({ chargee: false, rep: null, verdict: null, juste: null })
+  const [etat, setEtat] = useState({ chargee: false, rep: null, verdict: null, juste: null, formateur: false })
   useEffect(() => {
     let vivant = true
     const lire = async () => {
@@ -75,7 +75,7 @@ function useMaReponse({ jeu, q, pName, moduleId, suivre }) {
       if (!vivant || !lignes) return
       const l = lignes[0]
       const a = l ? lireReponse(l) : {}
-      setEtat({ chargee: true, rep: a.rep || null, verdict: l ? (a.verdict || (l.is_correct ? 'juste' : 'faux')) : null, juste: l ? !!l.is_correct : null })
+      setEtat({ chargee: true, rep: a.rep || null, verdict: l ? (a.verdict || (l.is_correct ? 'juste' : 'faux')) : null, juste: l ? !!l.is_correct : null, formateur: !!a.formateur })
     }
     lire()
     // Correction : le formateur peut encore valider une réponse rédigée
@@ -245,9 +245,9 @@ function Correction({ t, c, mien, entete }) {
   const v = mien.verdict === 'a-valider' && mien.juste === false ? 'a-valider' : mien.verdict
   const bandeau = !mien.chargee ? null
     : !v ? { icone: '⏱', texte: 'Pas de réponse', couleur: t.doux }
-      : v === 'juste' ? { icone: '✓', texte: 'Bonne réponse !', couleur: t.vert }
+      : v === 'juste' ? { icone: '✓', texte: mien.formateur ? 'Le formateur a validé ta réponse' : 'Bonne réponse !', couleur: t.vert }
         : v === 'a-valider' ? { icone: '✍️', texte: 'Le formateur valide ta réponse…', couleur: t.accent }
-          : { icone: '✗', texte: 'Ce n’est pas la bonne réponse', couleur: t.rouge }
+          : { icone: '✗', texte: mien.formateur ? 'Le formateur n’a pas retenu ta réponse' : 'Ce n’est pas la bonne réponse', couleur: t.rouge }
   return (
     <>
       {bandeau && (
@@ -266,14 +266,19 @@ function Correction({ t, c, mien, entete }) {
   )
 }
 
-// Fin : mon score (mode score)
+// Fin : mon score (mode score) ou mon « Bac blanc » (mode libre, demande de
+// Thomas du 07/12) : résultat indicatif, hors classement et hors note
 function Fin({ t, jeu, pName, moduleId }) {
   const [score, setScore] = useState(null)
   useEffect(() => {
-    if (jeu.mode !== 'score') return
     let vivant = true
-    const lire = () => sbSelect('quiz_answers', `session_code=eq.${encodeURIComponent(getParticipantSessionCode())}&module_id=eq.${encodeURIComponent(moduleId)}&question_idx=lt.100&collaborateur=eq.${encodeURIComponent((pName || '').trim())}&select=is_correct`)
-      .then(r => { if (vivant && r) setScore({ bonnes: r.filter(x => x.is_correct).length, total: r.length }) }).catch(() => {})
+    const lire = () => sbSelect('quiz_answers', `session_code=eq.${encodeURIComponent(getParticipantSessionCode())}&module_id=eq.${encodeURIComponent(moduleId)}&question_idx=lt.100&collaborateur=eq.${encodeURIComponent((pName || '').trim())}&select=is_correct,answer`)
+      .then(r => {
+        if (!vivant || !r) return
+        const aValider = r.filter(x => lireReponse(x).verdict === 'a-valider').length
+        const bonnes = r.filter(x => x.is_correct).length
+        setScore({ bonnes, total: r.length, aValider, mauvaises: r.length - bonnes - aValider })
+      }).catch(() => {})
     lire()
     const timer = setInterval(lire, 4000)
     return () => { vivant = false; clearInterval(timer) }
@@ -289,7 +294,17 @@ function Fin({ t, jeu, pName, moduleId }) {
           <div style={{ fontSize: 14, color: t.doux }}>bonne{score.bonnes > 1 ? 's' : ''} réponse{score.bonnes > 1 ? 's' : ''}</div>
         </div>
       )}
-      <p style={{ fontSize: 15, color: t.doux, marginTop: 16 }}>{jeu.mode === 'score' ? 'Le classement est sur l’écran de diffusion.' : 'Bravo ! Mode libre : pas de score, juste pour s’entraîner.'}</p>
+      {jeu.mode !== 'score' && score && score.total > 0 && (
+        <div style={{ marginTop: 18, border: `2px solid ${t.trait}`, borderRadius: 16, padding: '16px 24px', minWidth: 240 }}>
+          <Surtitre t={t}>📝 Mon bac blanc</Surtitre>
+          <div style={{ display: 'flex', justifyContent: 'center', gap: 22, marginTop: 8 }}>
+            <div><div style={{ fontSize: 34, fontWeight: 900, color: t.vert }}>{score.bonnes}</div><div style={{ fontSize: 13, color: t.doux }}>bonne{score.bonnes > 1 ? 's' : ''}</div></div>
+            <div><div style={{ fontSize: 34, fontWeight: 900, color: t.rouge }}>{score.mauvaises}</div><div style={{ fontSize: 13, color: t.doux }}>à revoir</div></div>
+          </div>
+          <div style={{ fontSize: 14, color: t.doux, marginTop: 6 }}>sur {score.total} question{score.total > 1 ? 's' : ''}{score.aValider ? ` · ${score.aValider} en attente du formateur` : ''}</div>
+        </div>
+      )}
+      <p style={{ fontSize: 15, color: t.doux, marginTop: 16, maxWidth: 320 }}>{jeu.mode === 'score' ? 'Le classement est sur l’écran de diffusion.' : 'Mode libre : résultat juste pour toi, il ne compte ni dans le classement ni dans ta note.'}</p>
     </div>
   )
 }

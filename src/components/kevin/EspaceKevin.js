@@ -63,14 +63,19 @@ function useSuiviDirect() {
       const codes = ouvertes.map(s => encodeURIComponent(s.code)).join(',')
       const [etats, presents] = ouvertes.length ? await Promise.all([
         sbSelect('trainer_state', `trainer=in.(${codes})&select=trainer,updated_at,journal:state->journal_modules`).catch(() => []),
-        sbSelect('participants', `session_code=in.(${codes})&left_at=is.null&select=session_code`).catch(() => []),
+        sbSelect('participants', `session_code=in.(${codes})&select=session_code,left_at`).catch(() => []),
       ]) : [[], []]
       if (!vivant) return
       const journal = Object.fromEntries((etats || []).map(e => [e.trainer, Array.isArray(e.journal) ? e.journal : []]))
       const activite = Object.fromEntries((etats || []).map(e => [e.trainer, e.updated_at ? new Date(e.updated_at).getTime() : 0]))
-      const nb = {}
-      for (const p of presents || []) nb[p.session_code] = (nb[p.session_code] || 0) + 1
-      setSalles(ouvertes.map(s => ({ ...s, journal: journal[s.code] || [], formes: nb[s.code] || 0, activite: activite[s.code] || 0 })))
+      // formes : formés connectés en ce moment ; passes : formés entrés au moins
+      // une fois dans la salle (0 = salle ouverte mais jamais utilisée)
+      const nb = {}, passes = {}
+      for (const p of presents || []) {
+        passes[p.session_code] = (passes[p.session_code] || 0) + 1
+        if (!p.left_at) nb[p.session_code] = (nb[p.session_code] || 0) + 1
+      }
+      setSalles(ouvertes.map(s => ({ ...s, journal: journal[s.code] || [], formes: nb[s.code] || 0, passes: passes[s.code] || 0, activite: activite[s.code] || 0 })))
       setMaj(Date.now())
     }
     lire()
@@ -131,7 +136,7 @@ const Ico = ({ i, c, grand }) => (
 
 export function AccueilKevin({ pName, onFormation, onApplications }) {
   const { salles } = useSuiviDirect()
-  const enCours = (salles || []).filter(s => s.room_type !== 'test' && !inactive(s)).length
+  const enCours = (salles || []).filter(s => s.room_type !== 'test' && s.passes > 0 && !inactive(s)).length
   const prenom = (pName || 'Kevin').split(/\s+/)[0]
   return (
     <div className="ek"><style>{CSS}</style>
@@ -174,9 +179,14 @@ export function AppsKevin({ onAccueil }) {
         <p className="ek-sub">Tes formateurs en direct et tous les outils internes.</p>
 
         <div className="ek-rub"><h3>Formations en cours</h3><span className="ek-vivant"><span className="ek-pulse" />En direct</span><span className="ek-maj">{maj ? `Mis à jour à ${new Date(maj).toLocaleTimeString('fr-FR')}` : 'Chargement…'}</span></div>
-        {salles && !salles.length && <div className="ek-vide">☕<b>Aucune formation en cours</b>Les salles ouvertes s’afficheront ici.</div>}
-        <div className="ek-grille">
-          {(salles || []).map((s, i) => {
+        {(() => {
+          // Vraies sessions seulement : ni salle test, ni salle où aucun formé
+          // n'est jamais entré. Celles sans activité aujourd'hui passent en fin
+          // de liste, en grisé avec la date de leur dernière activité.
+          const vraies = (salles || []).map((s, i) => ({ s, i, vieille: !s.activite || s.activite < aujourdhui.getTime() })).filter(x => x.s.room_type !== 'test' && x.s.passes > 0)
+          const duJour = vraies.filter(x => !x.vieille)
+          const autres = vraies.filter(x => x.vieille)
+          const carte = ({ s, i, vieille }) => {
             const [mode, prenom] = (s.label || '').split(' — ')
             const pos = position(s)
             const duJour = s.journal.filter(e => e.t >= aujourdhui.getTime())
@@ -187,15 +197,19 @@ export function AppsKevin({ onAccueil }) {
             const jour = jourDeFormation(s.created_at)
             const test = s.room_type === 'test'
             const dort = inactive(s)
+            const heureCourte = (t) => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+            const jourCourt = (t) => new Date(t).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })
             return (
-              <div key={s.code} className={`ek-carte${test ? ' test' : ''}${dort ? ' dort' : ''}`}>
+              <div key={s.code} className={`ek-carte${test ? ' test' : ''}${dort ? ' dort' : ''}${vieille ? ' vieille' : ''}`}>
                 <div className="ek-haut">
                   <span className="ek-ini" style={{ background: COULEURS[i % COULEURS.length] }}>{(prenom || s.code)[0]}</span>
                   <div className="ek-qui"><div className="ek-nom">{prenom || s.code}</div><div className="ek-mode">{mode}{test ? '' : ` · ${s.formes} formé${s.formes > 1 ? 's' : ''}`}</div></div>
-                  <span className={`ek-etat${s.active_module && !dort ? '' : ' off'}`}><span className="ek-pulse" />{dort ? (s.activite ? `Inactif · ${new Date(s.activite).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : 'Inactif') : s.active_module ? 'En direct' : 'À l’accueil'}</span>
+                  <span className={`ek-etat${s.active_module && !dort ? '' : ' off'}`}><span className="ek-pulse" />{vieille ? 'Pas aujourd’hui' : dort ? `Inactif · ${heureCourte(s.activite)}` : s.active_module ? 'En direct' : 'À l’accueil'}</span>
                 </div>
                 <div className="ek-module">{nomModule(s.active_module)}</div>
-                <div className="ek-s">{[pos?.texte, depuis ? `depuis ${duree(Date.now() - depuis)}` : null].filter(Boolean).join(' · ') || 'Aucun module lancé'}</div>
+                <div className="ek-s">{vieille
+                  ? (s.activite ? `Dernière activité : ${jourCourt(s.activite)} à ${heureCourte(s.activite)}` : 'Aucune activité enregistrée')
+                  : [pos?.texte, depuis ? `depuis ${duree(Date.now() - depuis)}` : null].filter(Boolean).join(' · ') || 'Aucun module lancé'}</div>
                 {pos && <><div className="ek-barre"><i style={{ width: `${Math.min(100, pos.pc)}%` }} /></div>
                   <div className="ek-bas"><span>{depuis ? `Débuté à ${heure(depuis)}` : ''}</span><span>{Math.round(pos.pc)} %</span></div></>}
                 <div className="ek-jour">{[1, 2, 3, 4, 5].map(j => <i key={j} className={j < jour ? 'f' : j === jour ? 'c' : ''} />)}</div>
@@ -210,8 +224,14 @@ export function AppsKevin({ onAccueil }) {
                 )}
               </div>
             )
-          })}
-        </div>
+          }
+          return (
+            <>
+              {salles && !vraies.length && <div className="ek-vide">☕<b>Aucune formation en cours</b>Les sessions de tes formateurs s’afficheront ici dès que leurs formés se connecteront.</div>}
+              <div className="ek-grille">{[...duJour, ...autres].map(carte)}</div>
+            </>
+          )
+        })()}
 
         <div className="ek-groupes">
           {GROUPES.map(g => (
@@ -264,6 +284,8 @@ const CSS = `
 .ek-carte { background: #fff; border-radius: 22px; padding: 20px 22px; }
 .ek-carte.test { opacity: .6; }
 .ek-carte.dort .ek-module, .ek-carte.dort .ek-barre i { opacity: .45; }
+.ek-carte.vieille { opacity: .55; }
+
 .ek-haut { display: flex; align-items: center; gap: 12px; }
 .ek-ini { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700; flex-shrink: 0; }
 .ek-qui { min-width: 0; }
