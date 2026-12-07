@@ -2,10 +2,12 @@
 // Rendu des slides « Trame d'accueil complète » (Belgique, J3), repris de
 // l'artefact de Thomas : scène 1600 × 900 mise à l'échelle de son conteneur,
 // même CSS (limité à .tc-scene), mêmes révélations. Partagé par l'écran
-// formateur et la TV. Le contenu est statique (trameCompleteData.js) et
-// échappé : le HTML généré ne contient aucune donnée saisie par quelqu'un.
+// formateur et la TV. Sert aussi la trame d'accueil France (J2, 07/12) : le
+// jeu de slides est passé en `deck`. Le contenu est statique
+// (trameCompleteData.js, trameAccueilFranceData.js) et échappé : le HTML
+// généré ne contient aucune donnée saisie par quelqu'un.
 import { useEffect, useRef, useState } from 'react'
-import { TC_SLIDES, TC_SECTIONS, TC_SECTION_COULEURS, TC_COULEURS as C, TC_TEMPS_OBJECTION } from '@/lib/trameCompleteData'
+import { TC_DECK_BELGIQUE, TC_COULEURS as C, TC_TEMPS_OBJECTION, tcNombre } from '@/lib/trameCompleteData'
 
 const CSS = `
 @import url('https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap');
@@ -92,9 +94,23 @@ const CSS = `
 .tc-scene .part .t{font-size:24px;line-height:1.45;margin-top:10px}
 .tc-scene .part.ghost{background:transparent;border:1.5px dashed rgba(142,163,198,.3)}
 .tc-scene .part.ghost::before{display:none}
-.tc-scene .part.ghost .t{visibility:hidden}
+.tc-scene .part.ghost .t,.tc-scene .part.ghost .expl{visibility:hidden}
 .tc-scene .big{font-size:64px;font-weight:800;line-height:1.15;max-width:1400px;margin:24px 0 0}
 .tc-scene .big em{font-style:normal;color:var(--cyan)}
+.tc-scene .etapes{display:flex;flex-direction:column;gap:14px}
+.tc-scene .etape{display:flex;gap:22px;align-items:flex-start;padding:16px 26px;border-radius:18px;background:var(--card);border:1px solid var(--line);transition:.35s}
+.tc-scene .etape .num{width:44px;height:44px;font-size:20px;margin-top:2px}
+.tc-scene .etape .t{font-size:27px;font-weight:700}
+.tc-scene .etape .d{font-size:21px;line-height:1.45;color:var(--soft);margin-top:4px}
+.tc-scene .etape.ghost{background:transparent;border:1.5px dashed rgba(142,163,198,.3)}
+.tc-scene .etape.ghost .t,.tc-scene .etape.ghost .d{visibility:hidden}
+.tc-scene .note{border-radius:20px;padding:22px 28px;background:rgba(255,111,122,.08);border:1px solid rgba(255,111,122,.3);border-left:6px solid var(--red);transition:.35s}
+.tc-scene .note .k{font-size:25px;font-weight:800}
+.tc-scene .note .d{font-size:22px;line-height:1.45;color:var(--soft);margin-top:6px}
+.tc-scene .note.ghost{background:transparent;border:1.5px dashed rgba(142,163,198,.3)}
+.tc-scene .note.ghost .k,.tc-scene .note.ghost .d{visibility:hidden}
+.tc-scene .evite{font-size:36px;font-weight:800;line-height:1.25;color:var(--soft);margin-top:8px}
+.tc-scene .expl{font-size:21px;line-height:1.45;color:var(--muted);margin-top:12px}
 .tc-scene .foot{position:absolute;left:96px;bottom:30px;font-size:15px;color:rgba(142,163,198,.7)}
 .tc-scene .in{animation:tcUp .45s cubic-bezier(.2,.7,.2,1) both}
 @keyframes tcUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
@@ -111,26 +127,26 @@ function arc(c, R, rr, a0, a1) {
   return `M${p(R, a0)} A${R} ${R} 0 0 1 ${p(R, a1)} L${p(rr, a1)} A${rr} ${rr} 0 0 0 ${p(rr, a0)}Z`
 }
 
-function enTete(i) {
-  const s = TC_SLIDES[i]
-  const dots = TC_SECTIONS.map((_, k) => `<i class="${k === s.sec ? 'on' : k < s.sec ? 'done' : ''}"></i>`).join('')
+function enTete(deck, i) {
+  const s = deck.slides[i]
+  const dots = deck.sections.map((_, k) => `<i class="${k === s.sec ? 'on' : k < s.sec ? 'done' : ''}"></i>`).join('')
   return `<div class="hdr"><img src="/assets/logo-lpt-formation-blanc.png" alt="LPT Formation"><div class="sep"></div>
-    <div class="mod">Module · Trame d'accueil complète</div><div class="grow"></div>
-    <div class="count">${i + 1} / ${TC_SLIDES.length}</div><div class="dots">${dots}</div></div>`
+    <div class="mod">Module · ${esc(deck.titre)}</div><div class="grow"></div>
+    <div class="count">${i + 1} / ${deck.slides.length}</div><div class="dots">${dots}</div></div>`
 }
 
-function corps(i, r, fresh) {
-  const s = TC_SLIDES[i]
-  const pill = (t, c) => `<span class="pill" style="--c:${c || TC_SECTION_COULEURS[s.sec]}">${esc(t)}</span>`
-  const head = () => `${pill(TC_SECTIONS[s.sec])}<h2>${esc(s.title)}</h2>${s.sub ? `<p class="sub">${esc(s.sub)}</p>` : ''}`
+function corps(deck, i, r, fresh) {
+  const s = deck.slides[i]
+  const pill = (t, c) => `<span class="pill" style="--c:${c || deck.couleurs[s.sec]}">${esc(t)}</span>`
+  const head = () => `${pill(deck.sections[s.sec])}<h2>${esc(s.title)}</h2>${s.sub ? `<p class="sub">${esc(s.sub)}</p>` : ''}`
   switch (s.type) {
-    case 'cover': return `<div class="body center">${pill('J3 · CVO', C.cyan)}
-      <h1>Trame d'accueil complète</h1><p class="sub">Accrocher le client en moins d'une minute.</p></div>`
+    case 'cover': return `<div class="body center">${pill(deck.cover.pill, C.cyan)}
+      <h1>${esc(deck.titre)}</h1><p class="sub">${esc(deck.cover.sous)}</p></div>`
 
-    case 'divider': return `<div class="body center">${pill('Bloc ' + s.n, TC_SECTION_COULEURS[s.sec])}<h2>${esc(s.title)}</h2><p class="sub">${esc(s.sub)}</p></div>`
+    case 'divider': return `<div class="body center">${pill('Bloc ' + s.n, deck.couleurs[s.sec])}<h2>${esc(s.title)}</h2><p class="sub">${esc(s.sub)}</p></div>`
 
     // s.html : texte de trameCompleteData.js (constante du code, pas une saisie).
-    case 'big': return `<div class="body center">${pill(TC_SECTIONS[s.sec])}<p class="big">${s.html}</p></div>`
+    case 'big': return `<div class="body center">${pill(deck.sections[s.sec])}<p class="big">${s.html}</p></div>`
 
     case 'ring': {
       const c = 220, g = 2.4 * Math.PI / 180
@@ -185,16 +201,41 @@ function corps(i, r, fresh) {
 
     case 'objection': {
       const K = TC_TEMPS_OBJECTION
-      return `<div class="body">${pill('Objection ' + s.n + ' / 4 · ' + s.who, C.purple)}<div class="content"><div class="obj">
+      return `<div class="body">${pill('Objection ' + s.n + ' / ' + tcNombre(deck.slides, 'objection') + ' · ' + s.who, C.purple)}<div class="content"><div class="obj">
         <div class="client"><div class="who">💬</div><div><div class="label" style="margin-bottom:6px">Le client</div><div class="q">${esc(s.q)}</div></div></div>
         <div class="parts">${s.parts.map((p, k) => `<div class="part ${k < r ? (k === fresh ? 'in' : '') : 'ghost'}" style="--c:${K[k][1]}"><div class="k">${k + 1} · ${K[k][0]}</div><div class="t">${esc(p)}</div></div>`).join('')}</div>
         </div></div><div class="foot">Un CVO répond d'abord, puis on révèle la réponse type temps par temps.</div></div>`
     }
 
-    case 'qa': return `<div class="body">${pill('Question client ' + s.n + ' / 8', C.orange)}<div class="content"><div class="obj">
+    case 'qa': return `<div class="body">${pill('Question client ' + s.n + ' / ' + tcNombre(deck.slides, 'qa'), C.orange)}<div class="content"><div class="obj">
         <div class="client"><div class="who">💬</div><div><div class="label" style="margin-bottom:6px">Le client</div><div class="q">${esc(s.q)}</div></div></div>
         <div class="part ${r > 0 ? (fresh === 0 ? 'in' : '') : 'ghost'}" style="--c:var(--green)"><div class="k">La réponse</div><div class="t" style="font-size:27px">${esc(s.a)}</div></div>
         </div></div><div class="foot">Un CVO répond d'abord, puis on révèle la réponse de la trame officielle.</div></div>`
+
+    // Trame France (07/12) : étapes, phrases à dire (+ encadré), réflexes
+    case 'etapes': return `<div class="body">${head()}<div class="content"><div class="etapes">${
+      s.items.map((it, k) => {
+        const on = k < r
+        return `<div class="etape ${on ? (k === fresh ? 'in' : '') : 'ghost'}"><div class="num ${on ? '' : 'off'}" style="--c:${RC[k % 4]}">${k + 1}</div>
+        <div><div class="t">${esc(it[0])}</div><div class="d">${esc(it[1])}</div></div></div>`
+      }).join('')}</div></div></div>`
+
+    case 'dire': {
+      const note = (k) => s.note ? `<div class="note ${r > k ? (fresh === k ? 'in' : '') : 'ghost'}"><div class="k">${esc(s.note[0])}</div><div class="d">${esc(s.note[1])}</div></div>` : ''
+      return `<div class="body">${head()}<div class="content">${
+        s.blocs.map((b, k) => `<div class="part ${k < r ? (k === fresh ? 'in' : '') : 'ghost'}" style="--c:${b[2]}"><div class="k">${esc(b[0])}</div><div class="t" style="font-size:28px">${esc(b[1])}</div></div>`).join('')}
+        ${note(s.blocs.length)}</div></div>`
+    }
+
+    case 'reflexe': {
+      const n = tcNombre(deck.slides, 'reflexe')
+      return `<div class="body">${pill('Réflexe ' + s.n + ' / ' + n, deck.couleurs[s.sec])}<div class="content">
+        <div class="part" style="--c:var(--red)"><div class="k">À éviter en accroche</div><div class="evite">${esc(s.eviter)}</div></div>
+        <div class="part ${r > 0 ? (fresh === 0 ? 'in' : '') : 'ghost'}" style="--c:var(--green)"><div class="k">À privilégier</div>
+          <div class="t" style="font-size:34px;font-weight:800">${esc(s.privilegier)}</div><div class="expl">${esc(s.explication)}</div></div>
+        ${s.note ? `<div class="note ${r > 1 ? (fresh === 1 ? 'in' : '') : 'ghost'}"><div class="k">${esc(s.note[0])}</div><div class="d">${esc(s.note[1])}</div></div>` : ''}
+        </div><div class="foot">Le groupe propose d'abord une meilleure accroche, puis on révèle celle de la trame.</div></div>`
+    }
 
     default: return ''
   }
@@ -202,13 +243,13 @@ function corps(i, r, fresh) {
 
 /** Slide `slide` avec `revele` éléments révélés, à l'échelle de son conteneur
  * (qui doit avoir une taille : position relative et hauteur définie). */
-export default function TrameCompleteSlides({ slide, revele }) {
+export default function TrameCompleteSlides({ slide, revele, deck = TC_DECK_BELGIQUE }) {
   const boite = useRef(null)
   const [echelle, setEchelle] = useState(0)
   // Animation d'entrée au changement de slide ; à une simple révélation, seul
   // le nouvel élément apparaît (comme l'artefact de Thomas).
   const precedent = useRef({ slide: -1, revele: 0 })
-  const i = Math.min(Math.max(0, slide || 0), TC_SLIDES.length - 1)
+  const i = Math.min(Math.max(0, slide || 0), deck.slides.length - 1)
   const r = Math.max(0, revele || 0)
   const memeSlide = precedent.current.slide === i
   const fresh = memeSlide && r > precedent.current.revele ? r - 1 : -1
@@ -230,7 +271,7 @@ export default function TrameCompleteSlides({ slide, revele }) {
       <div
         className={`tc-scene${memeSlide ? ' noanim' : ''}`}
         style={{ transform: `translate(-50%, -50%) scale(${echelle})`, visibility: echelle ? 'visible' : 'hidden' }}
-        dangerouslySetInnerHTML={{ __html: enTete(i) + corps(i, r, fresh) }}
+        dangerouslySetInnerHTML={{ __html: enTete(deck, i) + corps(deck, i, r, fresh) }}
       />
     </div>
   )

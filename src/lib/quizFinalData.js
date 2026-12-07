@@ -241,7 +241,7 @@ export const QUIZ_FINAL_QUESTIONS = [
   {
     type: 'text-open',
     question: "Écrivez la trame d'accueil en entier (pas juste « bonjour » ou « bienvenue »).",
-    hint: "Bonjour et bienvenue chez Lunettes Pour Tous, mon prénom est [...]. Avez-vous votre ordonnance ? Êtes-vous venu(e) avec votre mutuelle ? Avez-vous déjà effectué un examen de vue chez nous ?",
+    hint: "Bonjour et bienvenue ! Vous connaissez le concept ? Ici, c'est simple : nous travaillons avec ou sans ordonnance, vous pouvez avoir vos lunettes de vue en 10 minutes. Nous pouvons vous accompagner et vous proposer un examen de vue gratuit, sans rendez-vous, puis une télé-expertise si vos droits sont ouverts. Je vous inscris pour tester votre vue ? (Puis présenter l'offre : une paire achetée = une paire offerte sur l'ensemble du magasin.)",
     timeLimitSec: 150,
   },
 ]

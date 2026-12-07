@@ -2,6 +2,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { ModuleApresFormationTV } from '@/components/modules/ModuleApresFormationSession'
 import TrameCompleteSlides from '@/components/modules/TrameCompleteSlides'
+import { TRAME_FRANCE_DECK } from '@/lib/trameAccueilFranceData'
 import { moduleDeSession } from '@/lib/modulesApresFormation'
 import Image from 'next/image'
 import { useModuleSync } from '@/lib/useModuleSync'
@@ -10044,6 +10045,11 @@ export default function TVView() {
         ) : activeModule === 'trame-complete' && !isLobby ? (
           <div style={{ position: 'fixed', inset: 0, zIndex: 5 }}>
             <TrameCompleteSlides slide={sharedState?.tc_slide ?? 0} revele={sharedState?.tc_revele ?? 0} />
+          </div>
+        ) : activeModule === 'trame-accueil' && !sharedState?.session_belgique && !isLobby ? (
+          // France (07/12) : nouvelle trame d'accueil en slides
+          <div style={{ position: 'fixed', inset: 0, zIndex: 5 }}>
+            <TrameCompleteSlides slide={sharedState?.tc_slide ?? 0} revele={sharedState?.tc_revele ?? 0} deck={TRAME_FRANCE_DECK} />
           </div>
         ) : isLobby && activeModule === 'simulation-accueil' ? (
           <TVSimulationLobby sessionCode={sessionCode} />

@@ -8,16 +8,18 @@ import { ordrePourSemaine } from './quizOrdreSemaine'
 // - numeric (text-open) : affiche un pavé numérique sur le téléphone au lieu du clavier texte.
 // - ordonnance sur un text-open : affiche la correction (OD/OG) côté TV, réponse libre côté formé.
 export const QUIZ_J2_BASE = [
-  // Q1 — trame d'accueil, case 3 à compléter
+  // Q1 — trame d'accueil, case 3 à compléter (nouvelle trame France du 07/12 ;
+  // la Belgique garde la sienne, voir QUIZ_J2_CHANGEMENTS_BELGIQUE)
   {
     type: 'text-open',
     question: "Remplissez le texte manquant pour compléter la trame d'accueil.",
-    hint: "Ici c'est simple, c'est la possibilité d'avoir ses lunettes de vue en seulement 10 minutes avec ou sans ordonnance.",
+    hint: "Ici, c'est simple : nous travaillons avec ou sans ordonnance, vous pouvez avoir vos lunettes de vue en 10 minutes. Nous pouvons vous accompagner et vous proposer un examen de vue gratuit, sans rendez-vous, puis une télé-expertise si vos droits sont ouverts.",
     tramePoints: [
-      { num: 1, text: 'Bonjour et bienvenue chez Lunettes Pour Tous', color: '#00abe9', emoji: '👋' },
-      { num: 2, text: 'Connaissez-vous le concept ?', color: '#7c3aed', emoji: '💡' },
+      { num: 1, text: 'Bonjour et bienvenue !', color: '#00abe9', emoji: '👋' },
+      { num: 2, text: 'Vous connaissez le concept ?', color: '#7c3aed', emoji: '💡' },
       { num: 3, text: null, color: '#f59e0b', emoji: '⏱️' },
-      { num: 4, text: "Je vous inscris en examen de vue ? C'est gratuit et sans rendez-vous.", color: '#22c55e', emoji: '✅' },
+      { num: 4, text: 'Je vous inscris pour tester votre vue ?', color: '#22c55e', emoji: '✅' },
+      { num: 5, text: "Présenter aussi l'offre : une paire achetée = une paire offerte sur l'ensemble du magasin.", color: '#9B3626', emoji: '🎁' },
     ],
   },
   // Q2 — matériaux monture offre 1=1
@@ -225,7 +227,12 @@ export const QUIZ_J2 = quizJ2OrdrePour().map(i => QUIZ_J2_BASE[i])
 // comparables d'une salle à l'autre.
 const TRAME_POINT_3_BELGIQUE = "Ici, c'est simple : vos lunettes sont prêtes en 10 minutes, alors qu'ailleurs il faut souvent attendre plusieurs jours. Vous repartez avec deux paires dès 150 €, soit 3 à 4 fois moins cher que la concurrence."
 const QUIZ_J2_CHANGEMENTS_BELGIQUE = [
-  { hint: TRAME_POINT_3_BELGIQUE },
+  { hint: TRAME_POINT_3_BELGIQUE, tramePoints: [
+    { num: 1, text: 'Bonjour et bienvenue chez Lunettes Pour Tous', color: '#00abe9', emoji: '👋' },
+    { num: 2, text: 'Connaissez-vous le concept ?', color: '#7c3aed', emoji: '💡' },
+    { num: 3, text: null, color: '#f59e0b', emoji: '⏱️' },
+    { num: 4, text: "Je vous inscris en examen de vue ? C'est gratuit et sans rendez-vous.", color: '#22c55e', emoji: '✅' },
+  ] },
   {
     question: 'Dans le Pack 2 paires, quels matériaux de monture les clients peuvent-ils choisir ?',
     hint: 'Toutes les montures du magasin',

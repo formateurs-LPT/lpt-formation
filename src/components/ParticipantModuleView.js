@@ -26,7 +26,8 @@ import { resolveParticipantSessionCode, participantJoinBlockedMessage } from '@/
 import { QuestionsGameParticipantView } from '@/components/QuestionsGamePanel'
 import { ModuleApresFormationParticipant } from '@/components/modules/ModuleApresFormationSession'
 import { moduleDeSession } from '@/lib/modulesApresFormation'
-import { tcReponsesAffichees, TC_TEMPS_OBJECTION } from '@/lib/trameCompleteData'
+import { tcReponsesAffichees, tcNombre, TC_TEMPS_OBJECTION, TC_DECK_BELGIQUE } from '@/lib/trameCompleteData'
+import { TRAME_FRANCE_DECK } from '@/lib/trameAccueilFranceData'
 import { chargerChronoQuiz, classerQuiz, calculerSeries, bonusSerie } from '@/lib/quizClassement'
 
 const OPTION_COLORS = ['#ef4444', '#3b82f6', '#f59e0b', '#22c55e']
@@ -4883,27 +4884,29 @@ function JeuObjectionsMobile({ page, pName, progObjectionIdx, progObjectionRespo
 // (la plus récente en haut, les précédentes restent consultables).
 const TC_TEMPS_COULEURS_TEL = ['#00abe9', '#9f67fa', '#22c55e']
 
-function TrameCompleteMobile({ slide, revele }) {
-  const reponses = tcReponsesAffichees(slide ?? 0, revele ?? 0)
+function TrameCompleteMobile({ slide, revele, deck = TC_DECK_BELGIQUE }) {
+  const reponses = tcReponsesAffichees(slide ?? 0, revele ?? 0, deck.slides)
+  const nbQa = tcNombre(deck.slides, 'qa'), nbObj = tcNombre(deck.slides, 'objection')
+  const france = deck !== TC_DECK_BELGIQUE
   if (!reponses.length) return (
     <div style={{ minHeight: '100dvh', background: 'linear-gradient(160deg, #03112a 0%, #001a3d 100%)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '40px 24px', textAlign: 'center' }}>
       <Image src="/assets/logo-lpt-blanc.png" alt="LPT" width={140} height={52} style={{ objectFit: 'contain', marginBottom: 40 }} />
       <div style={{ fontSize: 32, marginBottom: 16 }}>🤝</div>
       <div style={{ fontSize: 11, fontWeight: 700, color: '#00abe9', textTransform: 'uppercase', letterSpacing: 2, marginBottom: 12 }}>
-        Formation Journée 3
+        Formation {deck.jour}
       </div>
       <div style={{ fontSize: 22, fontWeight: 800, color: '#fff', lineHeight: 1.3, marginBottom: 12 }}>
         La trame d&apos;accueil<br />
-        <span style={{ color: '#00abe9' }}>complète</span>
+        <span style={{ color: '#00abe9' }}>{france ? 'Lunettes Pour Tous' : 'complète'}</span>
       </div>
       <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.45)', lineHeight: 1.6 }}>
-        Suivez sur l&apos;écran.<br />Préparez vos réponses aux questions des clients.
+        Suivez sur l&apos;écran.<br />{nbQa || nbObj ? 'Préparez vos réponses aux questions des clients.' : 'Écoutez le formateur.'}
       </p>
     </div>
   )
   return (
     <div style={{ minHeight: '100dvh', background: 'linear-gradient(160deg, #03112a 0%, #001a3d 100%)', padding: '28px 18px 40px' }}>
-      <div style={{ fontSize: 11, fontWeight: 700, color: '#00abe9', textTransform: 'uppercase', letterSpacing: 2, marginBottom: 4 }}>Trame d&apos;accueil complète</div>
+      <div style={{ fontSize: 11, fontWeight: 700, color: '#00abe9', textTransform: 'uppercase', letterSpacing: 2, marginBottom: 4 }}>{deck.titre}</div>
       <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.45)', marginBottom: 20 }}>Les réponses affichées par le formateur</div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         {reponses.map((s, k) => {
@@ -4912,7 +4915,7 @@ function TrameCompleteMobile({ slide, revele }) {
           return (
             <div key={s.i} style={{ background: 'rgba(255,255,255,0.05)', border: `1px solid ${k === 0 ? couleur : 'rgba(255,255,255,0.1)'}`, borderRadius: 16, padding: 16 }}>
               <div style={{ fontSize: 10, fontWeight: 700, color: couleur, textTransform: 'uppercase', letterSpacing: 1.5, marginBottom: 8 }}>
-                {objection ? `Objection ${s.n} / 4 · ${s.who}` : `Question client ${s.n} / 8`}{k === 0 ? ' · À l\'instant' : ''}
+                {objection ? `Objection ${s.n} / ${nbObj} · ${s.who}` : `Question client ${s.n} / ${nbQa}`}{k === 0 ? ' · À l\'instant' : ''}
               </div>
               <div style={{ fontSize: 15, fontWeight: 700, color: '#fff', lineHeight: 1.4, marginBottom: 12 }}>💬 {s.q}</div>
               {objection ? s.parts.map((p, j) => (
@@ -5084,7 +5087,7 @@ function ModuleScreen({ page, pageIndex, total, moduleLabel, moduleId, pName, be
   const [key, setKey] = useState(0)
   useEffect(() => { setKey(k => k + 1) }, [page.id])
 
-  if (page.type === 'trame-accueil')    return <TrameAccueilMobile />
+  if (page.type === 'trame-accueil')    return belgique ? <TrameAccueilMobile /> : <TrameCompleteMobile slide={trameSlide} revele={trameRevele} deck={TRAME_FRANCE_DECK} />
   if (page.type === 'trame-complete')   return <TrameCompleteMobile slide={trameSlide} revele={trameRevele} />
   if (page.type === 'offres-classique' || page.type === 'offres-1-1') return (
     <div style={{ minHeight: '100dvh', background: 'linear-gradient(160deg, #03112a 0%, #001e40 100%)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '40px 24px', textAlign: 'center' }}>

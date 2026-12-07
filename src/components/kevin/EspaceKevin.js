@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react'
 import { sbSelect } from '@/lib/supabase'
 import { MODULE_DATA } from '@/lib/modulesData'
 import { trainerLoginFromDisplayName } from '@/lib/sessionRoom'
+import { chargerSemaine, debutSemaine, debutJour, compteRenduOuvert, recapOuvert, rapportsVerifies, HEURE_COMPTE_RENDU, HEURE_RAPPORTS } from '@/lib/semaineFormateurs'
 
 export const estKevin = (nom) => trainerLoginFromDisplayName(nom) === 'kevin'
 
@@ -87,6 +88,27 @@ function useSuiviDirect() {
   }, [])
   return { salles, maj }
 }
+
+// Comptes rendus de la semaine (07/12) : relus toutes les 5 min, page affichée
+function useSemaine() {
+  const [semaine, setSemaine] = useState(null)
+  useEffect(() => {
+    let vivant = true
+    const lire = async () => {
+      if (document.hidden) return
+      const x = await chargerSemaine().catch(() => null)
+      if (vivant && x) setSemaine(x)
+    }
+    lire()
+    const t = setInterval(lire, 300000)
+    const vis = () => { if (!document.hidden) lire() }
+    document.addEventListener('visibilitychange', vis)
+    return () => { vivant = false; clearInterval(t); document.removeEventListener('visibilitychange', vis) }
+  }, [])
+  return semaine
+}
+const jourLong = (t) => new Date(t).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+const jourChip = (t) => new Date(t).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' })
 
 const SVG = {
   formation: <><path d="M2 9l10-5 10 5-10 5z" /><path d="M6 11v5c3 2.5 9 2.5 12 0v-5" /><path d="M22 9v6" /></>,
@@ -170,7 +192,10 @@ export function AccueilKevin({ pName, onFormation, onApplications }) {
 
 export function AppsKevin({ onAccueil }) {
   const { salles, maj } = useSuiviDirect()
+  const semaine = useSemaine()
+  const [fenetre, setFenetre] = useState(null) // { f, jour } ; jour null = récap de la semaine
   const aujourdhui = new Date(); aujourdhui.setHours(0, 0, 0, 0)
+  const lundi17h = rapportsVerifies()
   return (
     <div className="ek"><style>{CSS}</style>
       <div className="ek-in">
@@ -178,15 +203,58 @@ export function AppsKevin({ onAccueil }) {
         <h1 style={{ marginTop: 14 }}>Applications</h1>
         <p className="ek-sub">Tes formateurs en direct et tous les outils internes.</p>
 
-        <div className="ek-rub"><h3>Formations en cours</h3><span className="ek-vivant"><span className="ek-pulse" />En direct</span><span className="ek-maj">{maj ? `Mis à jour à ${new Date(maj).toLocaleTimeString('fr-FR')}` : 'Chargement…'}</span></div>
+        <div className="ek-rub"><h3>Formations de la semaine</h3><span className="ek-vivant"><span className="ek-pulse" />En direct</span><span className="ek-maj">{maj ? `Mis à jour à ${new Date(maj).toLocaleTimeString('fr-FR')}` : 'Chargement…'}</span></div>
         {(() => {
           // Vraies sessions seulement : ni salle test, ni salle où aucun formé
           // n'est jamais entré. Celles sans activité aujourd'hui passent en fin
           // de liste, en grisé avec la date de leur dernière activité.
-          const vraies = (salles || []).map((s, i) => ({ s, i, vieille: !s.activite || s.activite < aujourdhui.getTime() })).filter(x => x.s.room_type !== 'test' && x.s.passes > 0)
-          const duJour = vraies.filter(x => !x.vieille)
-          const autres = vraies.filter(x => x.vieille)
-          const carte = ({ s, i, vieille }) => {
+          // Une carte par formateur de la semaine (du mardi au lundi) : sa salle
+          // en direct si elle est ouverte, puis ses comptes rendus
+          const debutSem = debutSemaine().getTime()
+          const vraies = (salles || []).map((s, i) => ({ s, i, vieille: !s.activite || s.activite < aujourdhui.getTime() }))
+            .filter(x => x.s.room_type !== 'test' && x.s.passes > 0 && x.s.activite >= debutSem)
+          const prenomDe = (s) => (s.label || '').split(' — ')[1] || s.code
+          const noms = [...new Set([...vraies.map(x => prenomDe(x.s)), ...(semaine?.formateurs || []).map(f => f.prenom)])]
+          const cartes = noms.map((nom, i) => ({ nom, i, live: vraies.find(x => prenomDe(x.s) === nom), f: semaine?.formateurs.find(f => f.prenom === nom) }))
+            .sort((a, b) => (a.live && !a.live.vieille ? 0 : 1) - (b.live && !b.live.vieille ? 0 : 1) || a.nom.localeCompare(b.nom))
+          const blocSemaine = (f) => {
+            const tous = f.rapports.manquants.length === 0
+            return (
+              <div className="ek-sem">
+                <div className="ek-sem-t">Comptes rendus</div>
+                <div className="ek-chips">
+                  {f.jours.map(j => {
+                    const ouvert = compteRenduOuvert(j.jour)
+                    return <button key={j.jour} className="ek-chip" disabled={!ouvert} title={ouvert ? 'Compte rendu de la journée' : `Disponible à ${HEURE_COMPTE_RENDU} h`} onClick={() => setFenetre({ f, jour: j.jour })}>
+                      {j.jour === aujourdhui.getTime() ? 'Aujourd’hui' : jourChip(j.jour)}{ouvert ? '' : ` · ${HEURE_COMPTE_RENDU} h`}
+                    </button>
+                  })}
+                  <button className="ek-chip fort" disabled={!recapOuvert()} title={recapOuvert() ? 'Récap de la semaine' : `Disponible vendredi à ${HEURE_COMPTE_RENDU} h`} onClick={() => setFenetre({ f, jour: null })}>
+                    Récap de la semaine{recapOuvert() ? '' : ` · ven. ${HEURE_COMPTE_RENDU} h`}
+                  </button>
+                </div>
+                <div className="ek-quiz3">
+                  {f.quiz.map(q => <span key={q.cle} className={q.fait ? 'ok' : ''}>{q.fait ? '✓' : '○'} {q.nom.replace('Quiz ', '')}</span>)}
+                </div>
+                {aujourdhui.getDay() === 1 && (
+                  lundi17h
+                    ? <div className={`ek-rapports ${tous ? 'vert' : 'rouge'}`}>{tous ? '✓ Rapports envoyés' : '✗ Rapports non envoyés'} · {f.rapports.envoyes.length} / {f.formes.length}</div>
+                    : <div className="ek-rapports attente">Rapports de la semaine : vérification à {HEURE_RAPPORTS} h</div>
+                )}
+              </div>
+            )
+          }
+          const carteTerminee = ({ nom, i, f }) => (
+            <div key={nom} className="ek-carte">
+              <div className="ek-haut">
+                <span className="ek-ini" style={{ background: COULEURS[i % COULEURS.length] }}>{nom[0]}</span>
+                <div className="ek-qui"><div className="ek-nom">{nom}</div><div className="ek-mode">{f.mode} · {f.formes.length} formé{f.formes.length > 1 ? 's' : ''}</div></div>
+                <span className="ek-etat off"><span className="ek-pulse" />Salle fermée</span>
+              </div>
+              {blocSemaine(f)}
+            </div>
+          )
+          const carte = ({ s, i, vieille }, f) => {
             const [mode, prenom] = (s.label || '').split(' — ')
             const pos = position(s)
             const duJour = s.journal.filter(e => e.t >= aujourdhui.getTime())
@@ -222,13 +290,14 @@ export function AppsKevin({ onAccueil }) {
                     ))}
                   </details>
                 )}
+                {f && blocSemaine(f)}
               </div>
             )
           }
           return (
             <>
-              {salles && !vraies.length && <div className="ek-vide">☕<b>Aucune formation en cours</b>Les sessions de tes formateurs s’afficheront ici dès que leurs formés se connecteront.</div>}
-              <div className="ek-grille">{[...duJour, ...autres].map(carte)}</div>
+              {salles && semaine && !cartes.length && <div className="ek-vide">☕<b>Aucune formation cette semaine</b>Les sessions de tes formateurs s’afficheront ici dès que leurs formés se connecteront.</div>}
+              <div className="ek-grille">{cartes.map(c => c.live ? carte({ ...c.live, i: c.i }, c.f) : c.f ? carteTerminee(c) : null)}</div>
             </>
           )
         })()}
@@ -248,7 +317,98 @@ export function AppsKevin({ onAccueil }) {
             </section>
           ))}
         </div>
-        <div className="ek-note">Le temps par module est compté à partir de son lancement par le formateur. Une lecture toutes les 30 s, seulement quand cette page est affichée.</div>
+        {fenetre && <FenetreCompteRendu f={fenetre.f} jour={fenetre.jour} onFermer={() => setFenetre(null)} />}
+        <div className="ek-note">Comptes rendus : chaque journée à partir de {HEURE_COMPTE_RENDU} h, le récap de la semaine le vendredi à {HEURE_COMPTE_RENDU} h, les rapports aux managers vérifiés le lundi à {HEURE_RAPPORTS} h ; nouvelle semaine le mardi matin. Le temps par module est compté à partir de son lancement par le formateur. Une lecture toutes les 30 s, seulement quand cette page est affichée.</div>
+      </div>
+    </div>
+  )
+}
+
+// Compte rendu d'une journée (jour) ou récap de la semaine (jour null)
+function FenetreCompteRendu({ f, jour, onFermer }) {
+  useEffect(() => {
+    const t = (e) => { if (e.key === 'Escape') onFermer() }
+    window.addEventListener('keydown', t)
+    return () => window.removeEventListener('keydown', t)
+  }, [onFermer])
+  const j = jour != null ? f.jours.find(x => x.jour === jour) : null
+  const hh = (t) => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', ' h ')
+  const hm = (t) => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+  const ligneQuiz = (q) => (
+    <div key={q.cle} className={`ek-cr-quiz ${q.fait ? 'ok' : 'non'}`}>
+      <span className="ic">{q.fait ? '✓' : '✗'}</span>
+      <div style={{ flex: 1 }}><b>{q.nom}</b>
+        <span>{q.fait ? `Fait le ${jourLong(q.le)} à ${hh(q.le)} · ${q.formes} / ${q.sur} formés · ${q.questions} questions` : 'Pas réalisé'}</span></div>
+      {q.fait && <span className="pc">{q.reussite} %</span>}
+    </div>
+  )
+  const modules = (liste) => (
+    <div className="ek-cr-table">
+      {liste.map(x => (
+        <div key={x.m} className="ek-ligne"><span>{x.debut ? hh(x.debut) : `${x.jours} j`}</span><span>{nomModule(x.m)}</span><span>{duree(x.temps)}</span></div>
+      ))}
+      {!liste.length && <div className="ek-cr-vide">Aucun module enregistré</div>}
+    </div>
+  )
+  return (
+    <div className="ek-voile" onClick={onFermer}>
+      <div className="ek-fen" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true">
+        <div className="ek-fen-haut">
+          <div><div className="ek-dom">{j ? 'Compte rendu de la journée' : 'Récap de la semaine'}</div>
+            <h2>{f.prenom} · {j ? jourLong(j.jour) : `${f.jours.length} jour${f.jours.length > 1 ? 's' : ''} de formation`}</h2>
+            <div className="ek-mode">{f.mode} · {f.formes.length} formé{f.formes.length > 1 ? 's' : ''} · salle {f.codes.join(', ')}</div></div>
+          <button className="ek-x" onClick={onFermer} aria-label="Fermer">✕</button>
+        </div>
+
+        {j ? (
+          <>
+            <div className="ek-cr-stats">
+              <div><b>{hh(j.debut)}</b><span>Première action</span></div>
+              <div><b>{hh(j.fin)}</b><span>Dernière action</span></div>
+              <div><b>{duree(j.tempsModules)}</b><span>Dans les modules</span></div>
+              <div><b>{j.formesActifs} / {f.formes.length}</b><span>Formés actifs</span></div>
+            </div>
+            <h4>Déroulé de la journée</h4>
+            <div className="ek-cr-table">
+              {j.deroule.map((x, k) => (
+                <div key={k} className={`ek-ligne deroule${x.m ? '' : ' pause'}`}><span>{hm(x.debut)} – {hm(x.fin)}</span><span>{x.m ? nomModule(x.m) : 'Accueil / pause'}</span><span>{duree(x.fin - x.debut)}</span></div>
+              ))}
+              {!j.deroule.length && <div className="ek-cr-vide">Aucun module enregistré</div>}
+            </div>
+            <h4>Temps par module</h4>
+            {modules([...j.modules].sort((a, b) => b.temps - a.temps))}
+            {j.pause > 0 && <div className="ek-cr-note">Accueil ou pause : {duree(j.pause)}</div>}
+            <h4>Quiz du jour</h4>
+            {j.quiz.length ? j.quiz.map(ligneQuiz) : <div className="ek-cr-vide">Aucun quiz Jour 1, 2 ou 3 aujourd’hui</div>}
+          </>
+        ) : (
+          <>
+            <div className="ek-cr-stats">
+              <div><b>{f.jours.length}</b><span>Jours de formation</span></div>
+              <div><b>{duree(f.tempsModules)}</b><span>Dans les modules</span></div>
+              <div><b>{f.quiz.filter(q => q.fait).length} / 3</b><span>Quiz J1 · J2 · J3</span></div>
+              <div className={f.rapports.manquants.length ? 'rouge' : 'vert'}><b>{f.rapports.envoyes.length} / {f.formes.length}</b><span>Rapports envoyés</span></div>
+            </div>
+            <h4>Quiz Jour 1, 2 et 3</h4>
+            {f.quiz.map(ligneQuiz)}
+            <h4>Jour par jour</h4>
+            <div className="ek-cr-table">
+              {f.jours.map(x => (
+                <div key={x.jour} className="ek-ligne jours"><span>{jourChip(x.jour)}</span><span>{hh(x.debut)} → {hh(x.fin)} · {x.modules.length} module{x.modules.length > 1 ? 's' : ''}</span><span>{duree(x.tempsModules)}</span></div>
+              ))}
+            </div>
+            <h4>Temps par module sur la semaine</h4>
+            {modules(f.modules)}
+            {f.connexion.length > 0 && <>
+              <h4>Temps de connexion des formés</h4>
+              <div className="ek-cr-table">
+                {f.connexion.map(c => <div key={c.nom} className="ek-ligne deux"><span>{c.nom}</span><span>{duree(c.secondes * 1000)}</span></div>)}
+              </div>
+            </>}
+            {f.rapports.manquants.length > 0 && <div className="ek-cr-note rouge">Rapport pas encore envoyé : {f.rapports.manquants.join(', ')}</div>}
+          </>
+        )}
+        <div className="ek-cr-note">Heures de la salle : première et dernière action enregistrées (modules lancés, réponses des formés). Temps par module compté de son lancement à l’action suivante.</div>
       </div>
     </div>
   )
@@ -322,6 +482,46 @@ const CSS = `
 .ek-app b { font-size: 16px; font-weight: 600; }
 .ek-app span:not(.ek-ico) { font-size: 12.5px; color: #6e6e73; display: block; margin-top: 2px; }
 .ek-note { font-size: 12px; color: #a1a1a6; margin: 28px 6px 0; }
+.ek-sem { margin-top: 14px; padding-top: 12px; border-top: .5px solid #e5e5ea; }
+.ek-sem-t { font-size: 12px; font-weight: 600; color: #6e6e73; text-transform: uppercase; letter-spacing: .05em; }
+.ek-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.ek-chip { all: unset; cursor: pointer; font-size: 12.5px; font-weight: 600; color: #0071e3; background: #f0f6ff; border-radius: 20px; padding: 5px 11px; }
+.ek-chip.fort { background: #0071e3; color: #fff; }
+.ek-chip:disabled { cursor: default; color: #a1a1a6; background: #f2f2f4; }
+.ek-quiz3 { display: flex; gap: 12px; margin-top: 10px; font-size: 12.5px; color: #a1a1a6; font-weight: 600; }
+.ek-quiz3 .ok { color: #248a3d; }
+.ek-rapports { margin-top: 10px; font-size: 13px; font-weight: 700; border-radius: 10px; padding: 8px 12px; }
+.ek-rapports.vert { background: #e8f8ec; color: #1f7a36; }
+.ek-rapports.rouge { background: #fdecec; color: #c4271c; }
+.ek-rapports.attente { background: #f2f2f4; color: #6e6e73; font-weight: 600; }
+.ek-voile { position: fixed; inset: 0; z-index: 500; background: rgba(0,0,0,.32); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.ek-fen { background: #fff; border-radius: 24px; width: min(640px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; padding: 26px 26px 22px; box-shadow: 0 24px 70px rgba(0,0,0,.25); }
+.ek-fen-haut { display: flex; align-items: flex-start; gap: 12px; }
+.ek-fen-haut > div { flex: 1; min-width: 0; }
+.ek-fen h2 { font-size: 24px; font-weight: 700; letter-spacing: -.5px; margin: 2px 0 2px; }
+.ek-fen h4 { font-size: 12px; font-weight: 600; color: #6e6e73; text-transform: uppercase; letter-spacing: .05em; margin: 22px 0 6px; }
+.ek-x { all: unset; cursor: pointer; width: 32px; height: 32px; border-radius: 50%; background: #f2f2f4; display: grid; place-items: center; color: #6e6e73; flex-shrink: 0; }
+.ek-cr-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 18px; }
+.ek-cr-stats > div { background: #f5f5f7; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 2px; }
+.ek-cr-stats b { font-size: 19px; font-weight: 700; letter-spacing: -.3px; font-variant-numeric: tabular-nums; }
+.ek-cr-stats span { font-size: 12px; color: #6e6e73; }
+.ek-cr-stats .vert { background: #e8f8ec; } .ek-cr-stats .vert b { color: #1f7a36; }
+.ek-cr-stats .rouge { background: #fdecec; } .ek-cr-stats .rouge b { color: #c4271c; }
+.ek-cr-table { font-size: 14px; }
+.ek-ligne.jours { grid-template-columns: 70px 1fr auto; }
+.ek-ligne.deroule { grid-template-columns: 112px 1fr auto; }
+.ek-ligne.deroule span:first-child { white-space: nowrap; }
+.ek-ligne.deux { grid-template-columns: 1fr auto; }
+.ek-cr-quiz { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; margin-top: 6px; }
+.ek-cr-quiz.ok { background: #e8f8ec; } .ek-cr-quiz.non { background: #fdecec; }
+.ek-cr-quiz .ic { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 800; flex-shrink: 0; }
+.ek-cr-quiz.ok .ic { background: #34c759; } .ek-cr-quiz.non .ic { background: #ff3b30; }
+.ek-cr-quiz b { display: block; font-size: 14.5px; }
+.ek-cr-quiz span:not(.ic):not(.pc) { font-size: 12.5px; color: #6e6e73; }
+.ek-cr-quiz .pc { font-size: 17px; font-weight: 700; }
+.ek-cr-vide { color: #a1a1a6; font-size: 13.5px; padding: 6px 0; }
+.ek-cr-note { font-size: 12px; color: #a1a1a6; margin-top: 14px; }
+.ek-cr-note.rouge { color: #c4271c; font-weight: 600; font-size: 13px; }
 @media (max-width: 800px) {
   .ek-tuiles { grid-template-columns: 1fr; }
   .ek-tuile { min-height: 0; padding: 26px 24px; }
@@ -330,6 +530,8 @@ const CSS = `
   .ek-groupe.demi { grid-column: span 4; }
 }
 @media (max-width: 480px) {
+  .ek-cr-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ek-fen { padding: 20px 16px; }
   .ek-apps, .ek-groupe.demi .ek-apps { grid-template-columns: 1fr; }
   .ek-app { flex-direction: row; align-items: center; padding: 14px 16px; }
 }

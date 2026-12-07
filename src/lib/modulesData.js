@@ -820,18 +820,24 @@ export const PROGRESSIF_QUIZ = [
   },
 ]
 
+// France : nouvelle trame d'accueil (TRAME_ACCUEIL_V2_2026, 07/12), partie
+// « Le client découvre le concept », reprise mot pour mot : les 4 phrases à
+// dire, puis l'offre à présenter.
 export const TRAME_ACCUEIL_POINTS = [
-  { num: 1, text: 'Bonjour et bienvenue chez Lunettes Pour Tous', color: '#00abe9', emoji: '👋' },
-  { num: 2, text: 'Connaissez-vous le concept ?', color: '#7c3aed', emoji: '💡' },
-  { num: 3, text: "Ici c'est simple, c'est la possibilité d'avoir ses lunettes de vue en seulement 10 minutes avec ou sans ordonnance.", color: '#f59e0b', emoji: '⏱️' },
-  { num: 4, text: "Je vous inscris en examen de vue ? C'est gratuit et sans rendez-vous.", color: '#22c55e', emoji: '✅' },
+  { num: 1, text: 'Bonjour et bienvenue !', color: '#00abe9', emoji: '👋' },
+  { num: 2, text: 'Vous connaissez le concept ?', color: '#7c3aed', emoji: '💡' },
+  { num: 3, text: "Ici, c'est simple : nous travaillons avec ou sans ordonnance, vous pouvez avoir vos lunettes de vue en 10 minutes. Nous pouvons vous accompagner et vous proposer un examen de vue gratuit, sans rendez-vous, puis une télé-expertise si vos droits sont ouverts.", color: '#f59e0b', emoji: '⏱️' },
+  { num: 4, text: 'Je vous inscris pour tester votre vue ?', color: '#22c55e', emoji: '✅' },
+  { num: 5, text: "Présenter aussi l'offre : une paire achetée = une paire offerte sur l'ensemble du magasin.", color: '#9B3626', emoji: '🎁' },
 ]
 
-// Belgique (30/11) : seul le point 3 change.
-export const TRAME_ACCUEIL_POINTS_BELGIQUE = TRAME_ACCUEIL_POINTS.map(p => p.num !== 3 ? p : {
-  ...p,
-  text: "Ici, c'est simple : vos lunettes sont prêtes en 10 minutes, alors qu'ailleurs il faut souvent attendre plusieurs jours. Vous repartez avec deux paires dès 150 €, soit 3 à 4 fois moins cher que la concurrence.",
-})
+// Belgique (30/11) : trame inchangée par la nouvelle version France
+export const TRAME_ACCUEIL_POINTS_BELGIQUE = [
+  { num: 1, text: 'Bonjour et bienvenue chez Lunettes Pour Tous', color: '#00abe9', emoji: '👋' },
+  { num: 2, text: 'Connaissez-vous le concept ?', color: '#7c3aed', emoji: '💡' },
+  { num: 3, text: "Ici, c'est simple : vos lunettes sont prêtes en 10 minutes, alors qu'ailleurs il faut souvent attendre plusieurs jours. Vous repartez avec deux paires dès 150 €, soit 3 à 4 fois moins cher que la concurrence.", color: '#f59e0b', emoji: '⏱️' },
+  { num: 4, text: "Je vous inscris en examen de vue ? C'est gratuit et sans rendez-vous.", color: '#22c55e', emoji: '✅' },
+]
 
 export const TRAME_ACCUEIL_PAGES = [
   { id: 'trame', type: 'trame-accueil' },

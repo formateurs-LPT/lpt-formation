@@ -24,6 +24,7 @@ import ModuleOffres from '@/components/modules/ModuleOffres'
 import ModuleEntreprise from '@/components/modules/ModuleEntreprise'
 import ModuleTrameAccueil from '@/components/modules/ModuleTrameAccueil'
 import ModuleTrameComplete from '@/components/modules/ModuleTrameComplete'
+import { TRAME_FRANCE_DECK } from '@/lib/trameAccueilFranceData'
 import ModuleReveilAcquis from '@/components/modules/ModuleReveilAcquis'
 import ModuleMontures from '@/components/modules/ModuleMontures'
 import ModuleMiniJeux from '@/components/modules/ModuleMiniJeux'
@@ -541,7 +542,11 @@ export default function Page() {
       {view === 'module-trame-complete' && (
         <ModuleTrameComplete onBack={handleBackToModules} />
       )}
-      {view === 'module-trame-accueil' && (
+      {/* France (07/12) : nouvelle trame d'accueil en slides ; la Belgique garde ses 4 points */}
+      {view === 'module-trame-accueil' && moduleReturnTo !== 'onboarding-modules-belgique' && (
+        <ModuleTrameComplete onBack={handleBackToModules} deck={TRAME_FRANCE_DECK} moduleId="trame-accueil" />
+      )}
+      {view === 'module-trame-accueil' && moduleReturnTo === 'onboarding-modules-belgique' && (
         <ModuleTrameAccueil
           pName={pName}
           onBack={handleBackToModules}

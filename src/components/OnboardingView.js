@@ -75,7 +75,7 @@ const JOURNEES = (onLaunchModule, onLaunchPeerQuiz) => [
       {
         visual: 'emoji', icon: '🤝',
         label: "Trame d'accueil",
-        sub: 'Bonjour · Concept LPT · Examen de vue — 4 points clés',
+        sub: 'Concept · Client qui connaît déjà · Bons réflexes · Objections',
         onClick: () => onLaunchModule('trame-accueil'),
       },
       {

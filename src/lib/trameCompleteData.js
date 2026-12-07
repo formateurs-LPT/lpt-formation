@@ -71,6 +71,10 @@ export function tcMaxRevele(s) {
     case 'method': return s.items.length
     case 'objection': return 3
     case 'qa': return 1
+    // Trame France (07/12)
+    case 'etapes': return s.items.length
+    case 'dire': return s.blocs.length + (s.note ? 1 : 0)
+    case 'reflexe': return 1 + (s.note ? 1 : 0)
     default: return 0
   }
 }
@@ -78,9 +82,23 @@ export function tcMaxRevele(s) {
 /** Objections et questions clients que le formateur a entièrement affichées
  *  (diapos déjà passées + diapo en cours si tout est révélé), la plus récente
  *  en premier : c'est ce que le téléphone du formé affiche. */
-export function tcReponsesAffichees(slide, revele) {
-  return TC_SLIDES
+export function tcReponsesAffichees(slide, revele, slides = TC_SLIDES) {
+  return slides
     .map((s, i) => ({ ...s, i }))
     .filter(s => (s.type === 'objection' || s.type === 'qa') && (s.i < slide || (s.i === slide && revele >= tcMaxRevele(s))))
     .reverse()
 }
+
+/** Un jeu de slides (la Belgique ici, la France dans trameAccueilFranceData.js). */
+export const TC_DECK_BELGIQUE = {
+  titre: "Trame d'accueil complète",
+  jour: 'Journée 3',
+  cover: { pill: 'J3 · CVO', sous: "Accrocher le client en moins d'une minute." },
+  intro: 'La trame, le Pack 2 paires, les objections et la mise en situation',
+  slides: TC_SLIDES,
+  sections: TC_SECTIONS,
+  couleurs: TC_SECTION_COULEURS,
+}
+
+/** Nombre de questions clients et d'objections d'un jeu de slides. */
+export const tcNombre = (slides, type) => slides.filter(s => s.type === type).length

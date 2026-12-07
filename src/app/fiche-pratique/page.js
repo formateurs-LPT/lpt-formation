@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react'
 import FicheShareModal from '@/components/FicheShareModal'
 import { PUBLIC_ORIGIN } from '@/lib/sessionCode'
+import { TRAME_FRANCE_OBJECTIONS } from '@/lib/trameAccueilFranceData'
 
 const BLUE      = '#0089ba'
 const BLUE_L    = '#00abe9'
@@ -447,16 +448,29 @@ export default function FichePratique() {
             <SectionTitle accent={GOLD}>5 · Trame d'accueil</SectionTitle>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {[
-                { num: 1, text: 'Bonjour et bienvenue chez Lunettes Pour Tous', color: BLUE_L, emoji: '👋' },
-                { num: 2, text: 'Connaissez-vous le concept ?', color: PURPLE, emoji: '💡' },
-                { num: 3, text: "Ici c'est simple, c'est la possibilité d'avoir ses lunettes de vue en seulement 10 minutes avec ou sans ordonnance.", color: GOLD, emoji: '⏱️' },
-                { num: 4, text: "Je vous inscris en examen de vue ? C'est gratuit et sans rendez-vous.", color: GREEN, emoji: '✅' },
+                { num: 1, text: 'Bonjour et bienvenue !', color: BLUE_L, emoji: '👋' },
+                { num: 2, text: 'Vous connaissez le concept ?', color: PURPLE, emoji: '💡' },
+                { num: 3, text: "Ici, c'est simple : nous travaillons avec ou sans ordonnance, vous pouvez avoir vos lunettes de vue en 10 minutes. Nous pouvons vous accompagner et vous proposer un examen de vue gratuit, sans rendez-vous, puis une télé-expertise si vos droits sont ouverts.", color: GOLD, emoji: '⏱️' },
+                { num: 4, text: 'Je vous inscris pour tester votre vue ?', color: GREEN, emoji: '✅' },
+                { num: 5, text: "Présenter aussi l'offre : une paire achetée = une paire offerte sur l'ensemble du magasin.", color: BORDEAUX, emoji: '🎁' },
               ].map(step => (
                 <Card key={step.num} accent={step.color} style={{ display: 'flex', alignItems: 'flex-start', gap: 16 }}>
                   <div style={{ width: 32, height: 32, borderRadius: '50%', flexShrink: 0, background: `${step.color}20`, border: `2px solid ${step.color}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 900, color: step.color }}>{step.num}</div>
                   <div style={{ paddingTop: 4, fontSize: 13, fontWeight: 600, color: TEXT, lineHeight: 1.6 }}>{step.emoji} {step.text}</div>
                 </Card>
               ))}
+            </div>
+            {/* Objections de la nouvelle trame (07/12), sorties du module pour le garder court */}
+            <div style={{ marginTop: 22 }}>
+              <Label color={GOLD}>Répondre aux objections</Label>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 10 }}>
+                {TRAME_FRANCE_OBJECTIONS.map(o => (
+                  <Card key={o.q} accent={GOLD}>
+                    <div style={{ fontSize: 13, fontWeight: 800, color: TEXT, lineHeight: 1.45, marginBottom: 8 }}>💬 {o.q}</div>
+                    <div style={{ fontSize: 12.5, color: TEXT_SUB, lineHeight: 1.6 }}>{o.a}</div>
+                  </Card>
+                ))}
+              </div>
             </div>
           </div>
 
