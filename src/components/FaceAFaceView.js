@@ -124,12 +124,24 @@ function Presentation({ mod, onQuitter }) {
   const [reponses, setReponses] = useState({}) // index de slide → réponses orales notées
   const [saisie, setSaisie] = useState('')
   const [hauteur, setHauteur] = useState(0)
+  const [pleinEcran, setPleinEcran] = useState(false)
 
   useEffect(() => {
     const maj = () => setHauteur(window.innerHeight)
+    const majPleinEcran = () => setPleinEcran(!!document.fullscreenElement)
     maj()
+    majPleinEcran()
     window.addEventListener('resize', maj)
-    return () => window.removeEventListener('resize', maj)
+    document.addEventListener('fullscreenchange', majPleinEcran)
+    return () => {
+      window.removeEventListener('resize', maj)
+      document.removeEventListener('fullscreenchange', majPleinEcran)
+    }
+  }, [])
+
+  const basculerPleinEcran = useCallback(() => {
+    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {})
+    else document.documentElement.requestFullscreen?.().catch(() => {})
   }, [])
 
   const slide = mod.slides[idx]
@@ -151,11 +163,12 @@ function Presentation({ mod, onQuitter }) {
       if (e.target?.tagName === 'INPUT') return
       if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); suivant() }
       if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); precedent() }
-      if (e.key === 'Escape') onQuitter()
+      if (e.key === 'Escape' && !document.fullscreenElement) onQuitter()
+      if (e.key === 'f' || e.key === 'F') basculerPleinEcran()
     }
     document.addEventListener('keydown', touche)
     return () => document.removeEventListener('keydown', touche)
-  }, [suivant, precedent, onQuitter])
+  }, [suivant, precedent, onQuitter, basculerPleinEcran])
 
   const notees = reponses[idx] || []
   const ajouterReponse = () => {
@@ -208,6 +221,7 @@ function Presentation({ mod, onQuitter }) {
       <div style={{ position: 'fixed', left: 0, right: 0, bottom: 0, height: BARRE_H, zIndex: 50 }}>
       <div style={{ width: '100%', height: '100%', boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: 10, padding: '10px 20px', background: 'rgba(3,17,42,0.92)', borderTop: '1px solid rgba(255,255,255,0.08)', backdropFilter: 'blur(10px)' }}>
         <button onClick={onQuitter} style={{ ...BOUTON, color: 'rgba(255,255,255,0.6)' }}>✕ Programme</button>
+        <button onClick={basculerPleinEcran} style={BOUTON}>{pleinEcran ? '⤡ Quitter le plein écran' : '⛶ Plein écran'}</button>
         <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', whiteSpace: 'nowrap' }}>{mod.titre} · {idx + 1} / {mod.slides.length}</span>
         <div style={{ flex: 1, display: 'flex', justifyContent: 'center', gap: 8 }}>
           {slide.reponsesOrales && (
@@ -271,7 +285,7 @@ export default function FaceAFaceView({ onBack, onLaunchQuiz }) {
         <div style={{ fontSize: 12, fontWeight: 700, color: '#00abe9', textTransform: 'uppercase', letterSpacing: 2, marginBottom: 10 }}>Formation face à face · Journée 1</div>
         <h1 style={{ fontSize: 'clamp(28px, 4vw, 40px)', fontWeight: 900, color: '#fff', marginBottom: 8 }}>Découvrir l&apos;entreprise et les bases de l&apos;optique</h1>
         <p style={{ fontSize: 15, color: 'rgba(255,255,255,0.55)', marginBottom: 18, lineHeight: 1.6 }}>
-          Tu projettes les slides et vous échangez à l&apos;oral : pas de téléphone pour les modules. Clique sur la slide, sur « Suivant » ou utilise les flèches du clavier pour avancer ; Échap pour revenir au programme. Rien n&apos;est envoyé en base ni sur un diffuseur.
+          Tu projettes les slides et vous échangez à l&apos;oral : pas de téléphone pour les modules. Clique sur la slide, sur « Suivant » ou utilise les flèches du clavier pour avancer ; bouton « Plein écran » (ou touche F) en bas à gauche ; Échap pour revenir au programme. Rien n&apos;est envoyé en base ni sur un diffuseur.
         </p>
         <label style={{ display: 'inline-flex', alignItems: 'center', gap: 10, fontSize: 13, color: 'rgba(255,255,255,0.5)', marginBottom: 32 }}>
           Formé :
