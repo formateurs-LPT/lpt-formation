@@ -20,6 +20,7 @@
 // TRANSVERSAL_THEME_MAPS ci-dessous.
 import { quizJ1OrdrePour } from './quizJ1Data'
 import { quizJ2OrdrePour } from './quizJ2Data'
+import { QUIZ_FACE_A_FACE_THEMES } from './quizFaceAFaceData'
 import { ordrePourSemaine } from './quizOrdreSemaine'
 
 export const DIRECT_THEME_MODULES = new Set([
@@ -256,6 +257,7 @@ const TRANSVERSAL_THEME_MAPS = {
   'quiz-j2': QUIZ_J2_THEMES,
   'quiz-final': QUIZ_FINAL_THEMES,
   'quiz-final-belgique': QUIZ_FINAL_THEMES_BELGIQUE,
+  'quiz-face-a-face': QUIZ_FACE_A_FACE_THEMES,
 }
 
 export const TRANSVERSAL_MODULE_IDS = new Set(Object.keys(TRANSVERSAL_THEME_MAPS))

@@ -57,6 +57,7 @@ import PeerQuizTrainer from './PeerQuizGame'
 import { readTrainerMode, setTrainerMode, TRAINER_MODE_META } from '@/lib/trainerMode'
 import { categorySlugFromZone } from '@/lib/formationCategories'
 import { peutUtiliserSalleTest } from '@/lib/fauxCandidats'
+import FaceAFaceView from './FaceAFaceView'
 
 function TrainerModeToggle({ mode, onChange, avecTest = false }) {
   const [open, setOpen] = useState(false)
@@ -1976,6 +1977,17 @@ export default function Dashboard({ pName, onLaunchModule, onOpenRoom, onOpenTv,
     )
   }
 
+  // Formation face à face (Jour 1 à l'oral, un seul formé) : plein écran,
+  // slides pilotées en local ; seul le quiz final passe par la salle.
+  if (activeView === 'face-a-face') {
+    return (
+      <FaceAFaceView
+        onBack={() => setActiveView('home')}
+        onLaunchQuiz={() => onLaunchModule('quiz-face-a-face', 'face-a-face')}
+      />
+    )
+  }
+
   if (activeView === 'onboarding-choix') {
     return (
       <TrainerPage activeView={activeView} {...trainerPageProps}>
@@ -2157,6 +2169,18 @@ export default function Dashboard({ pName, onLaunchModule, onOpenRoom, onOpenTv,
           </div>
           <div className="ob-banner-arrow">→</div>
         </div>
+
+        {peutUtiliserSalleTest(pName) && (
+          <div className="ob-banner" onClick={() => setActiveView('face-a-face')} style={{ marginTop: -8 }}>
+            <div className="ob-banner-icon">🤝</div>
+            <div className="ob-banner-body">
+              <div className="ob-banner-label">Formation · Face à face</div>
+              <div className="ob-banner-title">Jour 1 en face à face</div>
+              <div className="ob-banner-sub">Entreprise · Problèmes de vue · Types de verres à l&apos;oral, quiz de fin de journée sur téléphone</div>
+            </div>
+            <div className="ob-banner-arrow">→</div>
+          </div>
+        )}
 
         {/* Main tiles — uniquement ce qui n'a pas encore d'équivalent dans la
             sidebar (cf. tri demandé par Kevin) : Sessions/Inscriptions/Suivi

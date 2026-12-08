@@ -6,6 +6,7 @@ export { QUIZ_FINAL_QUESTIONS_BELGIQUE }
 import { QUIZ_J1 } from '@/lib/quizJ1Data'
 export { QUIZ_J1 }
 import { QUIZ_J2, QUIZ_J2_BELGIQUE } from '@/lib/quizJ2Data'
+import { QUIZ_FACE_A_FACE } from '@/lib/quizFaceAFaceData'
 export { QUIZ_J2, QUIZ_J2_BELGIQUE }
 
 export const TYPES_VERRES_QUIZ = [
@@ -1389,6 +1390,8 @@ export const MODULE_DATA = {
   'quiz-final':       { pages: [], quiz: QUIZ_FINAL_QUESTIONS, label: 'Quiz de fin de formation', sub: 'Trame · Optique · Offres · Remboursement' },
   'quiz-final-belgique': { pages: [], quiz: QUIZ_FINAL_QUESTIONS_BELGIQUE, label: 'Quiz de fin de formation', sub: 'Trame · Optique · Offres · Remboursement Belgique' },
   'quiz-j1':          { pages: [], quiz: QUIZ_J1, label: 'Quiz Jour 1', sub: 'Entreprise · Optique · Ordonnances · Types de verres · Montures' },
+  // Formation face à face Jour 1 (08/12) : quiz de fin de journée sur téléphone
+  'quiz-face-a-face': { pages: [], quiz: QUIZ_FACE_A_FACE, label: 'Quiz de fin de journée', sub: 'Problèmes de vue · Types de verres · Entreprise' },
   'simulation-accueil': { pages: [], quiz: SIMULATION_ACCUEIL, label: 'Simulation finale', sub: 'Lipto entre en magasin' },
   'quiz-j2':          { pages: [], quiz: QUIZ_J2, label: 'Quiz Jour 2', sub: "Trame d'accueil · Offres · 1=1 · Pack Plan · Ordonnances" },
   'mutuelles-inami':  { pages: [

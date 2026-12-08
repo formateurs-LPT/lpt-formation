@@ -7435,7 +7435,8 @@ function PulsarNextWordmark({ size = 28, animate = true }) {
   )
 }
 
-export function TVTypesVerresProgressif({ pageIndex, total }) {
+// zone : fournie par la formation face à face (pilotage local, sans base).
+export function TVTypesVerresProgressif({ pageIndex, total, zone }) {
   const [entered,  setEntered]  = useState(false)
   const [revealed, setRevealed] = useState(0)
 
@@ -7446,6 +7447,7 @@ export function TVTypesVerresProgressif({ pageIndex, total }) {
   }, [])
 
   useEffect(() => {
+    if (zone !== undefined) { setRevealed(zone); return }
     const poll = async () => {
       try {
         const s = await getSharedState()
@@ -7455,7 +7457,7 @@ export function TVTypesVerresProgressif({ pageIndex, total }) {
     poll()
     const t = setInterval(poll, 1500)
     return () => clearInterval(t)
-  }, [])
+  }, [zone])
 
   const LW = 520, LH = 347
   const GAP = 50
@@ -7619,7 +7621,7 @@ export function TVTypesVerresProgressif({ pageIndex, total }) {
   )
 }
 
-function TVContentPage({ page, pageIndex, total, moduleLabel, troublesPhase, opticienPlaying, troublesSelected, troublesRevealed, audioUnlocked, ordoPlaying, ordoRevealStep, ordoHeadlightDemo, ordoHeadlightCyl, ordoHeadlightAxe, saisieStage, freinsResponses, revealFreins, prixResponses, ventesResponses, promesseResponses, revealPromesse, progZoneQ, progZoneResponses, progZoneShowCorrect, progRetourResponses, progRetourRevealed, progObjectionIdx, progObjectionResponses, progObjectionRevealed, progBestAnswer, progAnatomieReveal, trameStep, offres11Step, offresCareSelected, offresCareRevele, belgique, offresClassiqueStep, offresPackPlanStep, offresProg11Revealed, modelePoint, revealPrix, revealVentes, revealLabo, mutuellesRevealed, inamiRevealed, partenaRevealed, rembfrRevealed, rembfrDemarcheA, rembfrDemarcheB, rembfrSupreme, parcoursRevealed, tiersPayantRevealed, tiersPayantAnswersRevealed, lptsPecScenario, brainstormRevealed, monturesPrixRevealed, monturesMateriauxResponses, revealMonturesMateriaux, sessionCode, onAmeliProClick }) {
+export function TVContentPage({ page, pageIndex, total, moduleLabel, troublesPhase, opticienPlaying, troublesSelected, troublesRevealed, audioUnlocked, ordoPlaying, ordoRevealStep, ordoHeadlightDemo, ordoHeadlightCyl, ordoHeadlightAxe, saisieStage, freinsResponses, revealFreins, prixResponses, ventesResponses, promesseResponses, revealPromesse, progZoneQ, progZoneResponses, progZoneShowCorrect, progRetourResponses, progRetourRevealed, progObjectionIdx, progObjectionResponses, progObjectionRevealed, progBestAnswer, progAnatomieReveal, trameStep, offres11Step, offresCareSelected, offresCareRevele, belgique, offresClassiqueStep, offresPackPlanStep, offresProg11Revealed, modelePoint, revealPrix, revealVentes, revealLabo, mutuellesRevealed, inamiRevealed, partenaRevealed, rembfrRevealed, rembfrDemarcheA, rembfrDemarcheB, rembfrSupreme, parcoursRevealed, tiersPayantRevealed, tiersPayantAnswersRevealed, lptsPecScenario, brainstormRevealed, monturesPrixRevealed, monturesMateriauxResponses, revealMonturesMateriaux, sessionCode, onAmeliProClick, typesVerresZone }) {
   const [entered, setEntered] = useState(false)
 
   useEffect(() => {
@@ -7707,7 +7709,7 @@ function TVContentPage({ page, pageIndex, total, moduleLabel, troublesPhase, opt
 
   // Types de verres
   if (page.type === 'unifocal')  return <TVTypesVerresUnifocal  pageIndex={pageIndex} total={total} />
-  if (page.type === 'progressif') return <TVTypesVerresProgressif pageIndex={pageIndex} total={total} />
+  if (page.type === 'progressif') return <TVTypesVerresProgressif pageIndex={pageIndex} total={total} zone={typesVerresZone} />
 
   return (
     <div style={{
