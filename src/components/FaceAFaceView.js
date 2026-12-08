@@ -12,6 +12,7 @@ import { QUIZ_FACE_A_FACE } from '@/lib/quizFaceAFaceData'
 import { readTrainerActiveRoomCode, isDynamicRoomCode } from '@/lib/sessionCode'
 
 const FORME_KEY = 'faf_nom_forme'
+const BARRE_H = 60
 const FOND = 'linear-gradient(135deg, #03112a 0%, #0a2a5c 55%, #0d3b7a 100%)'
 const BOUTON = { border: '1px solid rgba(255,255,255,0.15)', padding: '9px 18px', borderRadius: 10, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', background: 'rgba(255,255,255,0.08)', color: '#fff' }
 
@@ -122,6 +123,14 @@ function Presentation({ mod, onQuitter }) {
   const [etape, setEtape] = useState(0)
   const [reponses, setReponses] = useState({}) // index de slide → réponses orales notées
   const [saisie, setSaisie] = useState('')
+  const [hauteur, setHauteur] = useState(0)
+
+  useEffect(() => {
+    const maj = () => setHauteur(window.innerHeight)
+    maj()
+    window.addEventListener('resize', maj)
+    return () => window.removeEventListener('resize', maj)
+  }, [])
 
   const slide = mod.slides[idx]
   const max = slide.etapes || 0
@@ -187,16 +196,17 @@ function Presentation({ mod, onQuitter }) {
   else contenu = <SlideQuestions titre={slide.titre} />
 
   const libelleSuivant = etape < max ? 'Révéler →' : dernier ? null : 'Suivant →'
+  const echelle = hauteur ? (hauteur - BARRE_H) / hauteur : 0.93
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 1000, overflow: 'hidden', background: '#03112a' }}>
-      <div key={idx} style={{ height: '100vh', overflow: 'hidden' }}>{contenu}</div>
-      {/* Barre escamotable : apparaît en passant la souris en bas de l'écran
-          (ou quand on saisit une réponse), pour ne pas cacher le bas des slides. */}
-      <style>{`.faf-zone { position: fixed; left: 0; right: 0; bottom: 0; height: 80px; z-index: 50; display: flex; align-items: flex-end; }
-        .faf-barre { transform: translateY(100%); transition: transform .25s ease; }
-        .faf-zone:hover .faf-barre, .faf-barre:focus-within { transform: none; }`}</style>
-      <div className="faf-zone">
-      <div className="faf-barre" style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '10px 20px', background: 'rgba(3,17,42,0.92)', borderTop: '1px solid rgba(255,255,255,0.08)', backdropFilter: 'blur(10px)' }}>
+      {/* Slide réduite à la hauteur restante (les slides du diffuseur font
+          100vh) : la barre de commande, toujours visible, ne cache rien.
+          Un clic sur la slide fait « Suivant ». */}
+      <div onClick={suivant} style={{ height: `calc(100vh - ${BARRE_H}px)`, overflow: 'hidden', cursor: libelleSuivant ? 'pointer' : 'default' }}>
+        <div key={idx} style={{ height: '100vh', transform: `scale(${echelle})`, transformOrigin: 'top center' }}>{contenu}</div>
+      </div>
+      <div style={{ position: 'fixed', left: 0, right: 0, bottom: 0, height: BARRE_H, zIndex: 50 }}>
+      <div style={{ width: '100%', height: '100%', boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: 10, padding: '10px 20px', background: 'rgba(3,17,42,0.92)', borderTop: '1px solid rgba(255,255,255,0.08)', backdropFilter: 'blur(10px)' }}>
         <button onClick={onQuitter} style={{ ...BOUTON, color: 'rgba(255,255,255,0.6)' }}>✕ Programme</button>
         <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', whiteSpace: 'nowrap' }}>{mod.titre} · {idx + 1} / {mod.slides.length}</span>
         <div style={{ flex: 1, display: 'flex', justifyContent: 'center', gap: 8 }}>
@@ -261,7 +271,7 @@ export default function FaceAFaceView({ onBack, onLaunchQuiz }) {
         <div style={{ fontSize: 12, fontWeight: 700, color: '#00abe9', textTransform: 'uppercase', letterSpacing: 2, marginBottom: 10 }}>Formation face à face · Journée 1</div>
         <h1 style={{ fontSize: 'clamp(28px, 4vw, 40px)', fontWeight: 900, color: '#fff', marginBottom: 8 }}>Découvrir l&apos;entreprise et les bases de l&apos;optique</h1>
         <p style={{ fontSize: 15, color: 'rgba(255,255,255,0.55)', marginBottom: 18, lineHeight: 1.6 }}>
-          Tu projettes les slides et vous échangez à l&apos;oral : pas de téléphone pour les modules. Flèches du clavier pour avancer, Échap pour revenir au programme ; la barre de commande apparaît en passant la souris en bas de l&apos;écran. Rien n&apos;est envoyé en base ni sur un diffuseur.
+          Tu projettes les slides et vous échangez à l&apos;oral : pas de téléphone pour les modules. Clique sur la slide, sur « Suivant » ou utilise les flèches du clavier pour avancer ; Échap pour revenir au programme. Rien n&apos;est envoyé en base ni sur un diffuseur.
         </p>
         <label style={{ display: 'inline-flex', alignItems: 'center', gap: 10, fontSize: 13, color: 'rgba(255,255,255,0.5)', marginBottom: 32 }}>
           Formé :
