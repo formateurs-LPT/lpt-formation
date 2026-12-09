@@ -32,7 +32,6 @@ import ModuleQuizFinal from '@/components/modules/ModuleQuizFinal'
 import ModuleQuizFinalBelgique from '@/components/modules/ModuleQuizFinalBelgique'
 import ModuleSimulationAccueil from '@/components/modules/ModuleSimulationAccueil'
 import ModuleQuizJ1 from '@/components/modules/ModuleQuizJ1'
-import ModuleQuizFaceAFace from '@/components/modules/ModuleQuizFaceAFace'
 import ModuleQuizJ2 from '@/components/modules/ModuleQuizJ2'
 import ModuleMutuelles from '@/components/modules/ModuleMutuelles'
 import ModuleRemboursementFrance from '@/components/modules/ModuleRemboursementFrance'
@@ -428,7 +427,7 @@ export default function Page() {
   // dashboardResume plutôt que de rebasculer sur l'ancien écran plein écran.
   const resumeDashboardOnboarding = (journeeId) => {
     setDashboardResume({
-      activeView: moduleReturnTo === 'apprendre-lipto' ? 'apprendre-lipto' : moduleReturnTo === 'face-a-face' ? 'face-a-face' : moduleReturnTo === 'onboarding-modules-belgique' ? 'onboarding-belgique' : 'onboarding',
+      activeView: moduleReturnTo === 'apprendre-lipto' ? 'apprendre-lipto' : moduleReturnTo === 'onboarding-modules-belgique' ? 'onboarding-belgique' : 'onboarding',
       journeeId,
     })
     setView('dashboard')
@@ -587,12 +586,6 @@ export default function Page() {
       )}
       {view === 'module-quiz-j1' && (
         <ModuleQuizJ1
-          pName={pName}
-          onBack={handleBackToModules}
-        />
-      )}
-      {view === 'module-quiz-face-a-face' && (
-        <ModuleQuizFaceAFace
           pName={pName}
           onBack={handleBackToModules}
         />
