@@ -125,6 +125,7 @@ const SVG = {
   fournitures: <><path d="M3 7h18l-1.5 12.5a1 1 0 0 1-1 .9H5.5a1 1 0 0 1-1-.9z" /><path d="M8 7V5a4 4 0 0 1 8 0v2" /></>,
   supervision: <><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></>,
   hardware: <><rect x="4" y="5" width="16" height="11" rx="1.5" /><path d="M2 19h20" /></>,
+  suivi: <><path d="M4 5h16v14H4z" /><path d="M8 10l2.5 2.5L16 7" /><path d="M8 16h8" /></>,
   people: <><circle cx="9" cy="8" r="3.2" /><path d="M3 20c.6-3.4 3-5.5 6-5.5s5.4 2.1 6 5.5" /><path d="M16 4.8a3.2 3.2 0 0 1 0 6.4M18 14.8c1.6.7 2.7 2.4 3 5.2" /></>,
 }
 
@@ -142,6 +143,7 @@ const GROUPES = [
   ] },
   { titre: 'Logistique', apps: [
     { nom: 'Ship', desc: 'Expéditions et suivi des envois', url: 'https://ship.lunettes.com/', i: 'ship', c: '#a2845e' },
+    { nom: 'Suivi verre fabrication', desc: 'Verres externes, de B95 au magasin', url: 'https://suivi.lunettes.com/', i: 'suivi', c: '#5ac8fa' },
     { nom: 'Planning', desc: 'Plannings des équipes', url: 'https://planning.lunettes.com/login?return_to=%2F', i: 'planning', c: '#ff3b30' },
     { nom: 'Fournitures', desc: 'Commandes de fournitures Beauchamps', url: 'https://fournitures.lunettes.com/', i: 'fournitures', c: '#ff9f0a' },
     { nom: 'Déclaration matériel', desc: 'Déclarer mon matériel', url: 'https://hardware.lunettes.com/mon-materiel', i: 'hardware', c: '#8e8e93' },
