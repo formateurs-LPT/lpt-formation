@@ -32,6 +32,8 @@ export const SIMULATIONS_LIPTO = [
     id: 'recherche-besoins', titre: 'Recherche des besoins', categorie: 'Vente', pays: ['fr', 'be'],
     description: 'Découvrir les besoins de Lipto avant de lui proposer quoi que ce soit.', meta: 'Simulation à écrire', statut: 'preparation',
     vignette: 'besoins',
+    // Belgique (09/12) : la simulation de Thomas « Recherche du besoin - Belgique »
+    jouable: { be: { projet: 'cy5kg51w', auteur: 'Thomas' } },
   },
   {
     id: 'lipto-vs-prog', titre: 'Lipto VS Prog', categorie: 'Verres', pays: ['fr', 'be'],
