@@ -6,6 +6,7 @@ import Toast, { useToast } from '@/components/Toast'
 import Dashboard from '@/components/Dashboard'
 import ParticipantView from '@/components/ParticipantView'
 import { AccueilKevin, AppsKevin, estKevin } from '@/components/kevin/EspaceKevin'
+import AuditRetrait from '@/components/kevin/AuditRetrait'
 import { sbUpsert, sbUpdate, SESSION_CODE, getTrainerFromDB, ensureSession, getRuntimeSessionCode, getActiveSessionCode, setRoomSharedState, setSharedState, noterDansJournal } from '@/lib/supabase'
 import { resolveParticipantName } from '@/lib/participantNames'
 import { resolveParticipantSessionCode, participantJoinBlockedMessage } from '@/lib/participantSession'
@@ -460,10 +461,11 @@ export default function Page() {
     )
   }
 
-  if ((view === 'kevin-accueil' || view === 'kevin-apps') && isTrainer && estKevin(pName)) {
+  if ((view === 'kevin-accueil' || view === 'kevin-apps' || view === 'kevin-retrait') && isTrainer && estKevin(pName)) {
+    if (view === 'kevin-retrait') return <AuditRetrait auteur={pName} onRetour={() => allerEspaceKevin('kevin-apps')} />
     return view === 'kevin-accueil'
       ? <AccueilKevin pName={pName} onFormation={() => allerEspaceKevin('dashboard')} onApplications={() => allerEspaceKevin('kevin-apps')} />
-      : <AppsKevin onAccueil={() => allerEspaceKevin('kevin-accueil')} />
+      : <AppsKevin onAccueil={() => allerEspaceKevin('kevin-accueil')} onOutil={allerEspaceKevin} />
   }
 
   return (

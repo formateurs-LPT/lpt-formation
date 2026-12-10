@@ -111,6 +111,7 @@ const jourLong = (t) => new Date(t).toLocaleDateString('fr-FR', { weekday: 'long
 const jourChip = (t) => new Date(t).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' })
 
 const SVG = {
+  retrait: <><path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1z" /><path d="M8 6H6a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1h-2" /><path d="M9 13l2 2 4-4" /></>,
   formation: <><path d="M2 9l10-5 10 5-10 5z" /><path d="M6 11v5c3 2.5 9 2.5 12 0v-5" /><path d="M22 9v6" /></>,
   apps: <><rect x="3" y="3" width="7" height="7" rx="2" /><rect x="14" y="3" width="7" height="7" rx="2" /><rect x="3" y="14" width="7" height="7" rx="2" /><rect x="14" y="14" width="7" height="7" rx="2" /></>,
   sav: <path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L4 16.8 7.2 20l5.3-5.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.4-.6-.6-2.4z" />,
@@ -129,8 +130,12 @@ const SVG = {
   people: <><circle cx="9" cy="8" r="3.2" /><path d="M3 20c.6-3.4 3-5.5 6-5.5s5.4 2.1 6 5.5" /><path d="M16 4.8a3.2 3.2 0 0 1 0 6.4M18 14.8c1.6.7 2.7 2.4 3 5.2" /></>,
 }
 
-// Les apps lunettes.com de Paul (reprises du tableau de bord « Apps LPT »)
+// Les apps lunettes.com de Paul (reprises du tableau de bord « Apps LPT »),
+// précédées des outils de Kevin dans l'app (`vue` : ouverts ici, pas d'URL)
 const GROUPES = [
+  { titre: 'Mes outils', apps: [
+    { nom: 'Test connaissance retrait', desc: 'Équipe retrait · Châtelet', vue: 'kevin-retrait', i: 'retrait', c: '#0a84ff' },
+  ] },
   { titre: 'Magasin et clients', apps: [
     { nom: 'SAV', desc: 'Suivi des dossiers après-vente', url: 'https://sav.lunettes.com/login', i: 'sav', c: '#ff9500' },
     { nom: 'Starlink', desc: 'Espace Starlink du SAV', url: 'https://sav.lunettes.com/starlink/', i: 'starlink', c: '#5856d6' },
@@ -194,7 +199,7 @@ export function AccueilKevin({ pName, onFormation, onApplications }) {
   )
 }
 
-export function AppsKevin({ onAccueil }) {
+export function AppsKevin({ onAccueil, onOutil }) {
   const { salles, maj } = useSuiviDirect()
   const semaine = useSemaine()
   const [fenetre, setFenetre] = useState(null) // { f, jour } ; jour null = récap de la semaine
@@ -311,7 +316,12 @@ export function AppsKevin({ onAccueil }) {
             <section key={g.titre} className={`ek-groupe${g.demi ? ' demi' : ''}`}>
               <div className="ek-rub"><h3>{g.titre}</h3></div>
               <div className="ek-apps">
-                {g.apps.map(a => (
+                {g.apps.map(a => a.vue ? (
+                  <button key={a.nom} className="ek-app" onClick={() => onOutil(a.vue)}>
+                    <Ico i={a.i} c={a.c} />
+                    <div><b>{a.nom}</b><span>{a.desc}</span></div>
+                  </button>
+                ) : (
                   <a key={a.nom} className="ek-app" href={a.url} target="_blank" rel="noopener noreferrer">
                     <Ico i={a.i} c={a.c} />
                     <div><b>{a.nom}</b><span>{a.desc}</span></div>
@@ -481,6 +491,7 @@ const CSS = `
 .ek-groupe.demi { grid-column: span 2; }
 .ek-apps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 .ek-groupe.demi .ek-apps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+button.ek-app { border: none; font: inherit; text-align: left; cursor: pointer; }
 .ek-app { background: #fff; border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 12px; color: inherit; text-decoration: none; transition: transform .25s, box-shadow .25s; min-width: 0; }
 .ek-app:hover { transform: translateY(-2px); box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.06); }
 .ek-app b { font-size: 16px; font-weight: 600; }
