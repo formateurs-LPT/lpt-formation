@@ -250,7 +250,11 @@ const QUIZ_FINAL_THEMES_BELGIQUE_32 = [
   'entreprise', 'verre-progressif', 'optique', 'verre-progressif', 'trame-accueil',
 ]
 // Version 30 questions (04/12) : mêmes retraits que la version France
-const QUIZ_FINAL_THEMES_BELGIQUE = QUIZ_FINAL_THEMES_BELGIQUE_32.filter((_, i) => i !== 0 && i !== 17)
+const QUIZ_FINAL_THEMES_BELGIQUE_AVANT_PACK2 = QUIZ_FINAL_THEMES_BELGIQUE_32.filter((_, i) => i !== 0 && i !== 17)
+// Depuis le 12/12, la question CSS (index 24) devient « Le Pack 2 paires est-il
+// réglable en plusieurs fois ? » : thème offres.
+export const QUIZ_FINAL_BELGIQUE_PACK2_DEPUIS = '2026-12-12T00:00:00'
+const QUIZ_FINAL_THEMES_BELGIQUE = QUIZ_FINAL_THEMES_BELGIQUE_AVANT_PACK2.map((t, i) => (i === 24 ? 'offres' : t))
 
 const TRANSVERSAL_THEME_MAPS = {
   'quiz-j1': QUIZ_J1_THEMES,
@@ -289,6 +293,9 @@ export function themeForAnswer(moduleId, questionIdx, createdAt) {
   if (createdAt && new Date(createdAt) < new Date(QUIZ_FINAL_RETRAIT_DEPUIS)) {
     if (moduleId === 'quiz-final') return QUIZ_FINAL_THEMES_32[qi] || null
     if (moduleId === 'quiz-final-belgique') return QUIZ_FINAL_THEMES_BELGIQUE_32[qi] || null
+  }
+  if (moduleId === 'quiz-final-belgique' && createdAt && new Date(createdAt) < new Date(QUIZ_FINAL_BELGIQUE_PACK2_DEPUIS)) {
+    return QUIZ_FINAL_THEMES_BELGIQUE_AVANT_PACK2[qi] || null
   }
   const transversal = TRANSVERSAL_THEME_MAPS[moduleId]
   if (transversal) return transversal[qi] || null

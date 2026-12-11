@@ -850,8 +850,8 @@ function OrdoMini({ d }) {
       <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: '1cqw', fontFamily: 'inherit' }}>
         <thead><tr>{['', 'Sphère', 'Cylindre', 'Axe', 'Add.'].map(h => <th key={h} style={{ ...cel, fontSize: '0.85cqw', color: '#64748b', textTransform: 'uppercase', letterSpacing: 0.5 }}>{h}</th>)}</tr></thead>
         <tbody>
-          {[['OD', d.od], ['OG', d.og]].map(([o, v]) => (
-            <tr key={o}><td style={{ ...cel, fontWeight: 800, color: '#0089ba' }}>{o}</td><td style={cel}>{v.sph}</td><td style={cel}>{v.cyl ? `(${v.cyl})` : ''}</td><td style={cel}>{v.axe ? `${v.axe}°` : ''}</td><td style={cel}>{v.add}</td></tr>
+          {[['Droit (OD)', d.od], ['Gauche (OG)', d.og]].map(([o, v]) => (
+            <tr key={o}><td style={{ ...cel, fontWeight: 800, color: '#0089ba', whiteSpace: 'nowrap', fontSize: '1.1cqw', textAlign: 'left' }}>{o}</td><td style={cel}>{v.sph}</td><td style={cel}>{v.cyl ? `(${v.cyl})` : ''}</td><td style={cel}>{v.axe ? `${v.axe}°` : ''}</td><td style={cel}>{v.add}</td></tr>
           ))}
         </tbody>
       </table>
@@ -867,6 +867,8 @@ function TicketMini({ d }) {
       <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>{d.date}</span><span>{d.heure}</span></div>
       <div style={{ textAlign: 'right' }}>WD={d.wd}</div>
       <div style={{ marginTop: '1.2cqw' }}>-- FAR --</div>
+      {/* Thomas (11/12) : œil droit et œil gauche indiqués sur le ticket */}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: '1cqw', fontSize: '0.95cqw', letterSpacing: 0.5, color: '#0089ba', fontWeight: 800 }}><span>Droit (OD)</span><span /><span style={{ textAlign: 'right' }}>Gauche (OG)</span></div>
       {ligne(d.od.sph, 'SPH', d.og.sph)}{ligne(d.od.cyl, 'CYL', d.og.cyl)}{ligne(d.od.axe, 'AXS', d.og.axe)}
       {(d.od.add || d.og.add) && ligne(d.od.add, 'ADD', d.og.add)}
       <div style={{ textAlign: 'center', marginTop: '0.6cqw' }}>PD {PD_LIPTO}</div>

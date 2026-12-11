@@ -154,11 +154,15 @@ export function FrontoMini({ d }) {
       {grand('', '0.00', 398)}{grand('', '0.00', 450)}
       {/* Les deux yeux */}
       <rect x="175" y="638" width="496" height="382" rx="20" fill="#c8d3de" />
-      {ligneBas(688, 'SPH', v(d.og.sph), v(d.od.sph))}
-      {ligneBas(744, 'CYL', v(d.og.cyl), v(d.od.cyl))}
-      {ligneBas(801, 'AXIS', v(d.og.axe), v(d.od.axe))}
-      {ligneBas(856, 'PRISM1', '***', '***', true)}
-      {ligneBas(913, 'PRISM2', '***', '***', true)}
+      {/* Thomas (11/12) : œil gauche et œil droit indiqués au-dessus des colonnes */}
+      <g fontSize="24" fontWeight="800" fill="#0f3d12" textAnchor="middle">
+        <text x="276" y="676">Gauche (OG)</text><text x="569" y="676">Droit (OD)</text>
+      </g>
+      {ligneBas(724, 'SPH', v(d.og.sph), v(d.od.sph))}
+      {ligneBas(780, 'CYL', v(d.og.cyl), v(d.od.cyl))}
+      {ligneBas(837, 'AXIS', v(d.og.axe), v(d.od.axe))}
+      {ligneBas(892, 'PRISM1', '***', '***', true)}
+      {ligneBas(949, 'PRISM2', '***', '***', true)}
       {bouton(68, 649, d.oeil === 'og', 'G', '#d9542b')}
       <rect x="68" y="762" width="95" height="95" rx="12" fill="#eef1f5" />
       <path d="M115.5 788 L146 834 L85 834 z" fill="#111" />

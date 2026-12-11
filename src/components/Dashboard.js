@@ -2084,13 +2084,13 @@ export default function Dashboard({ pName, onLaunchModule, onOpenRoom, onOpenTv,
           onLaunchModule={(moduleId, journeeId) => onLaunchModule(moduleId, 'onboarding-modules-belgique', journeeId)}
           onEndRoom={handleEndRoomClick}
           onLaunchPeerQuiz={() => { setObReturnJournee('journee2'); setObReturnView('onboarding-belgique'); setActiveView('peer-quiz') }}
-          onOpenApprendreLipto={() => peutUtiliserAtelier(pName) ? setLiptoJournee(true) : onToast('Vous n’avez pas d’accès à Apprendre avec Lipto pour le moment.')}
+          onOpenApprendreLipto={(numero = 4) => peutUtiliserAtelier(pName) ? setLiptoJournee(numero) : onToast('Vous n’avez pas d’accès à Apprendre avec Lipto pour le moment.')}
           initialJournee={returnJourneeBelgique}
         />
         {liptoJournee && (
           <div style={{ position: 'fixed', inset: 0, zIndex: 300, background: '#f5f6fa', overflowY: 'auto' }}>
             <div style={{ position: 'sticky', top: 0, zIndex: 2, display: 'flex', justifyContent: 'flex-end', padding: '14px 20px 0' }}>
-              <button onClick={() => setLiptoJournee(false)} style={{ border: '1px solid #d6dae4', background: '#fff', color: '#03112a', borderRadius: 10, padding: '9px 16px', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 8px rgba(3,17,42,0.08)' }}>✕ Retour à la Journée 4</button>
+              <button onClick={() => setLiptoJournee(false)} style={{ border: '1px solid #d6dae4', background: '#fff', color: '#03112a', borderRadius: 10, padding: '9px 16px', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 8px rgba(3,17,42,0.08)' }}>✕ Retour à la Journée {liptoJournee}</button>
             </div>
             <ApprendreAvecLipto paysInitial="be" onLancer={lancerSimulationLipto} />
             {simulationLipto && (

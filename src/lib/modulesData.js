@@ -1398,7 +1398,6 @@ export const MODULE_DATA = {
     { id: 'mutuelles-q1', type: 'pause', icon: '🛡️', titre: 'Que savez-vous des mutuelles ?', sousTitre: 'Partagez ce que vous savez déjà' },
     { id: 'inami-info', type: 'inami-info', titre: 'INAMI' },
     { id: 'mutuelles-reveal', type: 'mutuelles-reveal', titre: 'Les organismes assureurs en Belgique' },
-    { id: 'partena-offre', type: 'partena-offre', titre: 'PARTENA' },
   ], quiz: MUTUELLES_INAMI_QUIZ, label: 'Mutuelles et INAMI', sub: 'Remboursements · INAMI · Mutuelles belges' },
   'remboursement-france': { pages: [
     { id: 'rembfr-q1', type: 'pause', icon: '🇫🇷', titre: 'Quelles sont les conditions pour avoir droit au remboursement optique en France ?', sousTitre: 'Partagez ce que vous savez déjà' },
@@ -1491,7 +1490,7 @@ export const MUTUELLES_BELGIQUE = [
     complementaire: true,
     montant: "Jusqu'à 120 €",
     frequence: 'Tous les 3 ans',
-    particularites: "Avec prescription ophtalmologue. Sur base de la facture d'achat et de la prescription ophtalmologue.",
+    particularites: "À partir du 1er janvier 2027 : plus besoin de prescription ophtalmologue. Sur base de la facture d'achat.",
   },
   {
     id: 'liberale',
@@ -1510,6 +1509,15 @@ export const MUTUELLES_BELGIQUE = [
     montant: 'Aucun',
     frequence: '/',
     particularites: '/',
+  },
+  {
+    id: 'hr-rail',
+    nom: 'HR Rail',
+    type: 'Mutuelle',
+    complementaire: true,
+    montant: "40 % du montant restant à charge, jusqu'à 800 € + 50 € pour la monture",
+    frequence: 'Tous les 2 ans',
+    particularites: "Sur présentation de la facture d'achat et de la prescription ophtalmologique. Achat auprès d'un opticien agréé INAMI.",
   },
 ]
 

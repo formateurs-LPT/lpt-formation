@@ -1002,6 +1002,11 @@ export function TVCorrectionEpuree({ question: q, qIdx, total, moduleLabel, sess
             </div>
           )
         })}
+        {q.explication && (
+          <div style={{ marginTop: '3vh', fontSize: epTaille(22, 2.1), lineHeight: 1.45, color: 'rgba(255,255,255,0.8)', ...epAnim('tvEpMonte', 0.5 + (q.options || []).length * 0.1) }}>
+            <span style={{ color: EP_OR, fontWeight: 700, marginRight: 10 }}>💡</span>{q.explication}
+          </div>
+        )}
       </div>
     )
   }
@@ -5583,8 +5588,8 @@ function TVInamiInfo({ inamiRevealed }) {
       icon: '👁️',
       items: [
         { label: 'Moins de 18 ans', detail: 'Intervention dès 0,25 dioptrie' },
-        { label: '18 à 64 ans', detail: 'Intervention à partir de ± 6,00 dioptries' },
-        { label: '65 ans et plus', detail: 'À partir de ± 4,25 dioptries pour les verres bifocaux ou progressifs' },
+        { label: 'À partir de 18 ans', detail: 'Intervention à partir de ± 6,00 dioptries' },
+        { label: '65 ans et plus', detail: 'À partir de ± 4,25 dioptries pour les verres progressifs' },
       ],
     },
     {
@@ -6788,25 +6793,54 @@ function TVRembFrConditions({ rembfrRevealed }) {
 }
 
 // ── TV Mutuelles Reveal ───────────────────────────────────────────
-function TVMutuellesReveal({ mutuellesRevealed }) {
-  const revealed = mutuellesRevealed || []
-  const revealedMutuelles = MUTUELLES_BELGIQUE.filter(m => revealed.includes(m.id))
+// Demande de Thomas (11/12), sur le modèle de « Ce qui fait la force de
+// Lunettes Pour Tous » : toutes cachées au départ, la dernière révélée en
+// grand au centre avec tout le détail, les précédentes rangées en petit sur
+// le côté (nom + complémentaire optique ou non). mutuelles_revealed est dans
+// l'ordre de révélation.
+function TVMutuelleBadge({ complementaire, petit }) {
+  const ok = !!complementaire
+  return (
+    <div style={{
+      display: 'inline-flex', alignItems: 'center', gap: petit ? 5 : 8,
+      background: ok ? 'rgba(74,222,128,0.1)' : 'rgba(239,68,68,0.08)',
+      border: `1px solid ${ok ? 'rgba(74,222,128,0.3)' : 'rgba(239,68,68,0.25)'}`,
+      borderRadius: 10, padding: petit ? '3px 8px' : '8px 14px', alignSelf: 'flex-start',
+    }}>
+      <div style={{ width: petit ? 5 : 7, height: petit ? 5 : 7, borderRadius: '50%', background: ok ? '#4ade80' : '#f87171' }} />
+      <span style={{ fontSize: petit ? 10 : 14, fontWeight: 700, color: ok ? '#4ade80' : '#f87171' }}>
+        {ok ? (petit ? 'Complémentaire optique' : 'Assurance complémentaire optique') : (petit ? 'Sans complémentaire' : 'Sans assurance complémentaire optique')}
+      </span>
+    </div>
+  )
+}
 
-  if (revealedMutuelles.length === 0) {
+function TVMutuellesReveal({ mutuellesRevealed }) {
+  const revealed = (mutuellesRevealed || [])
+    .map(id => MUTUELLES_BELGIQUE.find(m => m.id === id))
+    .filter(Boolean)
+  const courante = revealed[revealed.length - 1] || null
+  const precedentes = revealed.slice(0, -1)
+
+  const entete = (
+    <div style={{
+      display: 'inline-flex', alignItems: 'center',
+      background: 'rgba(201,162,39,0.15)', border: '1px solid rgba(201,162,39,0.3)',
+      borderRadius: 20, padding: '4px 16px',
+    }}>
+      <span style={{ fontSize: 11, fontWeight: 700, color: '#c9a227', textTransform: 'uppercase', letterSpacing: 1.5 }}>
+        Mutuelles et INAMI · Belgique
+      </span>
+    </div>
+  )
+
+  if (!courante) {
     return (
       <div style={{
         minHeight: '100vh', background: 'linear-gradient(135deg, #03112a 0%, #001a3d 100%)',
         display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 24,
       }}>
-        <div style={{
-          display: 'inline-flex', alignItems: 'center',
-          background: 'rgba(201,162,39,0.15)', border: '1px solid rgba(201,162,39,0.3)',
-          borderRadius: 20, padding: '4px 16px',
-        }}>
-          <span style={{ fontSize: 11, fontWeight: 700, color: '#c9a227', textTransform: 'uppercase', letterSpacing: 1.5 }}>
-            Mutuelles et INAMI · Belgique
-          </span>
-        </div>
+        {entete}
         <div style={{ fontSize: 32, fontWeight: 900, color: '#fff' }}>Les organismes assureurs</div>
         <div style={{ display: 'flex', gap: 8 }}>
           {[0,1,2].map(i => (
@@ -6817,108 +6851,84 @@ function TVMutuellesReveal({ mutuellesRevealed }) {
     )
   }
 
-  const cols = revealedMutuelles.length <= 2 ? revealedMutuelles.length : revealedMutuelles.length <= 4 ? 2 : 3
+  const m = courante
+  const avecDetail = m.montant && m.montant !== '0 €' && m.montant !== 'Aucun'
 
   return (
     <div style={{
       minHeight: '100vh', background: 'linear-gradient(135deg, #03112a 0%, #001a3d 100%)',
-      display: 'flex', flexDirection: 'column', padding: '32px 52px', gap: 20,
+      display: 'flex', flexDirection: 'column', padding: '32px 52px', gap: 24,
     }}>
-      {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <div style={{
-            display: 'inline-flex', alignItems: 'center',
-            background: 'rgba(201,162,39,0.15)', border: '1px solid rgba(201,162,39,0.3)',
-            borderRadius: 20, padding: '4px 16px', marginBottom: 10,
-          }}>
-            <span style={{ fontSize: 11, fontWeight: 700, color: '#c9a227', textTransform: 'uppercase', letterSpacing: 1.5 }}>
-              Mutuelles et INAMI · Belgique
-            </span>
-          </div>
+          <div style={{ marginBottom: 10 }}>{entete}</div>
           <div style={{ fontSize: 30, fontWeight: 900, color: '#fff', lineHeight: 1.1 }}>
             Les organismes assureurs reconnus
           </div>
         </div>
         <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.35)' }}>
-          {revealedMutuelles.length} / {MUTUELLES_BELGIQUE.length} dévoilé{revealedMutuelles.length > 1 ? 's' : ''}
+          {revealed.length} / {MUTUELLES_BELGIQUE.length} dévoilé{revealed.length > 1 ? 's' : ''}
         </div>
       </div>
 
-      {/* Cartes révélées */}
-      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: 16, flex: 1 }}>
-        {revealedMutuelles.map((m) => (
-          <div key={m.id} style={{
-            background: 'linear-gradient(160deg, rgba(201,162,39,0.12) 0%, rgba(201,162,39,0.04) 100%)',
-            border: '1px solid rgba(201,162,39,0.4)',
-            borderRadius: 18, overflow: 'hidden',
-            display: 'flex', flexDirection: 'column',
-            animation: 'fadeSlideUp .4s ease both',
-          }}>
-            <div style={{ height: 5, background: 'linear-gradient(90deg, #a07818, #c9a227)' }} />
-
-            <div style={{ padding: '22px 24px', flex: 1, display: 'flex', flexDirection: 'column', gap: 14 }}>
-              {/* Nom */}
-              <div>
-                <div style={{ fontSize: 17, fontWeight: 800, color: '#fff', lineHeight: 1.25, marginBottom: 4 }}>
-                  {m.nom}
-                </div>
-                <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.35)', textTransform: 'uppercase', letterSpacing: 0.8 }}>
-                  {m.type}
-                </div>
+      <div style={{ display: 'grid', gridTemplateColumns: precedentes.length ? '280px 1fr' : '1fr', gap: 36, flex: 1, alignItems: 'center' }}>
+        {/* Côté — mutuelles déjà vues, en résumé */}
+        {precedentes.length > 0 && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, alignSelf: 'center' }}>
+            {precedentes.map(p => (
+              <div key={p.id} style={{
+                background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)',
+                borderLeft: '3px solid rgba(201,162,39,0.5)', borderRadius: 12, padding: '10px 14px',
+                display: 'flex', flexDirection: 'column', gap: 6, opacity: 0.75,
+              }}>
+                <div style={{ fontSize: 14, fontWeight: 700, color: '#fff', lineHeight: 1.25 }}>{p.nom}</div>
+                <TVMutuelleBadge complementaire={p.complementaire} petit />
               </div>
-
-              <div style={{ height: 1, background: 'rgba(255,255,255,0.07)' }} />
-
-              {/* Badge optique ou non — affiché à la révélation */}
-              {m.complementaire ? (
-                <div style={{
-                  display: 'inline-flex', alignItems: 'center', gap: 7,
-                  background: 'rgba(74,222,128,0.1)', border: '1px solid rgba(74,222,128,0.3)',
-                  borderRadius: 10, padding: '7px 12px', alignSelf: 'flex-start',
-                }}>
-                  <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#4ade80' }} />
-                  <span style={{ fontSize: 11, fontWeight: 700, color: '#4ade80' }}>Assurance complémentaire optique</span>
-                </div>
-              ) : (
-                <div style={{
-                  display: 'inline-flex', alignItems: 'center', gap: 7,
-                  background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)',
-                  borderRadius: 10, padding: '7px 12px', alignSelf: 'flex-start',
-                }}>
-                  <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#f87171' }} />
-                  <span style={{ fontSize: 11, fontWeight: 700, color: '#f87171' }}>Sans assurance complémentaire optique</span>
-                </div>
-              )}
-
-              {/* Détails si disponibles */}
-              {m.montant && m.montant !== '0 €' && m.montant !== 'Aucun' && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 10, flex: 1 }}>
-                  <div style={{
-                    background: 'rgba(201,162,39,0.12)', border: '1px solid rgba(201,162,39,0.3)',
-                    borderRadius: 12, padding: '12px 16px',
-                    display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                  }}>
-                    <span style={{ fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,0.45)', textTransform: 'uppercase', letterSpacing: 0.8 }}>Montant</span>
-                    <span style={{ fontSize: 24, fontWeight: 900, color: '#c9a227', letterSpacing: -0.5 }}>{m.montant}</span>
-                  </div>
-                  {m.frequence && m.frequence !== '/' && (
-                    <div style={{ background: 'rgba(0,0,0,0.2)', borderRadius: 10, padding: '10px 14px' }}>
-                      <div style={{ fontSize: 10, fontWeight: 700, color: 'rgba(255,255,255,0.35)', textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 4 }}>Fréquence</div>
-                      <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.8)', lineHeight: 1.45 }}>{m.frequence}</div>
-                    </div>
-                  )}
-                  {m.particularites && m.particularites !== '/' && (
-                    <div style={{ background: 'rgba(0,0,0,0.15)', borderRadius: 10, padding: '10px 14px', flex: 1 }}>
-                      <div style={{ fontSize: 10, fontWeight: 700, color: 'rgba(255,255,255,0.35)', textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 4 }}>Particularités</div>
-                      <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)', lineHeight: 1.55 }}>{m.particularites}</div>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
+            ))}
           </div>
-        ))}
+        )}
+
+        {/* Centre — mutuelle révélée en grand */}
+        <div key={m.id} style={{
+          width: '100%', maxWidth: 820, justifySelf: 'center',
+          background: 'linear-gradient(160deg, rgba(201,162,39,0.14) 0%, rgba(201,162,39,0.04) 100%)',
+          border: '1px solid rgba(201,162,39,0.45)', borderRadius: 24, overflow: 'hidden',
+          boxShadow: '0 20px 60px rgba(0,0,0,0.35)',
+          animation: 'fadeSlideUp .45s ease both',
+        }}>
+          <div style={{ height: 6, background: 'linear-gradient(90deg, #a07818, #c9a227)' }} />
+          <div style={{ padding: '32px 40px', display: 'flex', flexDirection: 'column', gap: 20 }}>
+            <div>
+              <div style={{ fontSize: 40, fontWeight: 900, color: '#fff', lineHeight: 1.15, marginBottom: 6 }}>{m.nom}</div>
+              <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', textTransform: 'uppercase', letterSpacing: 1 }}>{m.type}</div>
+            </div>
+            <TVMutuelleBadge complementaire={m.complementaire} />
+            {avecDetail && (
+              <>
+                <div style={{
+                  background: 'rgba(201,162,39,0.12)', border: '1px solid rgba(201,162,39,0.3)',
+                  borderRadius: 14, padding: '16px 22px',
+                  display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24,
+                }}>
+                  <span style={{ fontSize: 13, fontWeight: 700, color: 'rgba(255,255,255,0.45)', textTransform: 'uppercase', letterSpacing: 0.8, flexShrink: 0 }}>Montant</span>
+                  <span style={{ fontSize: 28, fontWeight: 900, color: '#c9a227', letterSpacing: -0.5, textAlign: 'right', lineHeight: 1.2 }}>{m.montant}</span>
+                </div>
+                {m.frequence && m.frequence !== '/' && (
+                  <div style={{ background: 'rgba(0,0,0,0.2)', borderRadius: 12, padding: '14px 20px' }}>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: 'rgba(255,255,255,0.4)', textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 6 }}>Fréquence</div>
+                    <div style={{ fontSize: 20, color: 'rgba(255,255,255,0.85)', lineHeight: 1.45 }}>{m.frequence}</div>
+                  </div>
+                )}
+                {m.particularites && m.particularites !== '/' && (
+                  <div style={{ background: 'rgba(0,0,0,0.15)', borderRadius: 12, padding: '14px 20px' }}>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: 'rgba(255,255,255,0.4)', textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 6 }}>Particularités</div>
+                    <div style={{ fontSize: 18, color: 'rgba(255,255,255,0.75)', lineHeight: 1.55 }}>{m.particularites}</div>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   )

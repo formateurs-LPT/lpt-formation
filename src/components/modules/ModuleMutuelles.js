@@ -17,7 +17,6 @@ const PAGE_TYPE_LABELS = {
   'pause':           { icon: '🙋', label: 'Question ouverte' },
   'mutuelles-reveal':{ icon: '🛡️', label: 'Les assureurs' },
   'inami-info':      { icon: '🏥', label: 'INAMI' },
-  'partena-offre':   { icon: '⭐', label: 'Partenaire' },
 }
 
 // ── Quiz texte libre ────────────────────────────────────────────────
@@ -388,18 +387,22 @@ export default function ModuleMutuelles({ pName, onBack }) {
   const [inamiRevealed, setInamiRevealed] = useState(false)
   const [inamiRevealing, setInamiRevealing] = useState(false)
 
-  const toggleReveal = async (id) => {
+  // Révélation une par une dans l'ordre (demande de Thomas, 11/12) : la
+  // dernière révélée s'affiche en grand sur la TV, les autres en résumé.
+  const setRevealed = async (next) => {
     setRevealing(true)
     try {
-      const next = revealedIds.includes(id)
-        ? revealedIds.filter(x => x !== id)
-        : [...revealedIds, id]
       setRevealedIds(next)
       await setSharedState({ mutuelles_revealed: next })
     } finally {
       setRevealing(false)
     }
   }
+  const revealNext = () => {
+    const suivante = MUTUELLES_BELGIQUE.find(m => !revealedIds.includes(m.id))
+    if (suivante) setRevealed([...revealedIds, suivante.id])
+  }
+  const revealBack = () => setRevealed(revealedIds.slice(0, -1))
 
   const toggleInami = async () => {
     setInamiRevealing(true)
@@ -409,20 +412,6 @@ export default function ModuleMutuelles({ pName, onBack }) {
       await setSharedState({ inami_revealed: next })
     } finally {
       setInamiRevealing(false)
-    }
-  }
-
-  const [partenaRevealed, setPartenaRevealed] = useState(false)
-  const [partenaRevealing, setPartenaRevealing] = useState(false)
-
-  const togglePartena = async () => {
-    setPartenaRevealing(true)
-    try {
-      const next = !partenaRevealed
-      setPartenaRevealed(next)
-      await setSharedState({ partena_revealed: next })
-    } finally {
-      setPartenaRevealing(false)
     }
   }
 
@@ -436,7 +425,7 @@ export default function ModuleMutuelles({ pName, onBack }) {
 
   useEffect(() => {
     if (!started) return
-    setSharedState({ mutuelles_revealed: [], inami_revealed: false, partena_revealed: false })
+    setSharedState({ mutuelles_revealed: [], inami_revealed: false })
     syncAndWrite({ active_module: MODULE_ID, module_page: 0 })
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [started])
@@ -449,13 +438,13 @@ export default function ModuleMutuelles({ pName, onBack }) {
   }, [pageIndex])
 
   const handleBack = async () => {
-    try { await Promise.all([sbUpdate('sessions', { active_module: null, module_page: 0 }, 'code=eq.' + getActiveSessionCode()), setSharedState({ mutuelles_revealed: [], inami_revealed: false, partena_revealed: false })]) } catch { /* best-effort */ }
+    try { await Promise.all([sbUpdate('sessions', { active_module: null, module_page: 0 }, 'code=eq.' + getActiveSessionCode()), setSharedState({ mutuelles_revealed: [], inami_revealed: false })]) } catch { /* best-effort */ }
     onBack()
   }
 
   // quiz_final_phase inclus : sinon une valeur 'ended' laissée par un quiz
   // précédent dans cette salle ferait sauter le bilan de ce quiz-ci côté TV.
-  const resetShared = () => setSharedState({ mutuelles_revealed: [], inami_revealed: false, partena_revealed: false, quiz_show_correction: false, quiz_final_phase: null })
+  const resetShared = () => setSharedState({ mutuelles_revealed: [], inami_revealed: false, quiz_show_correction: false, quiz_final_phase: null })
 
   const handleTerminate = async () => {
     try { await Promise.all([sbUpdate('sessions', { active_module: null, module_page: 0 }, 'code=eq.' + getActiveSessionCode()), resetShared()]) } catch { /* best-effort */ }
@@ -570,70 +559,7 @@ export default function ModuleMutuelles({ pName, onBack }) {
       </div>
 
       {/* Page principale — contenu formateur */}
-      {page?.type === 'partena-offre' ? (
-        <div style={{ flex: 1, padding: '32px 40px', overflowY: 'auto' }}>
-          <div style={{ marginBottom: 24 }}>
-            <div style={{ fontSize: 13, fontWeight: 700, color: '#c9a227', textTransform: 'uppercase', letterSpacing: 1.2, marginBottom: 8 }}>
-              Vue formateur · Page 4 (dernière)
-            </div>
-            <div style={{ fontSize: 28, fontWeight: 900, color: '#fff', letterSpacing: -1, marginBottom: 6 }}>PARTENA</div>
-            <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.45)', marginBottom: 20 }}>
-              Offre partenaire Lunettes Pour Tous
-            </div>
-
-            {/* Offre toujours visible côté formateur */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: 12, marginBottom: 16 }}>
-              {[
-                { montant: '50 €', label: 'Verres unifocaux', icon: '👓' },
-                { montant: '100 €', label: 'Verres progressifs', icon: '🔭' },
-              ].map(o => (
-                <div key={o.label} style={{
-                  background: 'rgba(201,162,39,0.08)', border: '1px solid rgba(201,162,39,0.3)',
-                  borderRadius: 12, padding: '16px 20px', display: 'flex', alignItems: 'center', gap: 14,
-                }}>
-                  <span style={{ fontSize: 26 }}>{o.icon}</span>
-                  <div>
-                    <div style={{ fontSize: 28, fontWeight: 900, color: '#c9a227', lineHeight: 1 }}>{o.montant}</div>
-                    <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.5)', marginTop: 4 }}>pour une paire à {o.label}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 24 }}>
-              {[
-                'Avantage disponible une fois tous les 2 ans',
-                "Non cumulable avec l'Avantage Partenamut classique (75 € tous les 2 ans sur montures, verres correcteurs ou lentilles, chez l'opticien de son choix)",
-                'Pas besoin de prescription ophtalmologique',
-              ].map((c, i) => (
-                <div key={i} style={{
-                  display: 'flex', gap: 10, alignItems: 'flex-start',
-                  background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)',
-                  borderLeft: '2px solid rgba(201,162,39,0.4)', borderRadius: 8, padding: '10px 14px',
-                }}>
-                  <span style={{ color: '#c9a227', flexShrink: 0 }}>●</span>
-                  <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.65)', lineHeight: 1.5 }}>{c}</span>
-                </div>
-              ))}
-            </div>
-
-            <button
-              onClick={togglePartena}
-              disabled={partenaRevealing}
-              style={{
-                background: partenaRevealed ? 'rgba(239,68,68,0.12)' : 'linear-gradient(135deg, #a07818, #c9a227)',
-                border: partenaRevealed ? '1px solid rgba(239,68,68,0.3)' : 'none',
-                color: partenaRevealed ? '#f87171' : '#fff',
-                padding: '12px 32px', borderRadius: 10, fontSize: 14, fontWeight: 700,
-                cursor: partenaRevealing ? 'default' : 'pointer', fontFamily: 'inherit',
-                opacity: partenaRevealing ? 0.7 : 1,
-              }}
-            >
-              {partenaRevealed ? '🙈 Masquer l\'offre sur TV' : '👁 Dévoiler l\'offre sur TV'}
-            </button>
-          </div>
-        </div>
-      ) : page?.type === 'inami-info' ? (
+      {page?.type === 'inami-info' ? (
         <div style={{ flex: 1, padding: '32px 40px', overflowY: 'auto' }}>
           {/* Présentation INAMI */}
           <div style={{ marginBottom: 28 }}>
@@ -660,8 +586,8 @@ export default function ModuleMutuelles({ pName, onBack }) {
                   titre: '👁️ Seuils de correction',
                   items: [
                     '< 18 ans : dès 0,25 dioptrie',
-                    '18–64 ans : à partir de ± 6,00 dioptries',
-                    '≥ 65 ans : à partir de ± 4,25 dioptries (bifocaux/progressifs)',
+                    'À partir de 18 ans : à partir de ± 6,00 dioptries',
+                    '≥ 65 ans : à partir de ± 4,25 dioptries pour les verres progressifs',
                   ],
                 },
                 {
@@ -715,73 +641,108 @@ export default function ModuleMutuelles({ pName, onBack }) {
         <div style={{ flex: 1, padding: '28px 40px', overflowY: 'auto' }}>
           <div style={{ marginBottom: 20 }}>
             <div style={{ fontSize: 13, fontWeight: 700, color: '#c9a227', textTransform: 'uppercase', letterSpacing: 1.2, marginBottom: 6 }}>
-              Vue formateur · Page 3 — Cliquez «&nbsp;Révéler&nbsp;» pour projeter sur TV
+              Vue formateur · Page 3 — Révélez les mutuelles une par une sur la TV
             </div>
             <div style={{ fontSize: 20, fontWeight: 800, color: '#fff' }}>Les organismes assureurs en Belgique</div>
           </div>
 
-          {/* Toutes les mutuelles — révélation individuelle */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))', gap: 12 }}>
-            {MUTUELLES_BELGIQUE.map((m) => {
-              const isRevealed = revealedIds.includes(m.id)
-              return (
-                <div key={m.id} style={{
-                  background: isRevealed ? 'rgba(201,162,39,0.08)' : 'rgba(255,255,255,0.04)',
-                  border: `1px solid ${isRevealed ? 'rgba(201,162,39,0.4)' : 'rgba(255,255,255,0.09)'}`,
-                  borderLeft: `3px solid ${isRevealed ? '#c9a227' : 'rgba(255,255,255,0.15)'}`,
-                  borderRadius: 12, padding: '14px 16px',
-                  display: 'flex', flexDirection: 'column', gap: 8,
-                }}>
-                  <div>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: '#fff', lineHeight: 1.3, marginBottom: 3 }}>{m.nom}</div>
-                    <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.35)' }}>{m.type}</div>
-                  </div>
+          {(() => {
+            const courante = MUTUELLES_BELGIQUE.find(m => m.id === revealedIds[revealedIds.length - 1]) || null
+            const toutes = revealedIds.length >= MUTUELLES_BELGIQUE.length
+            return (
+              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(220px, 280px) 1fr', gap: 20, alignItems: 'start' }}>
+                {/* Liste dans l'ordre de passage */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  {MUTUELLES_BELGIQUE.map((m) => {
+                    const rang = revealedIds.indexOf(m.id)
+                    const estCourante = courante?.id === m.id
+                    return (
+                      <div key={m.id} style={{
+                        background: estCourante ? 'rgba(201,162,39,0.12)' : 'rgba(255,255,255,0.04)',
+                        border: `1px solid ${estCourante ? 'rgba(201,162,39,0.5)' : 'rgba(255,255,255,0.09)'}`,
+                        borderLeft: `3px solid ${rang >= 0 ? '#c9a227' : 'rgba(255,255,255,0.15)'}`,
+                        borderRadius: 10, padding: '9px 12px', opacity: rang >= 0 ? 1 : 0.55,
+                      }}>
+                        <div style={{ fontSize: 13, fontWeight: 700, color: '#fff', lineHeight: 1.3 }}>{m.nom}</div>
+                        <div style={{ fontSize: 10, marginTop: 3, color: estCourante ? '#c9a227' : rang >= 0 ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.3)' }}>
+                          {estCourante ? 'En grand sur la TV' : rang >= 0 ? 'Rangée sur le côté' : 'Cachée'}
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
 
-                  {isRevealed && (
-                    <div style={{ background: 'rgba(0,0,0,0.2)', borderRadius: 8, padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 6 }}>
-                      <span style={{ fontSize: 10, fontWeight: 700, color: m.complementaire ? '#4ade80' : '#f87171' }}>
-                        {m.complementaire ? '✓ Assurance complémentaire optique' : '✗ Sans assurance complémentaire optique'}
+                {/* Mutuelle affichée en grand + commandes */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                  {courante ? (
+                    <div style={{
+                      background: 'rgba(201,162,39,0.08)', border: '1px solid rgba(201,162,39,0.4)',
+                      borderRadius: 14, padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: 10,
+                    }}>
+                      <div>
+                        <div style={{ fontSize: 20, fontWeight: 800, color: '#fff', lineHeight: 1.3 }}>{courante.nom}</div>
+                        <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.35)' }}>{courante.type}</div>
+                      </div>
+                      <span style={{ fontSize: 12, fontWeight: 700, color: courante.complementaire ? '#4ade80' : '#f87171' }}>
+                        {courante.complementaire ? '✓ Assurance complémentaire optique' : '✗ Sans assurance complémentaire optique'}
                       </span>
-                      {m.montant && m.montant !== '0 €' && m.montant !== 'Aucun' && (
-                        <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '4px 10px', marginTop: 4 }}>
+                      {courante.montant && courante.montant !== '0 €' && courante.montant !== 'Aucun' && (
+                        <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '8px 14px', marginTop: 4 }}>
                           <span style={{ fontSize: 10, color: 'rgba(255,255,255,0.35)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.7 }}>Montant</span>
-                          <span style={{ fontSize: 13, fontWeight: 800, color: '#c9a227' }}>{m.montant}</span>
-                          {m.frequence && m.frequence !== '/' && (
+                          <span style={{ fontSize: 15, fontWeight: 800, color: '#c9a227' }}>{courante.montant}</span>
+                          {courante.frequence && courante.frequence !== '/' && (
                             <>
                               <span style={{ fontSize: 10, color: 'rgba(255,255,255,0.35)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.7 }}>Fréquence</span>
-                              <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.75)', lineHeight: 1.4 }}>{m.frequence}</span>
+                              <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.75)', lineHeight: 1.4 }}>{courante.frequence}</span>
                             </>
                           )}
-                          {m.particularites && m.particularites !== '/' && (
+                          {courante.particularites && courante.particularites !== '/' && (
                             <>
                               <span style={{ fontSize: 10, color: 'rgba(255,255,255,0.35)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.7 }}>Particularités</span>
-                              <span style={{ fontSize: 10, color: 'rgba(255,255,255,0.6)', lineHeight: 1.5 }}>{m.particularites}</span>
+                              <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.65)', lineHeight: 1.5 }}>{courante.particularites}</span>
                             </>
                           )}
                         </div>
                       )}
                     </div>
+                  ) : (
+                    <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px dashed rgba(255,255,255,0.15)', borderRadius: 14, padding: '22px 20px', fontSize: 13, color: 'rgba(255,255,255,0.45)' }}>
+                      Toutes les mutuelles sont cachées sur la TV. Révélez-les une par une.
+                    </div>
                   )}
 
-                  <button
-                    onClick={() => toggleReveal(m.id)}
-                    disabled={revealing}
-                    style={{
-                      alignSelf: 'flex-start',
-                      background: isRevealed ? 'rgba(239,68,68,0.12)' : 'linear-gradient(135deg, #a07818, #c9a227)',
-                      border: isRevealed ? '1px solid rgba(239,68,68,0.3)' : 'none',
-                      color: isRevealed ? '#f87171' : '#fff',
-                      padding: '6px 16px', borderRadius: 8, fontSize: 12, fontWeight: 700,
-                      cursor: revealing ? 'default' : 'pointer', fontFamily: 'inherit',
-                      opacity: revealing ? 0.7 : 1,
-                    }}
-                  >
-                    {isRevealed ? '🙈 Masquer' : '👁 Révéler sur TV'}
-                  </button>
+                  <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                    <button
+                      onClick={revealNext}
+                      disabled={revealing || toutes}
+                      style={{
+                        background: toutes ? 'rgba(255,255,255,0.05)' : 'linear-gradient(135deg, #a07818, #c9a227)',
+                        border: 'none', color: toutes ? 'rgba(255,255,255,0.3)' : '#fff',
+                        padding: '10px 22px', borderRadius: 10, fontSize: 14, fontWeight: 700,
+                        cursor: revealing || toutes ? 'default' : 'pointer', fontFamily: 'inherit',
+                        opacity: revealing ? 0.7 : 1,
+                      }}
+                    >
+                      {toutes ? '✓ Toutes révélées' : revealedIds.length === 0 ? '👁 Révéler la première' : '👁 Révéler la suivante'}
+                    </button>
+                    {revealedIds.length > 0 && (
+                      <button
+                        onClick={revealBack}
+                        disabled={revealing}
+                        style={{
+                          background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.3)', color: '#f87171',
+                          padding: '10px 18px', borderRadius: 10, fontSize: 13, fontWeight: 700,
+                          cursor: revealing ? 'default' : 'pointer', fontFamily: 'inherit',
+                        }}
+                      >
+                        ↩ Recacher la dernière
+                      </button>
+                    )}
+                  </div>
                 </div>
-              )
-            })}
-          </div>
+              </div>
+            )
+          })()}
         </div>
       ) : (
         <div style={{

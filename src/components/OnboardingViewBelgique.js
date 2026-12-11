@@ -10,8 +10,8 @@ import { getLiveTrainerRoomCode, trainerLoginFromDisplayName } from '@/lib/sessi
 import ConfirmModal from '@/components/ConfirmModal'
 import { peutLancerSimulationFinale } from '@/lib/atelierSimulation'
 
-// 5 journées depuis le 01/12 (demande de Thomas) : J4 Lipto, montage et
-// outlet ; J5 Simulation finale et SAV. Contenu des modules inchangé.
+// 5 journées (demandes de Thomas, 01/12 puis 11/12) : J3 et J4 Lipto,
+// J4 simulation finale ; J5 montage, outlet et SAV. Modules inchangés.
 const JOURNEES_BELGIQUE = ({ onLaunchModule, onLaunchPeerQuiz, onOpenApprendreLipto, onLaunchSimulationFinale }) => [
   {
     id: 'journee1',
@@ -119,31 +119,31 @@ const JOURNEES_BELGIQUE = ({ onLaunchModule, onLaunchPeerQuiz, onOpenApprendreLi
         sub: 'Trame · Pack 2 paires · Objections · Mise en situation',
         onClick: () => onLaunchModule('trame-complete', 'journee3'),
       },
+      {
+        visual: 'emoji', icon: '🚀',
+        label: 'Apprendre avec Lipto',
+        sub: 'Les mini-simulations Lipto',
+        onClick: () => onOpenApprendreLipto?.(3),
+      },
     ],
   },
   {
     id: 'journee4',
     numero: 4,
     titre: 'Journée 4',
-    sub: 'Lipto, le montage et les montures outlet',
+    sub: 'Lipto et la simulation finale',
     modules: [
       {
         visual: 'emoji', icon: '🚀',
         label: 'Apprendre avec Lipto',
         sub: 'Les mini-simulations Lipto',
-        onClick: () => onOpenApprendreLipto?.(),
+        onClick: () => onOpenApprendreLipto?.(4),
       },
       {
-        visual: 'emoji', icon: '⏱️',
-        label: 'Le montage',
-        sub: 'Des lunettes en 10 minutes — upgrade & adaptation',
-        onClick: () => onLaunchModule('montage', 'journee4'),
-      },
-      {
-        visual: 'emoji', icon: '📦',
-        label: 'Montures Outlet',
-        sub: 'Anticiper les ruptures de stock monture',
-        onClick: () => onLaunchModule('montures-outlet', 'journee4'),
+        visual: 'emoji', icon: '🎬',
+        label: 'Simulation finale avec Lipto',
+        sub: 'Lipto entre en magasin — vos collaborateurs l’accueillent',
+        onClick: () => onLaunchSimulationFinale(),
       },
     ],
   },
@@ -151,13 +151,19 @@ const JOURNEES_BELGIQUE = ({ onLaunchModule, onLaunchPeerQuiz, onOpenApprendreLi
     id: 'journee5',
     numero: 5,
     titre: 'Journée 5',
-    sub: 'La simulation finale et le SAV',
+    sub: 'Le montage, les montures outlet et le SAV',
     modules: [
       {
-        visual: 'emoji', icon: '🎬',
-        label: 'Simulation finale avec Lipto',
-        sub: 'Lipto entre en magasin — vos collaborateurs l’accueillent',
-        onClick: () => onLaunchSimulationFinale(),
+        visual: 'emoji', icon: '⏱️',
+        label: 'Le montage',
+        sub: 'Des lunettes en 10 minutes — upgrade & adaptation',
+        onClick: () => onLaunchModule('montage', 'journee5'),
+      },
+      {
+        visual: 'emoji', icon: '📦',
+        label: 'Montures Outlet',
+        sub: 'Anticiper les ruptures de stock monture',
+        onClick: () => onLaunchModule('montures-outlet', 'journee5'),
       },
       {
         visual: 'emoji', icon: '🔧',
@@ -242,7 +248,7 @@ function SessionModulesBelgique({ pName, onBack, onLaunchModule, onEndRoom, onLa
   const [selectedJournee, setSelectedJournee] = useState(initialJournee)
   // Simulation finale : même accès que côté France (atelierSimulation.js).
   const [simulationRefusee, setSimulationRefusee] = useState(false)
-  const onLaunchSimulationFinale = () => (peutLancerSimulationFinale(pName) ? onLaunchModule('simulation-accueil', 'journee5') : setSimulationRefusee(true))
+  const onLaunchSimulationFinale = () => (peutLancerSimulationFinale(pName) ? onLaunchModule('simulation-accueil', 'journee4') : setSimulationRefusee(true))
   const journees = JOURNEES_BELGIQUE({ onLaunchModule, onLaunchPeerQuiz, onOpenApprendreLipto, onLaunchSimulationFinale })
   const dateStr = new Date().toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
   const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : ''

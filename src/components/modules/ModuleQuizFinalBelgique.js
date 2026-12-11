@@ -341,6 +341,12 @@ function QuizController({ quizQ, onNext, onEnd, onBack }) {
 
       <OrdoPreview q={q} />
 
+      {q.explication && (
+        <div style={{ maxWidth: 720, alignSelf: 'center', width: '100%', marginTop: -20, marginBottom: 20, background: 'rgba(201,162,39,0.08)', border: '1px solid rgba(201,162,39,0.25)', borderRadius: 12, padding: '10px 16px', fontSize: 13, color: 'rgba(255,255,255,0.75)', lineHeight: 1.5 }}>
+          💡 <b style={{ color: '#c9a227' }}>Explication (sur la TV à la correction) :</b> {q.explication}
+        </div>
+      )}
+
       {/* Barres réponses en direct */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14, flex: 1, maxWidth: 720, alignSelf: 'center', width: '100%' }}>
         {q.options.map((opt, i) => {

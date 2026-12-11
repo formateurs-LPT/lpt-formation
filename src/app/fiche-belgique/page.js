@@ -171,8 +171,8 @@ export default function FicheBelgique() {
                 { label: 'J1 · Les fondamentaux', color: BLUE_L },
                 { label: 'J2 · Offres & Vente', color: GOLD },
                 { label: 'J3 · Mesures, remboursements & accueil', color: RED_BE },
-                { label: 'J4 · Lipto, montage & outlet', color: GREEN },
-                { label: 'J5 · Simulation finale & SAV', color: PURPLE },
+                { label: 'J4 · Lipto & simulation finale', color: GREEN },
+                { label: 'J5 · Montage, outlet & SAV', color: PURPLE },
               ].map(({ label, color }) => (
                 <span key={label} style={{ fontSize: 10, fontWeight: 700, color, background: `${color}18`, border: `1px solid ${color}50`, borderRadius: 20, padding: '4px 12px', textTransform: 'uppercase', letterSpacing: 1 }}>
                   {label}
@@ -639,8 +639,8 @@ export default function FicheBelgique() {
                   <Label color={GOLD}>Seuils de correction</Label>
                   <Bullet items={[
                     '< 18 ans : dès 0,25 dioptrie',
-                    '18–64 ans : à partir de ± 6,00 dioptries',
-                    '≥ 65 ans : à partir de ± 4,25 dioptries (bifocaux/progressifs)',
+                    'À partir de 18 ans : à partir de ± 6,00 dioptries',
+                    '≥ 65 ans : à partir de ± 4,25 dioptries pour les verres progressifs',
                   ]} color={GOLD} />
                 </Card>
                 <Card accent={GOLD} style={{ padding: '14px 18px' }}>
@@ -679,15 +679,14 @@ export default function FicheBelgique() {
                 {/* Lignes */}
                 {/* Mêmes données que le module Mutuelles et INAMI */}
                 {MUTUELLES_BELGIQUE.map((m, i, arr) => {
-                  const highlight = m.id === 'partena'
                   const montant = m.montant || '—'
                   const freq = !m.frequence || m.frequence === '/' ? '—' : m.frequence
                   const note = !m.particularites || m.particularites === '/'
                     ? (m.complementaire ? '—' : `${m.type === 'Organisme public' ? 'Organisme public, sans' : 'Sans'} assurance complémentaire optique.`)
                     : m.particularites
                   return (
-                    <div key={m.id} style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 2fr', padding: '10px 16px', gap: 8, background: highlight ? `${GOLD}08` : i % 2 === 0 ? 'rgba(255,255,255,0.02)' : 'transparent', borderBottom: i < arr.length - 1 ? `1px solid ${BORDER}` : 'none' }}>
-                      <div style={{ fontSize: 12, fontWeight: 700, color: highlight ? GOLD : TEXT }}>{m.nom}{highlight && <span style={{ fontSize: 9, marginLeft: 6, color: GREEN, fontWeight: 800, background: `${GREEN}15`, padding: '1px 6px', borderRadius: 10 }}>Partenaire</span>}</div>
+                    <div key={m.id} style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 2fr', padding: '10px 16px', gap: 8, background: i % 2 === 0 ? 'rgba(255,255,255,0.02)' : 'transparent', borderBottom: i < arr.length - 1 ? `1px solid ${BORDER}` : 'none' }}>
+                      <div style={{ fontSize: 12, fontWeight: 700, color: TEXT }}>{m.nom}</div>
                       <div style={{ fontSize: 13, fontWeight: 800, color: montant === '0 €' || montant === 'Aucun' || montant === '—' ? TEXT_SUB : GREEN }}>{montant}</div>
                       <div style={{ fontSize: 12, color: TEXT_SUB }}>{freq}</div>
                       <div style={{ fontSize: 11, color: TEXT_SUB, lineHeight: 1.4 }}>{note}</div>
@@ -695,34 +694,6 @@ export default function FicheBelgique() {
                   )
                 })}
               </div>
-            </div>
-
-            {/* Offre partenaire Partena */}
-            <div className="print-card" style={{ marginTop: 18, background: `linear-gradient(135deg, ${GOLD}20 0%, ${GOLD}08 100%)`, border: `2px solid ${GOLD}`, borderRadius: 16, padding: '20px 22px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14, flexWrap: 'wrap' }}>
-                <span style={{ fontSize: 20 }}>⭐</span>
-                <div style={{ fontSize: 15, fontWeight: 900, color: TEXT, flex: 1 }}>Offre partenaire Partena × Lunettes Pour Tous</div>
-                <Tag color={GREEN}>Partenaire LPT</Tag>
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12, marginBottom: 14 }}>
-                {[
-                  { montant: '50 €', label: 'Verres unifocaux', icon: '👓' },
-                  { montant: '100 €', label: 'Verres progressifs', icon: '🔭' },
-                ].map(o => (
-                  <div key={o.label} style={{ background: 'rgba(0,0,0,0.2)', border: `1px solid ${GOLD}40`, borderRadius: 12, padding: '14px 18px', display: 'flex', alignItems: 'center', gap: 14 }}>
-                    <span style={{ fontSize: 24 }}>{o.icon}</span>
-                    <div>
-                      <div style={{ fontSize: 26, fontWeight: 900, color: GOLD, lineHeight: 1 }}>{o.montant}</div>
-                      <div style={{ fontSize: 11, color: TEXT_SUB, marginTop: 4 }}>pour une paire à {o.label.toLowerCase()}</div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <Bullet items={[
-                'Avantage disponible une fois tous les 2 ans',
-                "Non cumulable avec l'Avantage Partenamut classique (75 € tous les 2 ans sur montures, verres correcteurs ou lentilles, chez l'opticien de son choix)",
-                'Pas besoin de prescription ophtalmologique',
-              ]} color={GOLD} />
             </div>
           </div>
 
@@ -734,23 +705,26 @@ export default function FicheBelgique() {
                 L'accueil du client <strong style={{ color: TEXT }}>du début à la fin</strong>, dans la suite de la trame d'accueil vue en Journée 2.
               </div>
             </Card>
+            <Card accent={GOLD} style={{ marginTop: 12 }}>
+              <div style={{ fontSize: 14, fontWeight: 800, color: TEXT, marginBottom: 6 }}>🚀 Apprendre avec Lipto</div>
+              <div style={{ fontSize: 12, color: TEXT_SUB, lineHeight: 1.55 }}>Les mini-simulations Lipto, en Journée 3 et en Journée 4.</div>
+            </Card>
           </div>
 
           {/* ─── Bande J4 ─────────────────────────────────────────── */}
           <div className="print-band" style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 8, marginBottom: 4 }}>
             <div style={{ flex: 1, height: 1, background: `${GREEN}40` }} />
-            <span style={{ fontSize: 10, fontWeight: 800, color: GREEN, textTransform: 'uppercase', letterSpacing: 3 }}>Journée 4 · Lipto, montage & outlet</span>
+            <span style={{ fontSize: 10, fontWeight: 800, color: GREEN, textTransform: 'uppercase', letterSpacing: 3 }}>Journée 4 · Lipto & simulation finale</span>
             <div style={{ flex: 1, height: 1, background: `${GREEN}40` }} />
           </div>
 
           {/* ── 10. J4 ── */}
           <div className="print-section" style={{ background: BG2, border: `1px solid ${BORDER}`, borderRadius: 18, padding: '24px 26px' }}>
-            <SectionTitle accent={GREEN}>10 · Lipto, montage et montures outlet</SectionTitle>
+            <SectionTitle accent={GREEN}>10 · Lipto et simulation finale</SectionTitle>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
               {[
                 { icon: '🚀', titre: 'Apprendre avec Lipto', desc: 'Les mini-simulations Lipto : accueil, recherche des besoins, progressif, vente, SAV.' },
-                { icon: '⏱️', titre: 'Le montage', desc: 'Des lunettes en 10 minutes — upgrade & adaptation.' },
-                { icon: '📦', titre: 'Montures Outlet', desc: 'Anticiper les ruptures de stock monture.' },
+                { icon: '🎬', titre: 'Simulation finale avec Lipto', desc: 'Lipto entre en magasin — vos collaborateurs l’accueillent.' },
               ].map(({ icon, titre, desc }) => (
                 <Card key={titre} accent={GREEN} style={{ padding: '14px 18px' }}>
                   <div style={{ fontSize: 14, fontWeight: 800, color: TEXT, marginBottom: 6 }}>{icon} {titre}</div>
@@ -763,16 +737,17 @@ export default function FicheBelgique() {
           {/* ─── Bande J5 ─────────────────────────────────────────── */}
           <div className="print-band" style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 8, marginBottom: 4 }}>
             <div style={{ flex: 1, height: 1, background: `${PURPLE}40` }} />
-            <span style={{ fontSize: 10, fontWeight: 800, color: PURPLE, textTransform: 'uppercase', letterSpacing: 3 }}>Journée 5 · Simulation finale & SAV</span>
+            <span style={{ fontSize: 10, fontWeight: 800, color: PURPLE, textTransform: 'uppercase', letterSpacing: 3 }}>Journée 5 · Montage, outlet & SAV</span>
             <div style={{ flex: 1, height: 1, background: `${PURPLE}40` }} />
           </div>
 
           {/* ── 11. J5 ── */}
           <div className="print-section" style={{ background: BG2, border: `1px solid ${BORDER}`, borderRadius: 18, padding: '24px 26px' }}>
-            <SectionTitle accent={PURPLE}>11 · Simulation finale et SAV</SectionTitle>
+            <SectionTitle accent={PURPLE}>11 · Montage, montures outlet et SAV</SectionTitle>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
               {[
-                { icon: '🎬', titre: 'Simulation finale avec Lipto', desc: 'Lipto entre en magasin — vos collaborateurs l’accueillent.' },
+                { icon: '⏱️', titre: 'Le montage', desc: 'Des lunettes en 10 minutes — upgrade & adaptation.' },
+                { icon: '📦', titre: 'Montures Outlet', desc: 'Anticiper les ruptures de stock monture.' },
                 { icon: '🔧', titre: 'Les Ajustages', desc: "Confort · Acétate · Métal · Règles d'or." },
                 { icon: '📦', titre: 'Les Retraits', desc: 'SMS · Recherche · Essayage · Signature.' },
                 { icon: '🔄', titre: 'Les RAZ', desc: 'Recommandes · Process · Dernier recours.' },

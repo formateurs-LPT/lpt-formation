@@ -203,15 +203,13 @@ export const QUIZ_FINAL_QUESTIONS_BELGIQUE = [
     ],
     correct: 0,
   },
+  // Remplace la question sur la CSS (France), demande de Thomas du 11/12.
+  // L'explication ne s'affiche qu'à la correction.
   {
-    question: "La CSS (Complémentaire Santé Solidaire) remplace quel élément du remboursement ?",
-    options: [
-      "La Sécurité Sociale",
-      "La mutuelle complémentaire",
-      "L'ordonnance de l'ophtalmologiste",
-      "L'attestation de délivrance",
-    ],
+    question: "Le Pack 2 paires est-il réglable en plusieurs fois ?",
+    options: ["Vrai", "Faux"],
     correct: 1,
+    explication: "Le Pack 2 paires est payable comptant. Seul LPT Care peut être réglé en 3 fois avec Alma.",
   },
   {
     type: 'text-open-multi',
@@ -245,7 +243,8 @@ export const QUIZ_FINAL_QUESTIONS_BELGIQUE = [
   {
     type: 'text-open',
     question: "Écrivez la trame d'accueil en entier (pas juste « bonjour » ou « bienvenue »).",
-    hint: "Bonjour et bienvenue chez Lunettes Pour Tous, mon prénom est [...]. Avez-vous votre ordonnance ? Êtes-vous venu(e) avec votre mutuelle ? Avez-vous déjà effectué un examen de vue chez nous ?",
+    // Trame belge (TRAME_ACCUEIL_POINTS_BELGIQUE), demande de Thomas du 11/12
+    hint: "Bonjour et bienvenue chez Lunettes Pour Tous. Connaissez-vous le concept ? Ici, c'est simple : vos lunettes sont prêtes en 10 minutes, alors qu'ailleurs il faut souvent attendre plusieurs jours. Vous repartez avec deux paires dès 150 €, soit 3 à 4 fois moins cher que la concurrence. Je vous inscris en examen de vue ? C'est gratuit et sans rendez-vous.",
     timeLimitSec: 150,
   },
 ]

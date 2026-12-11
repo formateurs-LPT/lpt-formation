@@ -210,7 +210,7 @@ export const MANAGERS = {
     { name: 'Gwen TATE FERREIRA DOS SANTOS', email: 'gtateferreiradossantos@lunettespourtous.com' },
   ],
   'ixelles': [
-    { name: 'Hammed MOLADE', email: 'homade@lunettespourtous.com' },
+    { name: 'Molade HAMMED', email: 'mhammed@lunettespourtous.com' },
   ],
   'charleroi': [
     { name: 'Yasmina REGRAGUI', email: 'yregragui@lunettespourtous.com' },

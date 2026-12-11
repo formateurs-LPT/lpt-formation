@@ -1114,7 +1114,8 @@ function FicheCollab({ entree, categoryKey, trainerName, weekDate, rank, rankOf,
   const bilanUrl = typeof window !== 'undefined'
     ? `${PUBLIC_ORIGIN}/bilan-formation/?c=${encodeURIComponent(name)}&w=${saveWeekDate}&t=${encodeURIComponent(ownerName)}&cat=${categoryKey}`
     : ''
-  const fichePratiqueUrl = `${PUBLIC_ORIGIN}/fiche-pratique/`
+  // Collaborateurs belges : la fiche Belgique (demande de Thomas, 11/12)
+  const fichePratiqueUrl = `${PUBLIC_ORIGIN}/${categoryKey === 'belgique' ? 'fiche-belgique' : 'fiche-pratique'}/`
   const formeEmail = buildLptEmail(entree.prenom, entree.nom)
   const formePrenom = extractPrenom(entree.prenom || name) || name.split(' ')[0]
 
