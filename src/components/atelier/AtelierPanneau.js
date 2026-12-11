@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import Lipto from '@/components/lipto/Lipto'
 import { THEMES_TEL } from '@/lib/themeTelephone'
 import { TYPES_CASE, TYPES_QUESTION, reglage, qcmMultiple, FONDS, POSES, HUMEURS, NOMS_POSES, problemesCase, documentVide, TESTS_DE_VUE, PD_LIPTO, GENRES_DOCUMENT } from '@/lib/atelierSimulation'
+import { titreDonneReponse } from './AtelierApercu'
 
 const NAVY = '#03112a', BLEU = '#00abe9', TRAIT = '#e3e6ee', DOUX = '#64748b'
 const LETTRES = 'ABCDEF'
@@ -190,13 +191,18 @@ function ReglagesCases({ c, onMaj }) {
           {[1, 2, 3, 4, 5, 6, 8].map(n => <button key={n} className={'ap-puce' + (nb === n ? ' ap-actif' : '')} onClick={() => onMaj({ nbCases: n })}>{n}</button>)}
         </div>
       </Champ>
-      <Champ titre="Titre de chaque case" aide="Facultatif : laissé vide, la case s’appelle « Réponse 1 », « Réponse 2 »…">
+      <Champ titre="Titre au-dessus de chaque case" aide="Facultatif, visible par les collaborateurs (ex. : « Moins de 16 ans »). Ne mets pas la réponse ici : elle va dans « Éléments attendus » juste en dessous. Laissé vide, la case s’appelle « Réponse 1 », « Réponse 2 »…">
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
           {Array.from({ length: nb }).map((_, i) => (
-            <input key={i} className="ap-champ ap-mini" value={libelles[i] || ''} placeholder={`Réponse ${i + 1}`}
+            <input key={i} className="ap-champ ap-mini" value={libelles[i] || ''} placeholder={`Titre ${i + 1} (facultatif)`}
               onChange={e => { const l = [...libelles]; l[i] = e.target.value; onMaj({ libelles: l }) }} />
           ))}
         </div>
+        {Array.from({ length: nb }).some((_, i) => titreDonneReponse(c, i)) && (
+          <div style={{ fontSize: 12, color: '#b45309', background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: 8, padding: '6px 9px', marginTop: 6 }}>
+            ⚠️ Un titre contient une réponse attendue : il est masqué en formation (la case s’appelle « Réponse n ») pour ne pas donner la réponse.
+          </div>
+        )}
       </Champ>
       <Champ titre="Éléments attendus" aide="Un élément par ligne. Plusieurs façons de le dire ? Sépare-les par « / » (ex. : 180° / vision large). Chaque élément trouvé dans une case compte.">
         {attendus.map((a, i) => (

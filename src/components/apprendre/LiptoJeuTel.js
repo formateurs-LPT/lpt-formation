@@ -5,13 +5,13 @@
 // correction. Dans les deux modes, la réponse va dans quiz_answers (module
 // « lipto-<simulation> », une ligne par question) pour que le formateur voie
 // qui a répondu ; en mode libre, elles sont effacées quand le jeu se ferme.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { sbSelect, getParticipantSessionCode } from '@/lib/supabase'
 import { saveModuleQuizAnswer } from '@/lib/formationSave'
 import { useThemeTel } from '@/lib/themeTelephone'
-import { reglage, qcmMultiple, nombreFr } from '@/lib/atelierSimulation'
-import { verdict, aRepondu, melange, choixQcm, fr, lireReponse } from '@/components/atelier/AtelierApercu'
+import { reglage, qcmMultiple } from '@/lib/atelierSimulation'
+import { verdict, aRepondu, melange, choixQcm, fr, lireReponse, bonneReponse, titreCase, tempsQuestion, useChrono, formatChrono } from '@/components/atelier/AtelierApercu'
 
 const LETTRES = 'ABCDEF'
 const COULEURS = ['#ef4444', '#3b82f6', '#f59e0b', '#22c55e', '#a855f7', '#14b8a6']
@@ -21,7 +21,7 @@ export default function LiptoJeuTel({ jeu, pName, moduleId }) {
   const v = jeu?.vue || { g: 'attente' }
   const question = v.g === 'scene' && v.c?.type === 'question'
   let contenu
-  if (question) contenu = <Question key={`${jeu.partie}-${v.q}`} t={t} jeu={jeu} c={v.c} q={v.q} correction={v.correction} pName={pName} moduleId={moduleId} />
+  if (question) contenu = <Question key={`${jeu.partie}-${v.q}`} t={t} jeu={jeu} c={v.c} q={v.q} fin={v.fin} correction={v.correction} pName={pName} moduleId={moduleId} />
   else if (v.g === 'fin') contenu = <Fin t={t} jeu={jeu} pName={pName} moduleId={moduleId} />
   else contenu = <Regarde t={t} jeu={jeu} v={v} />
   return (
@@ -30,6 +30,7 @@ export default function LiptoJeuTel({ jeu, pName, moduleId }) {
         <Image src="/assets/logo-lpt-blanc.png" alt="LPT" width={80} height={22} style={{ objectFit: 'contain', height: 22, width: 'auto', filter: t.mode === 'clair' ? 'invert(1)' : 'none' }} />
         <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1, color: t.accent }}>{jeu?.mode === 'score' ? '🏆 MODE SCORE' : jeu?.mode === 'libre' ? '🎮 MODE LIBRE' : ''}</span>
       </div>
+      <style>{'@keyframes ljClignote { 50% { opacity: 0.4; } } .lj-alerte { animation: ljClignote 1s ease-in-out infinite; }'}</style>
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', padding: '18px 22px max(28px, env(safe-area-inset-bottom))' }}>
         {contenu}
       </div>
@@ -85,15 +86,21 @@ function useMaReponse({ jeu, q, pName, moduleId, suivre }) {
   return [etat, setEtat]
 }
 
-function Question({ t, jeu, c, q, correction, pName, moduleId }) {
+function Question({ t, jeu, c, q, fin, correction, pName, moduleId }) {
   const [mien, setMien] = useMaReponse({ jeu, q, pName, moduleId, suivre: correction })
   const [rep, setRep] = useState(null)
   const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState(false)
+  const temps = tempsQuestion(c)
+  const restant = useChrono(fin, temps)
+  const ecoule = restant === 0
 
-  const envoyer = async r => {
-    if (envoi || !aRepondu(c, r)) return
-    const v = verdict(c, r)
+  // force : envoi automatique à la fin du chrono, même si la réponse est
+  // incomplète (QCM à moitié coché, ordre pas fini…) : elle compte fausse
+  const envoyer = async (r, force = false) => {
+    if (envoi) return
+    if (!aRepondu(c, r) && !(force && aDebute(r))) return
+    const v = verdict(c, r) || 'faux'
     setEnvoi(true); setErreur(false)
     const ok = await saveModuleQuizAnswer({
       sessionCode: getParticipantSessionCode(), moduleId, questionIdx: q, collaborateur: (pName || '').trim(),
@@ -111,8 +118,25 @@ function Question({ t, jeu, c, q, correction, pName, moduleId }) {
     </>
   )
 
+  // Fin du chrono : ce qui est saisi part tout seul
+  const repRef = useRef(rep); repRef.current = rep
+  const envoyerRef = useRef(envoyer); envoyerRef.current = envoyer
+  useEffect(() => {
+    if (ecoule && !correction && mien.chargee && !mien.verdict) envoyerRef.current(repRef.current, true)
+  }, [ecoule, correction, mien.chargee, mien.verdict])
+
   if (correction) return <Correction t={t} jeu={jeu} c={c} mien={mien} entete={entete} />
   if (!mien.chargee) return <Attente t={t}>Chargement…</Attente>
+  if (!mien.verdict && ecoule && !envoi && !aDebute(rep)) {
+    return (
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', textAlign: 'center' }}>
+        <div style={{ fontSize: 44 }}>⏱</div>
+        <div style={{ fontSize: 22, fontWeight: 800, marginTop: 10 }}>Temps écoulé</div>
+        <p style={{ fontSize: 15, color: t.doux, marginTop: 8 }}>Pas de réponse pour cette question.</p>
+        <Attente t={t}>Regardez l’écran, la correction arrive</Attente>
+      </div>
+    )
+  }
   if (mien.verdict) {
     return (
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', textAlign: 'center' }}>
@@ -125,6 +149,7 @@ function Question({ t, jeu, c, q, correction, pName, moduleId }) {
   }
   return (
     <>
+      <ChronoTel t={t} restant={restant} temps={temps} />
       <Surtitre t={t}>Question</Surtitre>
       <div style={{ marginTop: 8 }}>{entete}</div>
       {erreur && <div style={{ border: `1px solid ${t.rouge}`, color: t.rouge, borderRadius: 12, padding: '10px 14px', marginTop: 12, fontSize: 14, textAlign: 'center' }}>Envoi impossible. Réessaie ou préviens le formateur.</div>}
@@ -179,12 +204,12 @@ function Saisie({ t, c, rep, setRep, envoyer, envoi }) {
     )
   }
   if (c.mode === 'cases') {
-    const nb = reglage(c, 'nbCases'), libelles = reglage(c, 'libelles'), cases = rep?.cases || []
+    const nb = reglage(c, 'nbCases'), cases = rep?.cases || []
     return (
       <>
         {Array.from({ length: nb }).map((_, i) => (
           <label key={i} style={{ display: 'block', marginTop: i ? 10 : 0 }}>
-            <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1, textTransform: 'uppercase', color: t.doux }}>{libelles[i] || `Réponse ${i + 1}`}</span>
+            <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1, textTransform: 'uppercase', color: t.doux }}>{titreCase(c, i)}</span>
             <input value={cases[i] || ''} onChange={e => { const x = [...cases]; x[i] = e.target.value; setRep({ cases: x }) }} style={{ ...champ, marginTop: 4 }} />
           </label>
         ))}
@@ -228,17 +253,28 @@ function Option({ t, lettre, couleur, texte, choisie, onClick }) {
   )
 }
 
-// La bonne réponse, en clair
-function attendu(c) {
-  if (c.mode === 'qcm') return c.options.filter(o => o.juste).map(o => o.texte).join(' · ')
-  if (c.mode === 'vraifaux') return reglage(c, 'vraiFaux') ? 'Vrai' : 'Faux'
-  if (c.mode === 'nombre') {
-    const tol = nombreFr(reglage(c, 'tolerance'))
-    return `${reglage(c, 'valeur')} ${reglage(c, 'unite')}${tol > 0 ? ` (± ${reglage(c, 'tolerance')})` : ''}`
-  }
-  if (c.mode === 'cases') return reglage(c, 'attendus').filter(a => a.trim()).map(a => a.split('/')[0].trim()).join(' · ')
-  if (c.mode === 'ordre') return reglage(c, 'etapes').map((e, i) => `${i + 1}. ${e}`).join('\n')
-  return c.reponseAttendue || ''
+// Le collaborateur a commencé à répondre (pour l'envoi à la fin du chrono)
+function aDebute(r) {
+  if (!r) return false
+  if (Array.isArray(r.choix)) return r.choix.length > 0
+  if (r.choix != null) return true
+  if (r.cases) return r.cases.some(x => x?.trim())
+  if (r.ordre) return r.ordre.length > 0
+  return !!String(r.nombre ?? r.texte ?? '').trim()
+}
+
+// Chrono en haut de la question : rouge et clignotant dans les 30 dernières secondes
+function ChronoTel({ t, restant, temps }) {
+  const alerte = restant <= 30
+  const couleur = alerte ? t.rouge : t.accent
+  return (
+    <div className={alerte && restant > 0 ? 'lj-alerte' : ''} style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14, padding: '9px 12px', borderRadius: 12, border: `1.5px solid ${couleur}`, background: alerte ? `${t.rouge}1f` : 'transparent' }}>
+      <span style={{ fontSize: 20, fontWeight: 900, color: couleur, fontVariantNumeric: 'tabular-nums', minWidth: 70 }}>⏱ {formatChrono(restant)}</span>
+      <div style={{ flex: 1, height: 6, borderRadius: 99, background: t.trait, overflow: 'hidden' }}>
+        <div style={{ height: '100%', width: `${(restant / temps) * 100}%`, background: couleur, transition: 'width .25s linear' }} />
+      </div>
+    </div>
+  )
 }
 
 function Correction({ t, c, mien, entete }) {
@@ -258,7 +294,7 @@ function Correction({ t, c, mien, entete }) {
       <div style={{ marginTop: 18 }}>{entete}</div>
       <div style={{ marginTop: 14, borderRadius: 12, padding: '12px 14px', background: `${t.vert}18`, border: `1px solid ${t.vert}` }}>
         <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: 2, textTransform: 'uppercase', color: t.vert }}>Bonne réponse</div>
-        <div style={{ fontSize: 16, fontWeight: 700, marginTop: 4, whiteSpace: 'pre-line', lineHeight: 1.4 }}>{fr(attendu(c)) || '—'}</div>
+        <div style={{ fontSize: 16, fontWeight: 700, marginTop: 4, whiteSpace: 'pre-line', lineHeight: 1.4 }}>{fr(bonneReponse(c)) || '—'}</div>
       </div>
       {c.explication && <div style={{ fontSize: 14, color: t.doux, marginTop: 12, lineHeight: 1.5, whiteSpace: 'pre-line' }}>{c.explication}</div>}
       <Attente t={t}>Regardez l’écran, la suite arrive</Attente>

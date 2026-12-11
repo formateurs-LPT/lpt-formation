@@ -41,7 +41,7 @@ export default function AtelierApercu({ projet, depart, onFermer, onEditer, jeu 
     if (garder && etat.id) setHistorique(h => [...h, etat])
     if (!c) return setEtat({ id: null, etape: 'scene', manque: depuis, replique })
     if (c.type === 'depart') return aller(c.suites[0], c.id, false)
-    setEtat({ id, etape: 'scene', manque: null, replique, ...(c.type === 'question' ? { q: numeroQ.current++ } : {}) })
+    setEtat({ id, etape: 'scene', manque: null, replique, ...(c.type === 'question' ? { q: numeroQ.current++, fin: Date.now() + tempsQuestion(c) * 1000 } : {}) })
   }
 
   useEffect(() => {
@@ -130,11 +130,11 @@ export default function AtelierApercu({ projet, depart, onFermer, onEditer, jeu 
     actions = <span style={{ color: 'rgba(255,255,255,0.7)', fontSize: 14 }}>Clique sur une réplique : Lipto la dira à la scène suivante.</span>
   } else {
     const cAffichee = etat.replique && !c.bulle?.trim() ? { ...c, bulle: etat.replique.texte } : c
-    vue = { g: 'scene', c: cAffichee, correction, q: etat.q }
+    vue = { g: 'scene', c: cAffichee, correction, q: etat.q, ...(c.type === 'question' ? { fin: etat.fin } : {}) }
     const suivante = <Bouton plein onClick={() => aller(c.suites[0], c.id)}>Scène suivante →</Bouton>
     if (seance) {
       // En formation : les collaborateurs répondent sur leur téléphone
-      contenu = <Scene c={cAffichee} correction={correction} diffuseur key={etat.id + etat.etape} />
+      contenu = <Scene c={cAffichee} correction={correction} diffuseur fin={etat.fin} key={etat.id + etat.etape} />
       actions = c.type !== 'question' ? suivante
         : !correction
           ? <><PanneauReponses key={etat.q} seance={seance} q={etat.q} c={c} ouvert={voirReponses} setOuvert={setVoirReponses} /><Bouton plein onClick={() => setEtat({ ...etat, etape: 'correction' })}>Afficher la correction</Bouton></>
@@ -254,8 +254,13 @@ function PanneauReponses({ seance, q, c, ouvert, setOuvert }) {
         {lignes.length > 0 && <span>✓ {nb.juste} · ✗ {nb.faux}{nb['a-valider'] ? ` · ✍️ ${nb['a-valider']} à valider` : ''}</span>}
         <span style={{ opacity: 0.7 }}>{ouvert ? '▾' : '▴'}</span>
       </button>
-      {ouvert && (lignes.length > 0 || attente.length > 0) && (
+      {ouvert && (
         <div className="aa-valider-liste">
+          <div className="aa-bonne">
+            <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: 2, textTransform: 'uppercase', color: '#15803d' }}>Bonne réponse · écran formateur</div>
+            <div style={{ fontSize: 14, fontWeight: 700, marginTop: 3, whiteSpace: 'pre-line', lineHeight: 1.4 }}>{fr(bonneReponse(c)) || '—'}</div>
+          </div>
+          {!lignes.length && !attente.length && <div className="aa-valider-ligne" style={{ color: '#8a93a6' }}>Aucune réponse pour l’instant</div>}
           {triees.map(l => {
             const e = etatReponse(l), a = lireReponse(l)
             return (
@@ -279,6 +284,18 @@ function PanneauReponses({ seance, q, c, ouvert, setOuvert }) {
       )}
     </div>
   )
+}
+// La bonne réponse, en clair (écran formateur et correction des téléphones)
+export function bonneReponse(c) {
+  if (c.mode === 'qcm') return c.options.filter(o => o.juste).map(o => o.texte).join(' · ')
+  if (c.mode === 'vraifaux') return reglage(c, 'vraiFaux') ? 'Vrai' : 'Faux'
+  if (c.mode === 'nombre') {
+    const tol = nombreFr(reglage(c, 'tolerance'))
+    return `${reglage(c, 'valeur')} ${reglage(c, 'unite')}${tol > 0 ? ` (± ${reglage(c, 'tolerance')})` : ''}`
+  }
+  if (c.mode === 'cases') return reglage(c, 'attendus').filter(a => a.trim()).map(a => a.split('/')[0].trim()).join(' · ')
+  if (c.mode === 'ordre') return reglage(c, 'etapes').map((e, i) => `${i + 1}. ${e}`).join('\n')
+  return c.reponseAttendue || ''
 }
 const ETATS_REPONSE = { juste: '✓ Juste', faux: '✗ Faux', 'a-valider': '✍️ À valider' }
 const etatReponse = l => lireReponse(l).verdict === 'a-valider' ? 'a-valider' : l.is_correct ? 'juste' : 'faux'
@@ -391,7 +408,7 @@ function EcranManque({ detail }) {
 export function DiffuseurLipto({ jeu, seance }) {
   const v = jeu?.vue || { g: 'attente' }
   let contenu
-  if (v.g === 'scene') contenu = <Scene c={v.c} correction={v.correction} diffuseur key={jeu.cle} />
+  if (v.g === 'scene') contenu = <Scene c={v.c} correction={v.correction} diffuseur fin={v.fin} key={jeu.cle} />
   else if (v.g === 'examen') contenu = <Examen key={jeu.cle} duree={v.duree} />
   else if (v.g === 'fin') contenu = <EcranFin message={v.message} seance={jeu.mode === 'score' ? seance : null} />
   else if (v.g === 'manque') contenu = <EcranManque />
@@ -442,6 +459,50 @@ export function elementsTrouves(c, cases) {
   return reglage(c, 'attendus').filter(a => a.trim()).map(a => ({ texte: a, trouve: variantes(a).some(v => remplies.some(f => f.includes(v))) }))
 }
 const caseJuste = (c, texte) => reglage(c, 'attendus').some(a => a.trim() && variantes(a).some(v => sansAccents(texte).includes(v)))
+// Titre affiché au-dessus d'une case (retour de Thomas, 09/12) : si le titre
+// saisi dans l'éditeur contient une réponse attendue, il donnerait la réponse
+// avant même que le collaborateur écrive : la case s'appelle alors « Réponse n ».
+export function titreCase(c, i) {
+  const l = (reglage(c, 'libelles')[i] || '').trim()
+  return l && !caseJuste(c, l) ? l : `Réponse ${i + 1}`
+}
+export const titreDonneReponse = (c, i) => { const l = (reglage(c, 'libelles')[i] || '').trim(); return !!l && caseJuste(c, l) }
+
+// ── Chrono des questions en formation (retour de Thomas, 09/12) ──
+// Il démarre quand la question s'affiche (le formateur fixe l'heure de fin,
+// partagée avec le diffuseur et les téléphones), passe au rouge et clignote
+// dans les 30 dernières secondes ; à 0, les téléphones envoient la réponse.
+export const tempsQuestion = c => (Number(c?.temps) > 0 ? Number(c.temps) : 60)
+export function useChrono(fin, temps) {
+  // Horloge d'un appareil trop décalée par rapport à celle du formateur :
+  // le chrono part de l'arrivée de la question sur cet appareil.
+  const [echeance] = useState(() => {
+    const ecart = fin ? fin - Date.now() : NaN
+    return ecart > -5000 && ecart < temps * 1000 + 5000 ? fin : Date.now() + temps * 1000
+  })
+  const [maintenant, setMaintenant] = useState(() => Date.now())
+  useEffect(() => {
+    const t = setInterval(() => setMaintenant(Date.now()), 250)
+    return () => clearInterval(t)
+  }, [])
+  return Math.max(0, Math.ceil((echeance - maintenant) / 1000))
+}
+export const formatChrono = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+function ChronoDiffuseur({ c, fin }) {
+  const temps = tempsQuestion(c)
+  const restant = useChrono(fin, temps)
+  const alerte = restant <= 30
+  const couleur = restant === 0 ? '#f87171' : alerte ? '#ef4444' : OR
+  return (
+    <div className={alerte && restant > 0 ? 'aa-chrono-alerte' : ''} style={{ display: 'flex', alignItems: 'center', gap: '1cqw', padding: '0.6cqw 1cqw', borderRadius: '0.9cqw', background: alerte ? 'rgba(239,68,68,0.22)' : 'rgba(3,17,42,0.55)', border: `1.5px solid ${couleur}` }}>
+      <span style={{ fontSize: '2cqw', fontWeight: 900, fontVariantNumeric: 'tabular-nums', color: alerte ? '#fff' : couleur, minWidth: '6cqw' }}>⏱ {formatChrono(restant)}</span>
+      <div style={{ flex: 1, height: '0.6cqw', borderRadius: 99, background: 'rgba(255,255,255,0.18)', overflow: 'hidden' }}>
+        <div style={{ height: '100%', width: `${(restant / temps) * 100}%`, background: couleur, transition: 'width .25s linear' }} />
+      </div>
+      {restant === 0 && <span style={{ fontSize: '1.2cqw', fontWeight: 800 }}>Temps écoulé</span>}
+    </div>
+  )
+}
 // Ordre mélangé, toujours le même pour une case donnée (et jamais déjà dans le bon ordre)
 export function melange(c) {
   const n = reglage(c, 'etapes').length
@@ -489,7 +550,7 @@ const VERDICTS = {
   'a-valider': { texte: '✍️ Le formateur valide cette réponse', fond: 'rgba(201,162,39,0.2)', bord: OR },
 }
 
-function Scene({ c, correction, reponse, onReponse, diffuseur = false }) {
+function Scene({ c, correction, reponse, onReponse, diffuseur = false, fin = null }) {
   const v = correction ? verdict(c, reponse) : null
   const question = c.type === 'question'
   const fond = (correction && c.fondCorrection) || c.fond
@@ -527,6 +588,7 @@ function Scene({ c, correction, reponse, onReponse, diffuseur = false }) {
           {v && (
             <div style={{ fontSize: '1.5cqw', fontWeight: 800, padding: '0.7cqw 1.1cqw', borderRadius: '0.9cqw', background: VERDICTS[v].fond, border: `1.5px solid ${VERDICTS[v].bord}`, animation: 'aaBulle .35s cubic-bezier(.2,.9,.3,1.3) both' }}>{VERDICTS[v].texte}</div>
           )}
+          {diffuseur && !correction && fin && <ChronoDiffuseur c={c} fin={fin} />}
           <div style={{ fontSize: '1.9cqw', fontWeight: 800, lineHeight: 1.25, marginBottom: '0.6cqw' }}>{fr(c.question) || 'Question à écrire'}</div>
           <Reponses c={c} reponse={reponse} onReponse={onReponse} correction={correction} diffuseur={diffuseur} />
           {correction && c.explication && (
@@ -631,7 +693,7 @@ function ReponsesCases({ c, reponse, onReponse, correction, diffuseur = false })
       </div>
     )
   }
-  const nb = reglage(c, 'nbCases'), libelles = reglage(c, 'libelles')
+  const nb = reglage(c, 'nbCases')
   const cases = reponse?.cases || []
   const maj = (i, v) => { const x = [...cases]; x[i] = v; onReponse({ cases: x }) }
   const trouves = elementsTrouves(c, cases)
@@ -643,7 +705,7 @@ function ReponsesCases({ c, reponse, onReponse, correction, diffuseur = false })
           const ok = correction && texte.trim() && caseJuste(c, texte)
           return (
             <label key={i} style={{ display: 'flex', flexDirection: 'column', gap: '0.3cqw' }}>
-              <span style={{ fontSize: '0.95cqw', fontWeight: 800, letterSpacing: 1, textTransform: 'uppercase', opacity: 0.75 }}>{libelles[i] || `Réponse ${i + 1}`}</span>
+              <span style={{ fontSize: '0.95cqw', fontWeight: 800, letterSpacing: 1, textTransform: 'uppercase', opacity: 0.75 }}>{titreCase(c, i)}</span>
               {correction
                 ? <span style={{ ...carte, padding: '0.5cqw 0.8cqw', fontSize: '1.15cqw', fontWeight: 600, minHeight: '2.3cqw', borderColor: ok ? VERT : 'rgba(255,255,255,0.18)', background: ok ? 'rgba(74,222,128,0.18)' : 'rgba(255,255,255,0.08)' }}>{ok ? '✓ ' : ''}{texte || '—'}</span>
                 : <input className="aa-texte" value={texte} onChange={e => maj(i, e.target.value)} style={{ fontSize: '1.25cqw', padding: '0.6cqw 0.9cqw' }} />}
@@ -830,6 +892,9 @@ const CSS = `
 .aa-resume { display: flex; align-items: center; gap: 10px; border: none; border-radius: 10px; padding: 9px 14px; background: rgba(255,255,255,0.12); color: #fff; font-family: inherit; font-size: 14px; cursor: pointer; white-space: nowrap; }
 .aa-resume-or { background: ${OR}; color: ${NAVY}; }
 .aa-a-valider { background: #fff8e1; border-radius: 10px; }
+.aa-bonne { background: #f0fdf4; border: 1px solid #86efac; border-radius: 10px; padding: 9px 11px; margin-bottom: 6px; }
+.aa-chrono-alerte { animation: aaClignote 1s ease-in-out infinite; }
+@keyframes aaClignote { 50% { opacity: 0.45; } }
 .aa-badge { font-size: 11px; font-weight: 800; border-radius: 20px; padding: 2px 8px; }
 .aa-badge-juste { background: #dcfce7; color: #15803d; }
 .aa-badge-faux { background: #fee2e2; color: #b91c1c; }
