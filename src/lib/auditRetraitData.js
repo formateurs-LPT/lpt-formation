@@ -7,6 +7,8 @@
 
 export const AUDIT_RETRAIT_CLE = 'kevin-audit-retrait-chatelet'
 export const AUDIT_RETRAIT_MAGASIN = 'Châtelet'
+// Accès (11/12) : Kevin (aussi depuis son espace) et Mateo, même équipe et mêmes tests
+export const ACCES_TEST_RETRAIT = ['kevin', 'mateo']
 
 export const NIVEAUX = [
   { id: 'acquis', nom: 'Acquis', court: 'Acquis', points: 2, couleur: '#34c759' },

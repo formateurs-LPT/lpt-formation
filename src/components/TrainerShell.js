@@ -20,6 +20,8 @@ export const TRAINER_CATEGORIES = [
   { id: 'apprendre-lipto', label: 'Apprendre avec Lipto', Icon: IconRocket },
   // Réservé à Kevin et Quentin : masqué pour les autres (prop `masquer`)
   { id: 'tunnel-sav', label: 'Tunnel SAV', Icon: IconFlow },
+  // Réservé à Kevin et Mateo (ACCES_TEST_RETRAIT) : masqué pour les autres
+  { id: 'test-retrait', label: 'Test retrait', Icon: IconClipboard },
   { id: 'fiches-pratiques', label: 'Fiches pratiques', Icon: IconClipboard },
   { id: 'idees', label: 'Idées & remontées', Icon: IconHelpCircle },
 ]

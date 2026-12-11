@@ -29,6 +29,8 @@ import { chargerProjet, chargerEnLigne } from '@/lib/atelierSimulationApi'
 import { peutUtiliserAtelier } from '@/lib/atelierSimulation'
 import AtelierTunnelSav from './tunnelSav/AtelierTunnelSav'
 import { peutUtiliserTunnelSav } from '@/lib/tunnelSavApi'
+import AuditRetrait from './kevin/AuditRetrait'
+import { ACCES_TEST_RETRAIT } from '@/lib/auditRetraitData'
 import DemandesInterventionView from '@/components/DemandesInterventionView'
 import { getFormateurRatings } from '@/lib/formateurRatings'
 import TachesView from '@/components/TachesView'
@@ -1297,6 +1299,7 @@ const VIEW_TO_CATEGORY = {
   'atelier-lipto': 'atelier-lipto',
   'apprendre-lipto': 'apprendre-lipto',
   'tunnel-sav': 'tunnel-sav',
+  'test-retrait': 'test-retrait',
 }
 
 // Vue par défaut quand on clique directement sur une catégorie de la
@@ -1315,6 +1318,7 @@ const CATEGORY_LANDING = {
   'atelier-lipto': 'atelier-lipto',
   'apprendre-lipto': 'apprendre-lipto',
   'tunnel-sav': 'tunnel-sav',
+  'test-retrait': 'test-retrait',
 }
 
 // Petit sélecteur d'onglets interne à une catégorie (ex: Entrées ↔
@@ -1783,7 +1787,7 @@ export default function Dashboard({ pName, onLaunchModule, onOpenRoom, onOpenTv,
 
   const trainerPageProps = {
     setActiveView, inscriptionsPending, demandesInterventionPending, ideeCount,
-    masquer: peutUtiliserTunnelSav(pName) ? [] : ['tunnel-sav'],
+    masquer: [...(peutUtiliserTunnelSav(pName) ? [] : ['tunnel-sav']), ...(ACCES_TEST_RETRAIT.includes(getTrainerAvatarKey(pName)) ? [] : ['test-retrait'])],
   }
 
   const EVAL_TABS = [
@@ -1839,6 +1843,12 @@ export default function Dashboard({ pName, onLaunchModule, onOpenRoom, onOpenTv,
         {estKevin && <div style={{ marginTop: 40 }}><AuditFormateursReporting /></div>}
       </TrainerPage>
     )
+  }
+
+  // Test connaissance retrait (11/12) : même outil que dans l'espace de Kevin,
+  // ouvert à Kevin et Mateo. Plein écran, retour au dashboard.
+  if (activeView === 'test-retrait' && ACCES_TEST_RETRAIT.includes(getTrainerAvatarKey(pName))) {
+    return <AuditRetrait auteur={pName} retourLibelle="Tableau de bord" onRetour={() => setActiveView('home')} />
   }
 
   // Atelier tunnel SAV (27/11) : flux de l'app SAV en cartes, réservé à

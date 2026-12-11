@@ -11,6 +11,8 @@ import { AUDIT_RETRAIT_CLE, AUDIT_RETRAIT_MAGASIN, BLOCS, NIVEAUX, TOUS_LES_POIN
 
 const COULEURS = ['#5e5ce6', '#ff9f0a', '#30b0c7', '#34c759', '#ff375f', '#af52de', '#0a84ff']
 const nouvelId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
+// Kevin et Mateo partagent l'équipe (11/12) : chaque test garde le nom de qui l'a fait passer
+const prenomAuteur = (nom) => (nom || 'Kevin').trim().split(/\s+/)[0]
 const dateCourte = (iso) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
 const couleurScore = (pc) => pc == null ? '#c7c7cc' : pc >= 80 ? '#34c759' : pc >= 50 ? '#ff9f0a' : '#ff3b30'
 
@@ -32,7 +34,7 @@ function Anneau({ pc, taille = 56, epais = 6 }) {
   )
 }
 
-export default function AuditRetrait({ onRetour, auteur }) {
+export default function AuditRetrait({ onRetour, auteur, retourLibelle = 'Applications' }) {
   const [etat, setEtat] = useState(null)
   const [erreur, setErreur] = useState(false)
   const [enCours, setEnCours] = useState(null) // id du test ouvert
@@ -96,14 +98,14 @@ export default function AuditRetrait({ onRetour, auteur }) {
   return (
     <div className="ar"><style>{CSS}</style>
       {erreur ? (
-        <div className="ar-page"><button className="ar-lien" onClick={onRetour}>‹ Applications</button><div className="ar-vide"><span>⚠️</span><b>Impossible de charger les tests</b>Vérifie la connexion internet, puis recharge la page.</div></div>
+        <div className="ar-page"><button className="ar-lien" onClick={onRetour}>‹ {retourLibelle}</button><div className="ar-vide"><span>⚠️</span><b>Impossible de charger les tests</b>Vérifie la connexion internet, puis recharge la page.</div></div>
       ) : !etat ? (
         <div className="ar-page"><div className="ar-vide">Chargement…</div></div>
       ) : test ? (
         <Passation test={test} collab={etat.equipe.find(c => c.id === test.collab)} enreg={enreg}
           onMaj={(f) => majTest(test.id, f)} onFermer={() => setEnCours(null)} />
       ) : (
-        <Equipe etat={etat} enreg={enreg} onRetour={onRetour} onAjouter={ajouterCollab} onRetirer={retirerCollab}
+        <Equipe etat={etat} enreg={enreg} onRetour={onRetour} retourLibelle={retourLibelle} onAjouter={ajouterCollab} onRetirer={retirerCollab}
           onNouveau={nouveauTest} onOuvrir={setEnCours} onSupprimer={supprimerTest} />
       )}
     </div>
@@ -115,7 +117,7 @@ function Enregistrement({ enreg }) {
 }
 
 // ── Accueil : l'équipe, le dernier score de chacun, l'historique ──
-function Equipe({ etat, enreg, onRetour, onAjouter, onRetirer, onNouveau, onOuvrir, onSupprimer }) {
+function Equipe({ etat, enreg, onRetour, retourLibelle, onAjouter, onRetirer, onNouveau, onOuvrir, onSupprimer }) {
   const [nom, setNom] = useState('')
   const testsDe = (id) => Object.values(etat.tests).filter(t => t.collab === id).sort((a, b) => b.date.localeCompare(a.date))
   const finis = Object.values(etat.tests).filter(t => t.fini && etat.equipe.some(c => c.id === t.collab))
@@ -129,7 +131,7 @@ function Equipe({ etat, enreg, onRetour, onAjouter, onRetirer, onNouveau, onOuvr
   const ajouter = (e) => { e.preventDefault(); if (nom.trim()) { onAjouter(nom); setNom('') } }
   return (
     <div className="ar-page">
-      <div className="ar-barre"><button className="ar-lien" onClick={onRetour}>‹ Applications</button><Enregistrement enreg={enreg} /></div>
+      <div className="ar-barre"><button className="ar-lien" onClick={onRetour}>‹ {retourLibelle}</button><Enregistrement enreg={enreg} /></div>
       <div className="ar-tag">Équipe retrait · {AUDIT_RETRAIT_MAGASIN}</div>
       <h1>Test connaissance retrait</h1>
       <p className="ar-sub">Trame du retrait, connaissances, conformité des corrections et garanties : {TOUS_LES_POINTS.length} points à vérifier avec chaque collaborateur.</p>
@@ -173,7 +175,7 @@ function Equipe({ etat, enreg, onRetour, onAjouter, onRetirer, onNouveau, onOuvr
                   <summary>Historique · {tests.length} test{tests.length > 1 ? 's' : ''}</summary>
                   {tests.map(t => { const pc = scoreTest(t.notes).pc; return (
                     <div key={t.id} className="ar-ligne">
-                      <button className="ar-lien" onClick={() => onOuvrir(t.id)}>{dateCourte(t.date)}{t.fini ? '' : ' · en cours'}</button>
+                      <button className="ar-lien" onClick={() => onOuvrir(t.id)}>{dateCourte(t.date)}{t.auteur ? ` · ${prenomAuteur(t.auteur)}` : ''}{t.fini ? '' : ' · en cours'}</button>
                       <span style={{ color: couleurScore(pc) }}>{pc == null ? '–' : `${pc} %`}</span>
                       <button className="ar-x" title="Supprimer ce test" onClick={() => { if (confirm(`Supprimer le test de ${c.nom} du ${dateCourte(t.date)} ?`)) onSupprimer(t.id) }}>✕</button>
                     </div>
@@ -310,7 +312,7 @@ function Bilan({ test, onMaj, onFermer, onAller }) {
         </>
       )}
       {manquants.length > 0 && <p className="ar-note">Points non notés : {manquants.map(p => p.titre).join(', ')}. Ils ne comptent pas dans le score.</p>}
-      <div className="ar-rub"><h3>Mot de Kevin</h3></div>
+      <div className="ar-rub"><h3>Mot de {prenomAuteur(test.auteur)}</h3></div>
       <textarea className="ar-com grand" value={test.mot || ''} onChange={e => onMaj(t => ({ ...t, mot: e.target.value }))} placeholder="Ce qui va bien, ce qu’il doit travailler, ce qu’on revoit ensemble…" rows={4} maxLength={1500} />
       <div className="ar-suite">
         <button className="ar-bouton gris" onClick={() => onAller(BLOCS.length - 1)}>‹ {BLOCS[BLOCS.length - 1].titre}</button>
