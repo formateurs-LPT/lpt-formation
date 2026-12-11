@@ -127,6 +127,7 @@ const SVG = {
   supervision: <><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></>,
   hardware: <><rect x="4" y="5" width="16" height="11" rx="1.5" /><path d="M2 19h20" /></>,
   suivi: <><path d="M4 5h16v14H4z" /><path d="M8 10l2.5 2.5L16 7" /><path d="M8 16h8" /></>,
+  granit: <><path d="M3 19l6-10 4 6 2.5-3.5L21 19z" /><path d="M9 9l1.5 4" /></>,
   people: <><circle cx="9" cy="8" r="3.2" /><path d="M3 20c.6-3.4 3-5.5 6-5.5s5.4 2.1 6 5.5" /><path d="M16 4.8a3.2 3.2 0 0 1 0 6.4M18 14.8c1.6.7 2.7 2.4 3 5.2" /></>,
 }
 
@@ -158,6 +159,7 @@ const GROUPES = [
     { nom: 'Supervision', desc: 'Vue d’ensemble du réseau', url: 'https://supervision.lunettes.com/', i: 'supervision', c: '#636366' },
     { nom: 'People', desc: 'Équipes et collaborateurs', url: 'https://people.lunettes.com/', i: 'people', c: '#af52de' },
     { nom: 'Formation', desc: 'Parcours et sessions de formation', url: 'https://formation.lunettes.com/', i: 'formation', c: '#0a84ff' },
+    { nom: 'Granit', desc: 'Plateforme Granit', url: 'https://app.getgranit.ai/login?next=%2F', i: 'granit', c: '#48484a' },
   ] },
 ]
 
