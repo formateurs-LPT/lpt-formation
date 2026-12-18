@@ -2,7 +2,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import Image from 'next/image'
-import { sbSelect, sbUpdate, sbDelete, getSharedState, parseSessionHistorySummary, getRuntimeSessionCode, SESSION_CODE, getActiveSessionCode, compterReponsesPrecedentes, effacerReponsesPrecedentes } from '@/lib/supabase'
+import { sbSelect, sbUpdate, sbDelete, getSharedState, parseSessionHistorySummary, getRuntimeSessionCode, SESSION_CODE, getActiveSessionCode } from '@/lib/supabase'
 import StoreFollowupView from './StoreFollowupView'
 import OnboardingView from './OnboardingView'
 import OnboardingViewBelgique from './OnboardingViewBelgique'
@@ -24,7 +24,7 @@ import AuditFormateursView from './AuditFormateursView'
 import AuditFormateursReporting from './AuditFormateursReporting'
 import AtelierSimulation from './atelier/AtelierSimulation'
 import ApprendreAvecLipto, { PAYS as PAYS_LIPTO, MODES as MODES_LIPTO } from './apprendre/ApprendreAvecLipto'
-import AtelierApercu, { demarrerSeance } from './atelier/AtelierApercu'
+import AtelierApercu, { demarrerSeance, nouvelleSeanceLipto } from './atelier/AtelierApercu'
 import { chargerProjet, chargerEnLigne } from '@/lib/atelierSimulationApi'
 import { peutUtiliserAtelier } from '@/lib/atelierSimulation'
 import AtelierTunnelSav from './tunnelSav/AtelierTunnelSav'
@@ -1404,13 +1404,10 @@ export default function Dashboard({ pName, onLaunchModule, onOpenRoom, onOpenTv,
         onToast('Aucune salle ouverte : la simulation se joue sur votre écran seulement.')
         return setSimulationLipto({ projet, jeu: { mode, etiquette } })
       }
-      const seance = { sessionCode: salle, moduleId: `lipto-${s.id}`, partie: Date.now().toString(36) }
-      // Une partie précédente de ce jeu dans la salle : on repart d'une partie vierge
-      const avant = await compterReponsesPrecedentes(seance.sessionCode, seance.moduleId).catch(() => ({ reponses: 0 }))
-      if (avant.reponses > 0) {
-        if (!window.confirm(`Réinitialiser les résultats ?\n\nUne partie précédente de « ${s.titre} » a déjà ${avant.reponses} réponse(s) dans cette salle. Elles seront effacées pour commencer une partie vierge.`)) return
-        await effacerReponsesPrecedentes(seance.sessionCode, seance.moduleId)
-      }
+      // Chaque partie a ses propres réponses (retour de Thomas, 18/12) : lancer
+      // un autre scénario de la même tuile n'efface plus les parties déjà
+      // jouées, chaque simulation garde ses réponses et sa note par collaborateur.
+      const seance = nouvelleSeanceLipto(salle, s.id)
       await demarrerSeance(seance)
       setSimulationLipto({ projet, jeu: { mode, seance, etiquette } })
     } catch {

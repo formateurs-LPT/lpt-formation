@@ -26,12 +26,12 @@ export default function AtelierApercu({ projet, depart, onFermer, onEditer, jeu 
   const [historique, setHistorique] = useState([])
   // En formation (jeu.seance) : chaque question jouée reçoit un numéro
   // (question_idx des réponses des téléphones)
-  const seance = jeu?.seance || null
+  const [seance, setSeance] = useState(jeu?.seance || null)
   const modeScore = jeu?.mode === 'score'
   const numeroQ = useRef(0)
   // Numéro de partie : change à chaque « Recommencer », pour que les
   // téléphones repartent d'une partie vierge
-  const [partie, setPartie] = useState(seance?.partie || '')
+  const [partie, setPartie] = useState(jeu?.seance?.partie || '')
   // Liste des réponses des téléphones ouverte ou repliée (gardé d'une question à l'autre)
   const [voirReponses, setVoirReponses] = useState(true)
 
@@ -68,9 +68,13 @@ export default function AtelierApercu({ projet, depart, onFermer, onEditer, jeu 
   const retour = () => { const h = [...historique]; const p = h.pop(); setHistorique(h); if (p) setEtat(p) }
   const recommencer = async () => {
     if (seance) {
-      if (!window.confirm(`Réinitialiser les résultats et recommencer une partie vierge ?\n\nLes réponses des collaborateurs à cette partie seront effacées${modeScore ? ', ainsi que le classement' : ''}.`)) return
-      await effacerReponsesPrecedentes(seance.sessionCode, seance.moduleId).catch(() => {})
-      setPartie(Date.now().toString(36))
+      // Nouvelle partie (18/12) : ses propres réponses ; la partie terminée garde
+      // les siennes et sa note (mode score). En mode libre, rien n'est gardé.
+      if (!modeScore) await effacerReponsesPrecedentes(seance.sessionCode, seance.moduleId).catch(() => {})
+      const suivante = nouvelleSeanceLipto(seance.sessionCode, seance.tuile || seance.moduleId.replace(/^lipto-/, '').split('~')[0])
+      await demarrerSeance(suivante).catch(() => {})
+      setSeance(suivante)
+      setPartie(suivante.partie)
     }
     numeroQ.current = 0
     setHistorique([]); setEtat({ id: null, etape: 'scene', manque: null })
@@ -186,6 +190,11 @@ export default function AtelierApercu({ projet, depart, onFermer, onEditer, jeu 
 // ── En formation (03/12) : le jeu passe sur le diffuseur et les téléphones ──
 // Démarrage : le module de la salle devient « lipto-<simulation> » ; le
 // diffuseur et les téléphones affichent alors lipto_jeu (état partagé).
+// Une partie = un module_id à elle : « lipto-<tuile>~<partie> » (18/12)
+export function nouvelleSeanceLipto(salle, tuile) {
+  const partie = Date.now().toString(36)
+  return { sessionCode: salle, moduleId: `lipto-${tuile}~${partie}`, tuile, partie }
+}
 export async function demarrerSeance(seance) {
   await noterDansJournal(seance.sessionCode, seance.moduleId, { tv_screen: null, quiz_show_correction: false, lipto_jeu: null }).catch(() => {})
   await sbUpdate('sessions', { active_module: seance.moduleId, module_page: 1 }, `code=eq.${encodeURIComponent(seance.sessionCode)}`)

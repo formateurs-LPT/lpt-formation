@@ -7,8 +7,7 @@
 // qui a répondu ; en mode libre, elles sont effacées quand le jeu se ferme.
 import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
-import { sbSelect, getParticipantSessionCode } from '@/lib/supabase'
-import { saveModuleQuizAnswer } from '@/lib/formationSave'
+import { sbSelect, getParticipantSessionCode, envoyerReponseJeu } from '@/lib/supabase'
 import { useThemeTel } from '@/lib/themeTelephone'
 import { reglage, qcmMultiple } from '@/lib/atelierSimulation'
 import { verdict, aRepondu, melange, choixQcm, fr, lireReponse, bonneReponse, titreCase, tempsQuestion, useChrono, formatChrono } from '@/components/atelier/AtelierApercu'
@@ -90,7 +89,7 @@ function Question({ t, jeu, c, q, fin, correction, pName, moduleId }) {
   const [mien, setMien] = useMaReponse({ jeu, q, pName, moduleId, suivre: correction })
   const [rep, setRep] = useState(null)
   const [envoi, setEnvoi] = useState(false)
-  const [erreur, setErreur] = useState(false)
+  const [erreur, setErreur] = useState(false) // false, ou le code de l'échec
   const temps = tempsQuestion(c)
   const restant = useChrono(fin, temps)
   const ecoule = restant === 0
@@ -102,11 +101,14 @@ function Question({ t, jeu, c, q, fin, correction, pName, moduleId }) {
     if (!aRepondu(c, r) && !(force && aDebute(r))) return
     const v = verdict(c, r) || 'faux'
     setEnvoi(true); setErreur(false)
-    const ok = await saveModuleQuizAnswer({
-      sessionCode: getParticipantSessionCode(), moduleId, questionIdx: q, collaborateur: (pName || '').trim(),
-      answerIdx: choixQcm(r)[0] ?? -1, isCorrect: v === 'juste', answer: JSON.stringify({ rep: r, verdict: v }),
-    }).catch(() => false)
-    if (!ok) { setErreur(true); setEnvoi(false); return }
+    const salle = getParticipantSessionCode(), nom = (pName || '').trim()
+    const res = !salle || !nom || !moduleId
+      ? { ok: false, code: 'salle' }
+      : await envoyerReponseJeu({
+        session_code: salle, module_id: moduleId, question_idx: q, collaborateur: nom,
+        answer_idx: choixQcm(r)[0] ?? -1, is_correct: v === 'juste', answer: JSON.stringify({ rep: r, verdict: v }),
+      }).catch(() => ({ ok: false, code: 0 }))
+    if (!res.ok) { setErreur(res.code); setEnvoi(false); return }
     setMien({ chargee: true, rep: r, verdict: v, juste: v === 'juste' })
     setEnvoi(false)
   }
@@ -152,7 +154,12 @@ function Question({ t, jeu, c, q, fin, correction, pName, moduleId }) {
       <ChronoTel t={t} restant={restant} temps={temps} />
       <Surtitre t={t}>Question</Surtitre>
       <div style={{ marginTop: 8 }}>{entete}</div>
-      {erreur && <div style={{ border: `1px solid ${t.rouge}`, color: t.rouge, borderRadius: 12, padding: '10px 14px', marginTop: 12, fontSize: 14, textAlign: 'center' }}>Envoi impossible. Réessaie ou préviens le formateur.</div>}
+      {erreur !== false && (
+        <div style={{ border: `1px solid ${t.rouge}`, color: t.rouge, borderRadius: 12, padding: '10px 14px', marginTop: 12, fontSize: 14, textAlign: 'center' }}>
+          Envoi impossible. Réessaie ou préviens le formateur.
+          <div style={{ fontSize: 11, opacity: 0.75, marginTop: 4 }}>{erreur === 0 ? 'Connexion internet coupée' : erreur === 'salle' ? 'Téléphone déconnecté de la salle : rescanne le QR code' : `Code ${erreur}`}</div>
+        </div>
+      )}
       <div style={{ marginTop: 14 }}>
         <Saisie t={t} c={c} rep={rep} setRep={setRep} envoyer={envoyer} envoi={envoi} />
       </div>

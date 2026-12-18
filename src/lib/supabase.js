@@ -679,6 +679,42 @@ export async function compterReponsesPrecedentes(roomCode, moduleId) {
   return { reponses: (lignes || []).length, formes: new Set((lignes || []).map(r => r.collaborateur)).size }
 }
 
+// Réponse d'un téléphone pendant un jeu Lipto (retour de Thomas, 18/12 :
+// « Envoi impossible » au hasard). La salle existe déjà (le formateur l'a
+// ouverte) : une seule requête, au lieu de deux (session + réponse). Sur un
+// réseau de magasin instable, jusqu'à 4 essais, 8 s maximum chacun. Si
+// l'upsert est refusé (contrainte absente…), repli : effacer puis insérer.
+// Renvoie { ok, code } : code = statut HTTP, 0 = pas de réseau.
+export async function envoyerReponseJeu(payload) {
+  const cle = `session_code=eq.${encodeURIComponent(payload.session_code)}&module_id=eq.${encodeURIComponent(payload.module_id)}&question_idx=eq.${payload.question_idx}&collaborateur=eq.${encodeURIComponent(payload.collaborateur)}`
+  const url = `${SB_URL}/rest/v1/quiz_answers?on_conflict=session_code,module_id,question_idx,collaborateur`
+  let code = 0
+  for (let essai = 0; essai < 4; essai++) {
+    if (essai) await new Promise(r => setTimeout(r, 800 * essai))
+    const ctrl = new AbortController()
+    const minuteur = setTimeout(() => ctrl.abort(), 8000)
+    try {
+      const r = await fetch(url, { method: 'POST', headers: { ...sbHeaders(), Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(payload), signal: ctrl.signal })
+      if (r.ok) return { ok: true, code: r.status }
+      code = r.status
+      const err = await r.json().catch(() => ({}))
+      console.error('[envoyerReponseJeu]', code, err?.message || err?.code || err)
+      if (code >= 500 || code === 429 || code === 408) continue
+      // Refus définitif de l'upsert : repli effacer + insérer
+      await fetch(`${SB_URL}/rest/v1/quiz_answers?${cle}`, { method: 'DELETE', headers: sbHeaders() }).catch(() => null)
+      const r2 = await fetch(`${SB_URL}/rest/v1/quiz_answers`, { method: 'POST', headers: { ...sbHeaders(), Prefer: 'return=minimal' }, body: JSON.stringify(payload) }).catch(() => null)
+      if (r2?.ok) return { ok: true, code: r2.status }
+      return { ok: false, code: r2?.status ?? code }
+    } catch (e) {
+      code = 0
+      console.error('[envoyerReponseJeu] réseau', e?.name || e)
+    } finally {
+      clearTimeout(minuteur)
+    }
+  }
+  return { ok: false, code }
+}
+
 export async function effacerReponsesPrecedentes(roomCode, moduleId) {
   const code = encodeURIComponent(roomCode)
   await Promise.all([
