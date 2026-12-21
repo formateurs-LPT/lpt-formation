@@ -128,6 +128,7 @@ const SVG = {
   hardware: <><rect x="4" y="5" width="16" height="11" rx="1.5" /><path d="M2 19h20" /></>,
   suivi: <><path d="M4 5h16v14H4z" /><path d="M8 10l2.5 2.5L16 7" /><path d="M8 16h8" /></>,
   granit: <><path d="M3 19l6-10 4 6 2.5-3.5L21 19z" /><path d="M9 9l1.5 4" /></>,
+  stock: <><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" /><path d="M4 7.5l8 4.5 8-4.5" /><path d="M12 12v9" /></>,
   people: <><circle cx="9" cy="8" r="3.2" /><path d="M3 20c.6-3.4 3-5.5 6-5.5s5.4 2.1 6 5.5" /><path d="M16 4.8a3.2 3.2 0 0 1 0 6.4M18 14.8c1.6.7 2.7 2.4 3 5.2" /></>,
 }
 
@@ -149,6 +150,7 @@ const GROUPES = [
   ] },
   { titre: 'Logistique', apps: [
     { nom: 'Ship', desc: 'Expéditions et suivi des envois', url: 'https://ship.lunettes.com/', i: 'ship', c: '#a2845e' },
+    { nom: 'Stock', desc: 'Stock des magasins (verres)', url: 'https://stock.lunettes.com/#magasin=75_TURBIGO&type=verres', i: 'stock', c: '#ffcc00' },
     { nom: 'Suivi verre fabrication', desc: 'Verres externes, de B95 au magasin', url: 'https://suivi.lunettes.com/', i: 'suivi', c: '#5ac8fa' },
     { nom: 'Planning', desc: 'Plannings des équipes', url: 'https://planning.lunettes.com/login?return_to=%2F', i: 'planning', c: '#ff3b30' },
     { nom: 'Fournitures', desc: 'Commandes de fournitures Beauchamps', url: 'https://fournitures.lunettes.com/', i: 'fournitures', c: '#ff9f0a' },
