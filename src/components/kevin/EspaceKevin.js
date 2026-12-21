@@ -9,7 +9,7 @@ import { useEffect, useState } from 'react'
 import { sbSelect } from '@/lib/supabase'
 import { MODULE_DATA } from '@/lib/modulesData'
 import { trainerLoginFromDisplayName } from '@/lib/sessionRoom'
-import { chargerSemaine, debutSemaine, debutJour, compteRenduOuvert, recapOuvert, rapportsVerifies, HEURE_COMPTE_RENDU, HEURE_RAPPORTS } from '@/lib/semaineFormateurs'
+import { chargerSemaine, debutSemaine, debutJour, compteRenduOuvert, recapOuvert, etatRapports, jourRecap, jourRapports, semaineSpeciale, HEURE_COMPTE_RENDU, HEURE_RAPPORTS } from '@/lib/semaineFormateurs'
 
 export const estKevin = (nom) => trainerLoginFromDisplayName(nom) === 'kevin'
 
@@ -206,7 +206,9 @@ export function AppsKevin({ onAccueil, onOutil }) {
   const semaine = useSemaine()
   const [fenetre, setFenetre] = useState(null) // { f, jour } ; jour null = récap de la semaine
   const aujourdhui = new Date(); aujourdhui.setHours(0, 0, 0, 0)
-  const lundi17h = rapportsVerifies()
+  const rapports = etatRapports()
+  const lundi17h = rapports === 'verifie'
+  const recapJour = jourRecap()
   return (
     <div className="ek"><style>{CSS}</style>
       <div className="ek-in">
@@ -240,14 +242,14 @@ export function AppsKevin({ onAccueil, onOutil }) {
                       {j.jour === aujourdhui.getTime() ? 'Aujourd’hui' : jourChip(j.jour)}{ouvert ? '' : ` · ${HEURE_COMPTE_RENDU} h`}
                     </button>
                   })}
-                  <button className="ek-chip fort" disabled={!recapOuvert()} title={recapOuvert() ? 'Récap de la semaine' : `Disponible vendredi à ${HEURE_COMPTE_RENDU} h`} onClick={() => setFenetre({ f, jour: null })}>
-                    Récap de la semaine{recapOuvert() ? '' : ` · ven. ${HEURE_COMPTE_RENDU} h`}
+                  <button className="ek-chip fort" disabled={!recapOuvert()} title={recapOuvert() ? 'Récap de la semaine' : `Disponible ${recapJour} à ${HEURE_COMPTE_RENDU} h`} onClick={() => setFenetre({ f, jour: null })}>
+                    Récap de la semaine{recapOuvert() ? '' : ` · ${recapJour.slice(0, 3)}. ${HEURE_COMPTE_RENDU} h`}
                   </button>
                 </div>
                 <div className="ek-quiz3">
                   {f.quiz.map(q => <span key={q.cle} className={q.fait ? 'ok' : ''}>{q.fait ? '✓' : '○'} {q.nom.replace('Quiz ', '')}</span>)}
                 </div>
-                {aujourdhui.getDay() === 1 && (
+                {rapports && (
                   lundi17h
                     ? <div className={`ek-rapports ${tous ? 'vert' : 'rouge'}`}>{tous ? '✓ Rapports envoyés' : '✗ Rapports non envoyés'} · {f.rapports.envoyes.length} / {f.formes.length}</div>
                     : <div className="ek-rapports attente">Rapports de la semaine : vérification à {HEURE_RAPPORTS} h</div>
@@ -334,7 +336,7 @@ export function AppsKevin({ onAccueil, onOutil }) {
           ))}
         </div>
         {fenetre && <FenetreCompteRendu f={fenetre.f} jour={fenetre.jour} onFermer={() => setFenetre(null)} />}
-        <div className="ek-note">Comptes rendus : chaque journée à partir de {HEURE_COMPTE_RENDU} h, le récap de la semaine le vendredi à {HEURE_COMPTE_RENDU} h, les rapports aux managers vérifiés le lundi à {HEURE_RAPPORTS} h ; nouvelle semaine le mardi matin. Le temps par module est compté à partir de son lancement par le formateur. Une lecture toutes les 30 s, seulement quand cette page est affichée.</div>
+        <div className="ek-note">Comptes rendus : chaque journée à partir de {HEURE_COMPTE_RENDU} h, le récap de la semaine le {recapJour} à {HEURE_COMPTE_RENDU} h, les rapports aux managers vérifiés le {jourRapports()} à {HEURE_RAPPORTS} h ; {semaineSpeciale() ? 'semaine de Noël : formation du lundi au jeudi.' : 'nouvelle semaine le mardi matin.'} Le temps par module est compté à partir de son lancement par le formateur. Une lecture toutes les 30 s, seulement quand cette page est affichée.</div>
       </div>
     </div>
   )

@@ -16,21 +16,61 @@ export const QUIZ_JOURS = [
   { cle: 'j3', nom: 'Quiz Jour 3', ids: ['quiz-final', 'quiz-final-belgique'] },
 ]
 
-// Mardi 0 h de la semaine en cours (le lundi appartient encore à la semaine passée)
+// Semaines spéciales (21/12, Noël) : formation du lundi au jeudi. La semaine
+// commence alors le lundi 0 h, le récap s'ouvre le jeudi à 19 h et les
+// rapports sont vérifiés le vendredi à 17 h. Dates = lundis.
+export const SEMAINES_SPECIALES = ['2026-12-21', '2026-12-28']
+const lundiSpecial = (maintenant) => {
+  for (const iso of SEMAINES_SPECIALES) {
+    const [y, m, j] = iso.split('-').map(Number)
+    const debut = new Date(y, m - 1, j)
+    const fin = new Date(y, m - 1, j + 7)
+    if (maintenant >= debut && maintenant < fin) return debut
+  }
+  return null
+}
+export const semaineSpeciale = (maintenant = new Date()) => !!lundiSpecial(maintenant)
+
+// Mardi 0 h de la semaine en cours (le lundi appartient encore à la semaine passée),
+// sauf semaine spéciale (lundi 0 h)
 export function debutSemaine(maintenant = new Date()) {
+  const special = lundiSpecial(maintenant)
+  if (special) return special
   const d = new Date(maintenant); d.setHours(0, 0, 0, 0)
   const recul = (d.getDay() + 5) % 7 // mardi → 0, mercredi → 1, … lundi → 6
   d.setDate(d.getDate() - recul)
+  // Lundi qui suit une semaine spéciale : la semaine passée est déjà finie
+  const veille = new Date(d); veille.setDate(veille.getDate() - 1)
+  const avant = lundiSpecial(veille)
+  if (avant) { const fin = new Date(avant); fin.setDate(fin.getDate() + 7); if (fin > d) return fin }
   return d
 }
 export const debutJour = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime() }
 const isoJour = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-// Le récap de la semaine s'ouvre le vendredi à 19 h (et reste ouvert jusqu'au lundi soir)
+// Le récap de la semaine s'ouvre le vendredi à 19 h (et reste ouvert jusqu'au lundi soir) ;
+// semaine spéciale : le jeudi à 19 h
 export function recapOuvert(maintenant = new Date()) {
   const j = maintenant.getDay()
+  if (semaineSpeciale(maintenant)) return j === 5 || j === 6 || j === 0 || (j === 4 && maintenant.getHours() >= HEURE_COMPTE_RENDU)
+  // Lundi qui suit une semaine spéciale : la nouvelle semaine vient de commencer
+  if (debutSemaine(maintenant).getDay() === 1) return false
   return j === 6 || j === 0 || j === 1 || (j === 5 && maintenant.getHours() >= HEURE_COMPTE_RENDU)
 }
-export const rapportsVerifies = (maintenant = new Date()) => maintenant.getDay() === 1 && maintenant.getHours() >= HEURE_RAPPORTS
+export const jourRecap = (maintenant = new Date()) => semaineSpeciale(maintenant) ? 'jeudi' : 'vendredi'
+// Rapports aux managers : vérifiés le lundi à 17 h ; semaine spéciale : le vendredi
+// à 17 h (et le week-end). null = rien à afficher ce jour-là, sinon 'attente' ou 'verifie'
+export function etatRapports(maintenant = new Date()) {
+  const j = maintenant.getDay()
+  const special = semaineSpeciale(maintenant)
+  const jour = special ? 5 : 1
+  if (special && (j === 6 || j === 0)) return 'verifie'
+  if (j !== jour) return null
+  // Le lundi qui suit une semaine spéciale, ses rapports ont déjà été vérifiés
+  if (!special && debutSemaine(maintenant).getDay() === 1) return null
+  return maintenant.getHours() >= HEURE_RAPPORTS ? 'verifie' : 'attente'
+}
+export const jourRapports = (maintenant = new Date()) => semaineSpeciale(maintenant) ? 'vendredi' : 'lundi'
+export const rapportsVerifies = (maintenant = new Date()) => etatRapports(maintenant) === 'verifie'
 export const compteRenduOuvert = (jour, maintenant = new Date()) =>
   jour < debutJour(maintenant) || maintenant.getHours() >= HEURE_COMPTE_RENDU
 
@@ -40,7 +80,8 @@ export async function chargerSemaine(maintenant = new Date()) {
   // Salles rattachées à un formateur, ouvertes au plus tôt le dimanche d'avant
   // (une salle ouverte le lundi pour préparer la semaine en fait partie)
   const depuis = new Date(debut - 2 * JOUR).toISOString()
-  const lundi = isoJour(new Date(debut - JOUR)) // week_date des rapports de cette semaine
+  // week_date des rapports de cette semaine (lundi de la semaine où ils sont écrits)
+  const lundi = isoJour(new Date(debutSemaine(maintenant).getDay() === 1 ? debut : debut - JOUR))
   const [sessions, archives, rapports] = await Promise.all([
     sbSelect('sessions', `label=not.is.null&room_type=neq.test&created_at=gte.${depuis}&select=code,label,room_type,status,created_at`),
     sbSelect('session_history', `session_date=gte.${depuis}&select=trainer_name,participants,code:quiz_results->>room_code,label:quiz_results->>label,type:quiz_results->>room_type,answers:quiz_results->answers,journal:quiz_results->room_state->journal_modules,active_time:quiz_results->room_state->active_time`),
