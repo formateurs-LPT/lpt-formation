@@ -157,7 +157,7 @@ function CoursPage({ page, pName, onPrev, onNext, onBack, isFirst, isLast, pageI
           {isLast ? (
             quizLaunched
               ? <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: isMobile ? 2 : undefined }}><span style={{ color: '#4ade80', fontWeight: 700, fontSize: 13 }}>✓ Quiz envoyé</span><button onClick={onBack} style={{ background: 'rgba(255,80,80,0.15)', border: '1px solid rgba(255,80,80,0.35)', color: '#ff6b6b', padding: isMobile ? '16px 0' : '12px 24px', borderRadius: 12, fontSize: isMobile ? 16 : 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', flex: isMobile ? 1 : undefined }}>Terminer →</button></div>
-              : <button onClick={onLaunchQuiz} style={{ background: `linear-gradient(135deg, ${ACCENT}, #9f67fa)`, border: 'none', color: '#fff', padding: isMobile ? '16px 0' : '12px 32px', borderRadius: 12, fontSize: isMobile ? 16 : 15, fontWeight: 700, cursor: 'pointer', boxShadow: `0 6px 24px ${ACCENT}50`, fontFamily: 'inherit', flex: isMobile ? 2 : undefined, textAlign: 'center' }}>🏆 Quiz final →</button>
+              : <button onClick={onLaunchQuiz} style={{ background: `linear-gradient(135deg, ${ACCENT}, #9f67fa)`, border: 'none', color: '#fff', padding: isMobile ? '16px 0' : '12px 32px', borderRadius: 12, fontSize: isMobile ? 16 : 15, fontWeight: 700, cursor: 'pointer', boxShadow: `0 6px 24px ${ACCENT}50`, fontFamily: 'inherit', flex: isMobile ? 2 : undefined, textAlign: 'center' }}>✓ Terminer le module</button>
           ) : (
             <button onClick={onNext} style={{ background: `linear-gradient(135deg, ${ACCENT}, #9f67fa)`, border: 'none', color: '#fff', padding: isMobile ? '16px 0' : '12px 32px', borderRadius: 12, fontSize: isMobile ? 16 : 15, fontWeight: 700, cursor: 'pointer', boxShadow: `0 6px 24px ${ACCENT}50`, fontFamily: 'inherit', flex: isMobile ? 2 : undefined, textAlign: 'center' }}>Suivant →</button>
           )}
@@ -271,7 +271,7 @@ function AnatomieTrainerPage({ page, pName, onPrev, onNext, onBack, isFirst, isL
           {isLast ? (
             quizLaunched
               ? <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: isMobile ? 2 : undefined }}><span style={{ color: '#4ade80', fontWeight: 700, fontSize: 13 }}>✓ Quiz envoyé</span><button onClick={onBack} style={{ background: 'rgba(255,80,80,0.15)', border: '1px solid rgba(255,80,80,0.35)', color: '#ff6b6b', padding: isMobile ? '16px 0' : '12px 24px', borderRadius: 12, fontSize: isMobile ? 16 : 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', flex: isMobile ? 1 : undefined }}>Terminer →</button></div>
-              : <button onClick={onLaunchQuiz} style={{ background: `linear-gradient(135deg, ${ACCENT}, #9f67fa)`, border: 'none', color: '#fff', padding: isMobile ? '16px 0' : '12px 32px', borderRadius: 12, fontSize: isMobile ? 16 : 15, fontWeight: 700, cursor: 'pointer', boxShadow: `0 6px 24px ${ACCENT}50`, fontFamily: 'inherit', flex: isMobile ? 2 : undefined, textAlign: 'center' }}>🏆 Quiz final →</button>
+              : <button onClick={onLaunchQuiz} style={{ background: `linear-gradient(135deg, ${ACCENT}, #9f67fa)`, border: 'none', color: '#fff', padding: isMobile ? '16px 0' : '12px 32px', borderRadius: 12, fontSize: isMobile ? 16 : 15, fontWeight: 700, cursor: 'pointer', boxShadow: `0 6px 24px ${ACCENT}50`, fontFamily: 'inherit', flex: isMobile ? 2 : undefined, textAlign: 'center' }}>✓ Terminer le module</button>
           ) : (
             <button onClick={onNext} style={{ background: `linear-gradient(135deg, ${ACCENT}, #9f67fa)`, border: 'none', color: '#fff', padding: isMobile ? '16px 0' : '12px 32px', borderRadius: 12, fontSize: isMobile ? 16 : 15, fontWeight: 700, cursor: 'pointer', boxShadow: `0 6px 24px ${ACCENT}50`, fontFamily: 'inherit', flex: isMobile ? 2 : undefined, textAlign: 'center' }}>Suivant →</button>
           )}
@@ -645,7 +645,7 @@ function JeuObjectionsPage({ page, pName, onPrev, onNext, onBack, isFirst, isLas
         {isLast
           ? quizLaunched
             ? <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}><span style={{ color: '#4ade80', fontWeight: 700, fontSize: 13 }}>✓ Quiz envoyé</span><button onClick={onBack} style={{ background: 'rgba(255,80,80,0.15)', border: '1px solid rgba(255,80,80,0.35)', color: '#ff6b6b', padding: '12px 24px', borderRadius: 12, fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>Terminer →</button></div>
-            : <button onClick={onLaunchQuiz} style={{ background: `linear-gradient(135deg, ${ACCENT}, #9f67fa)`, border: 'none', color: '#fff', padding: '12px 32px', borderRadius: 12, fontSize: 15, fontWeight: 700, cursor: 'pointer', boxShadow: `0 6px 24px ${ACCENT}50`, fontFamily: 'inherit' }}>🏆 Lancer le quiz final →</button>
+            : <button onClick={onLaunchQuiz} style={{ background: `linear-gradient(135deg, ${ACCENT}, #9f67fa)`, border: 'none', color: '#fff', padding: '12px 32px', borderRadius: 12, fontSize: 15, fontWeight: 700, cursor: 'pointer', boxShadow: `0 6px 24px ${ACCENT}50`, fontFamily: 'inherit' }}>✓ Terminer le module</button>
           : <button onClick={onNext} style={{ background: `linear-gradient(135deg, ${ACCENT}, #9f67fa)`, border: 'none', color: '#fff', padding: '12px 32px', borderRadius: 12, fontSize: 15, fontWeight: 700, cursor: 'pointer', boxShadow: `0 6px 24px ${ACCENT}50`, fontFamily: 'inherit' }}>Suivant →</button>
         }
       </div>
@@ -955,13 +955,9 @@ export default function ModuleProgressif({ pName, onBack }) {
     if (started) sbUpdate('sessions', { module_page: pageIndex }, 'code=eq.' + getActiveSessionCode()).catch(() => {})
   }, [pageIndex, started])
 
-  const handleLaunchQuiz = async () => {
-    await setSharedState({ quiz_show_correction: false }).catch(() => {})
-    await clearQuizStarts(getActiveSessionCode(), 'verre-progressif').catch(() => {})
-    await sbUpdate('sessions', { module_page: 100 }, 'code=eq.' + getActiveSessionCode())
-    setQuizQ(0)
-    setQuizLaunched(true)
-  }
+  // Quiz de fin de module retiré (22/12) : les seuls quiz sont les Quiz Jour 1,
+  // Jour 2 et Jour 3. Le dernier bouton termine le module.
+  const handleLaunchQuiz = async () => handleTerminate()
 
   const handleNextQuestion = async () => {
     const next = quizQ + 1

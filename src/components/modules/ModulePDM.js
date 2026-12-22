@@ -247,7 +247,7 @@ function ContentPage({ page, pName, onPrev, onNext, onBack, isFirst, isLast, pag
               cursor: 'pointer', transition: 'all .2s',
               boxShadow: '0 6px 24px rgba(245,158,11,0.5)',
               fontFamily: 'inherit', flex: isMobile ? 2 : undefined, textAlign: 'center',
-            }}>🧠 Lancer le quiz →</button>
+            }}>✓ Terminer le module</button>
           )
         ) : (
           <button onClick={onNext} style={{
@@ -816,13 +816,9 @@ export default function ModulePDM({ pName, onBack }) {
   const [quizQ, setQuizQ] = useState(0)
   const [showGroupResults, setShowGroupResults] = useState(false)
 
-  const handleLaunchQuiz = async () => {
-    await setSharedState({ quiz_show_correction: false }).catch(() => {})
-    await clearQuizStarts(getActiveSessionCode(), 'pdm').catch(() => {})
-    await sbUpdate('sessions', { module_page: 100 }, 'code=eq.' + getActiveSessionCode())
-    setQuizQ(0)
-    setQuizLaunched(true)
-  }
+  // Quiz de fin de module retiré (22/12) : les seuls quiz sont les Quiz Jour 1,
+  // Jour 2 et Jour 3. Le dernier bouton termine le module.
+  const handleLaunchQuiz = async () => handleTerminateModule()
 
   const handleNextQuestion = async () => {
     const next = quizQ + 1

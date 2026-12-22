@@ -203,7 +203,7 @@ function SAVPage({ page, onBack, onPrev, onNext, isFirst, isLast, pageIndex, tot
               </div>
             ) : (
               <button onClick={onLaunchQuiz} style={{ background: 'linear-gradient(135deg, #7c3aed, #9f67fa)', border: 'none', color: '#fff', padding: '11px 28px', borderRadius: 12, fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 6px 24px rgba(124,58,237,0.5)' }}>
-                🧠 Lancer le quiz →
+                ✓ Terminer le module
               </button>
             )
           ) : (
@@ -519,13 +519,9 @@ export default function ModuleRetraits({ pName, onBack, onTerminate }) {
     } catch { /* best-effort */ }
     onBack()
   }
-  const handleLaunchQuiz = async () => {
-    await setSharedState({ quiz_show_correction: false }).catch(() => {})
-    await clearQuizStarts(sc(), 'retraits').catch(() => {})
-    await sbUpdate('sessions', { active_module: 'retraits', module_page: 100 }, 'code=eq.' + sc())
-    setQuizQ(0)
-    setQuizLaunched(true)
-  }
+  // Quiz de fin de module retiré (22/12) : les seuls quiz sont les Quiz Jour 1,
+  // Jour 2 et Jour 3. Le dernier bouton termine le module.
+  const handleLaunchQuiz = async () => handleTerminate()
   const handleNextQuestion = async () => {
     const next = quizQ + 1
     await setSharedState({ quiz_show_correction: false }).catch(() => {})

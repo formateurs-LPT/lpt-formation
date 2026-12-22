@@ -428,6 +428,67 @@ function xpDuParcours(answerRows, categoryKey) {
   return { xp: bonnes * 10 + bonus, max }
 }
 
+// Chiffres du compte rendu (quiz J1/J2/J3 avec la moyenne du groupe, % par
+// thème, XP) recalculés depuis l'archive de la salle — pour les fiches de
+// l'historique enregistrées sans `rapport_donnees` (avant le 03/12). Lecture
+// seule : rien n'est réécrit dans la fiche (22/12, demande de Kevin).
+async function chiffresDepuisArchives(name, weekDate, categoryKey) {
+  if (!name || !weekDate) return null
+  const debut = new Date(`${weekDate}T00:00:00Z`).getTime()
+  const salles = (await archivesDuFormé(name)).filter(s => {
+    const t = new Date(s.session_date).getTime()
+    return t >= debut - 3 * 86400000 && t <= debut + 28 * 86400000 // salle archivée jusqu'à 4 semaines après
+  })
+  const parId = new Map()
+  for (const s of salles) for (const a of (s.answers || [])) parId.set(a.id ?? `${a.session_code}:${a.collaborateur}:${a.module_id}:${a.question_idx}`, a)
+  const lignes = [...parId.values()].filter(a => a.collaborateur && (a.question_idx ?? 0) < 100)
+  const parFormé = {}
+  for (const a of lignes) (parFormé[a.collaborateur] ||= []).push(a)
+  const mesLignes = parFormé[name]
+  if (!mesLignes?.length) return null
+
+  const belge = categoryKey === 'belgique'
+  const scoreQuiz = (rows, mid) => {
+    const q = {}
+    for (const r of rows) if (r.module_id === mid) q[r.question_idx] = r.is_correct
+    const repondues = Object.keys(q).length
+    if (!repondues) return null
+    const total = Math.max(longueurQuizAuMoment(mid, moduleDataPour(mid, belge)?.quiz?.length || 0, rows), repondues)
+    return { score: Object.values(q).filter(Boolean).length, total }
+  }
+  const parTheme = (rows) => {
+    const res = {}
+    const ajoute = (t, c, n) => { if (!t || !n) return; (res[t] ||= { c: 0, n: 0 }); res[t].c += c; res[t].n += n }
+    const vus = {}
+    for (const r of rows) vus[`${r.module_id}:${r.question_idx}`] = r
+    for (const r of Object.values(vus)) {
+      if (DIRECT_THEME_MODULES.has(r.module_id)) ajoute(r.module_id, r.is_correct ? 1 : 0, 1)
+      else if (TRANSVERSAL_MODULE_IDS.has(r.module_id)) ajoute(themeForAnswer(r.module_id, r.question_idx, r.created_at), r.is_correct ? 1 : 0, 1)
+    }
+    return res
+  }
+  const moy = (l) => l.length ? Math.round((l.reduce((a, b) => a + b, 0) / l.length) * 100) : null
+
+  const quiz = {}
+  for (const mid of [...quizDuParcours(categoryKey), 'simulation-accueil']) {
+    const moi = scoreQuiz(mesLignes, mid)
+    if (!moi) continue
+    const groupe = Object.values(parFormé).map(rows => scoreQuiz(rows, mid)).filter(Boolean).map(s => s.score / s.total)
+    quiz[mid] = { ...moi, groupe: moy(groupe) }
+  }
+  const groupeThemes = {}
+  for (const rows of Object.values(parFormé)) {
+    for (const [t, v] of Object.entries(parTheme(rows))) { (groupeThemes[t] ||= { c: 0, n: 0 }); groupeThemes[t].c += v.c; groupeThemes[t].n += v.n }
+  }
+  const themes = {}
+  for (const [t, v] of Object.entries(parTheme(mesLignes))) {
+    const g = groupeThemes[t]
+    themes[t] = { pct: Math.round((v.c / v.n) * 100), groupe: g?.n ? Math.round((g.c / g.n) * 100) : null }
+  }
+  const { xp, max } = xpDuParcours(mesLignes, categoryKey)
+  return { quiz, themes, xp, xp_max: max, source: 'archive' }
+}
+
 const RF_CSS = `
 .rf-plein { position: fixed; inset: 0; z-index: 300; background: #f5f5f7; overflow-y: auto; overscroll-behavior: contain; }
 .rf-plein-barre { position: sticky; top: 0; z-index: 30; height: 52px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 16px; background: rgba(255,255,255,.85); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-bottom: .5px solid rgba(0,0,0,.1); font: 600 15px -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif; color: #1d1d1f; }
@@ -2487,6 +2548,18 @@ function HistoriqueFiche({ record, autoEvalSnap, onBack }) {
   const catKey   = classifyMagasin(magasin) || 'province'
   const hasAE    = !!(autoEvalSnap?.auto_eval)
 
+  // Chiffres des quiz : ceux enregistrés dans la fiche, sinon recalculés
+  // depuis l'archive de la salle (fiches d'avant le 03/12)
+  const [rdArchive, setRdArchive] = useState(null)
+  useEffect(() => {
+    if (snap.rapport_donnees) return
+    let actif = true
+    chiffresDepuisArchives(record.collaborateur, record.week_date, catKey)
+      .then(rd => { if (actif) setRdArchive(rd) })
+      .catch(() => {})
+    return () => { actif = false }
+  }, [record.collaborateur, record.week_date, catKey, snap.rapport_donnees])
+
   const reportData = {
     collaborateur:      record.collaborateur,
     trainerName:        record.trainer_name,
@@ -2501,6 +2574,9 @@ function HistoriqueFiche({ record, autoEvalSnap, onBack }) {
     comprehensionNote:  snap.comprehension_note    || '',
     appreciation:       snap.appreciation          || null,
     commentaireLibre:   snap.commentaire_libre     || '',
+    rapportDonnees:     snap.rapport_donnees || rdArchive || null,
+    ponctualite:        snap.ponctualite           || null,
+    ponctualiteNote:    snap.ponctualite_note      || '',
     autoEval:           autoEvalSnap?.auto_eval     || null,
     pointsRank:         snap.points_rank            || null,
     pointsRankOf:       snap.points_rank_of         || null,
