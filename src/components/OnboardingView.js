@@ -163,6 +163,64 @@ const JOURNEES = (onLaunchModule, onLaunchPeerQuiz) => [
       },
     ],
   },
+  // Test de la nouvelle journée 2 (proposition de Valentine, 22/12) : tuile à
+  // part, le programme habituel ne change pas. Remboursement coupé en deux
+  // autour des parcours remboursés et de LPT Santé ; tuiles numérotées.
+  {
+    id: 'journee2-test',
+    numero: '🧪',
+    titre: 'Test journée 2',
+    sub: 'Nouvelle organisation (proposition de Valentine) · offres et remboursement',
+    modules: [
+      {
+        visual: 'emoji', icon: '🎯',
+        label: 'Jeu de questions',
+        sub: 'Les formés s\'interrogent entre eux — révision Jour 1',
+        onClick: () => onLaunchPeerQuiz?.('journee2-test'),
+      },
+      {
+        visual: 'emoji', icon: '🏷️',
+        ordre: 1,
+        label: 'Les offres',
+        sub: 'Découverte des offres LPT et argumentation commerciale',
+        onClick: () => onLaunchModule('offres'),
+      },
+      {
+        visual: 'emoji', icon: '🇫🇷',
+        ordre: 2,
+        label: 'Remboursement optique en France — partie 1',
+        sub: 'Les conditions de remboursement',
+        onClick: () => onLaunchModule('remboursement-france', undefined, null, { partie: 1 }),
+      },
+      {
+        visual: 'badge2p',
+        ordre: 3,
+        label: 'Les parcours remboursés',
+        sub: 'Après-midi · Le Suprême · Le 1=1 · 100% Santé',
+        onClick: () => onLaunchModule('parcours-rembourses'),
+      },
+      {
+        visual: 'image', src: '/assets/logo-lpt-sante.png',
+        ordre: 4,
+        label: 'LPT Santé',
+        sub: 'Tiers payant · Remboursements',
+        onClick: () => onLaunchModule('lpt-sante'),
+      },
+      {
+        visual: 'emoji', icon: '🇫🇷',
+        ordre: 5,
+        label: 'Remboursement optique en France — partie 2',
+        sub: 'Démarche à suivre · Test Suprême',
+        onClick: () => onLaunchModule('remboursement-france', undefined, null, { partie: 2 }),
+      },
+      {
+        visual: 'emoji', icon: '🧠',
+        label: 'Quiz Jour 2',
+        sub: 'Offres · Remboursement (à remodeler)',
+        onClick: () => onLaunchModule('quiz-j2'),
+      },
+    ],
+  },
 ]
 
 // ── Step 1 : Choix du groupe ──────────────────────────────────────
@@ -282,7 +340,7 @@ function JourneeModules({ journee, onBack, onLaunchModule, avecComplementaires =
             key={i}
             className="dash-tile"
             onClick={mod.soon ? undefined : mod.onClick}
-            style={{ cursor: mod.soon ? 'default' : 'pointer', opacity: mod.soon ? 0.75 : 1, ...(mod.large ? { gridColumn: '1 / -1' } : {}) }}
+            style={{ position: 'relative', cursor: mod.soon ? 'default' : 'pointer', opacity: mod.soon ? 0.75 : 1, ...(mod.large ? { gridColumn: '1 / -1' } : {}) }}
           >
             <div className="dash-tile-top">
               {mod.visual === 'avatar' && (
@@ -308,6 +366,18 @@ function JourneeModules({ journee, onBack, onLaunchModule, avecComplementaires =
                 }}>Bientôt</span>
               )}
             </div>
+            {mod.ordre && (
+              <div aria-label={`Étape ${mod.ordre}`} style={{
+                position: 'absolute', top: 14, right: 14,
+                width: 36, height: 36, borderRadius: '50%',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                background: 'linear-gradient(145deg, #3cc8f5 0%, #0089ba 100%)',
+                boxShadow: '0 4px 14px rgba(0,137,186,0.45), inset 0 1px 0 rgba(255,255,255,0.35)',
+                border: '2px solid rgba(255,255,255,0.85)',
+                color: '#fff', fontSize: 17, fontWeight: 800, fontVariantNumeric: 'tabular-nums',
+                lineHeight: 1, letterSpacing: -0.5, pointerEvents: 'none',
+              }}>{mod.ordre}</div>
+            )}
             <div className="dash-tile-label" style={{ marginTop: 12 }}>{mod.label}</div>
             <div className="dash-tile-sub">{mod.sub}</div>
             {!mod.soon && (

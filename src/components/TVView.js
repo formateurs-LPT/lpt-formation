@@ -6615,8 +6615,7 @@ function TVRembFrSupreme({ supremeStep }) {
       }}>
         <strong style={{ color: 'rgba(255,255,255,0.7)' }}>Message d&apos;erreur incompréhensible ?</strong>
         {' '}Demandez aux collègues — sinon, photo sur{' '}
-        <strong style={{ color: '#fff' }}>#tiers-payant</strong> Slack en identifiant{' '}
-        <strong style={{ color: '#fff' }}>@NathanVision</strong>. Le BOT répond en quelques secondes.
+        <strong style={{ color: '#fff' }}>#tiers-payant</strong> Slack.
       </div>
     </div>
   )

@@ -82,6 +82,7 @@ export default function Page() {
   const [appReady, setAppReady] = useState(false)
   const [displaySessionCode, setDisplaySessionCode] = useState('')
   const [moduleReturnTo, setModuleReturnTo] = useState('onboarding-modules')
+  const [rembfrPartie, setRembfrPartie] = useState(null) // Remboursement coupé en deux (jour 2)
   const [returnJourneeBelgique, setReturnJourneeBelgique] = useState(null)
   // Quel écran d'onboarding (sidebar, dans Dashboard.js) retrouver quand on
   // revient d'un module ou qu'on ouvre une salle — Dashboard se démonte
@@ -345,8 +346,9 @@ export default function Page() {
   const handleOpenRoom = ({ code }) => {
     if (code) setDisplaySessionCode(code)
   }
-  const handleLaunchModule = async (moduleId, returnTo = 'onboarding-modules', journeeId = null) => {
+  const handleLaunchModule = async (moduleId, returnTo = 'onboarding-modules', journeeId = null, options = null) => {
     setModuleReturnTo(returnTo)
+    setRembfrPartie(moduleId === 'remboursement-france' ? (options?.partie ?? null) : null)
     setReturnJourneeBelgique(returnTo === 'onboarding-modules-belgique' ? journeeId : null)
     setView('module-' + moduleId)
     // Le réveil des acquis n'est pas un vrai module (pas dans MODULE_DATA) — il est piloté
@@ -613,8 +615,10 @@ export default function Page() {
       )}
       {view === 'module-remboursement-france' && (
         <ModuleRemboursementFrance
+          key={`rembfr-${rembfrPartie ?? 'tout'}`}
           pName={pName}
           onBack={handleBackToModules}
+          partie={rembfrPartie}
         />
       )}
       {view === 'module-parcours-rembourses' && (

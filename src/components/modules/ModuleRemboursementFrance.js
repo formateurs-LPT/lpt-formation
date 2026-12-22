@@ -545,7 +545,7 @@ function PageSupremeFormateur({ supremeStep, onReveal }) {
         background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)',
         borderRadius: 12, padding: '12px 16px', fontSize: 12, color: 'rgba(255,255,255,0.5)', lineHeight: 1.6,
       }}>
-        <strong style={{ color: 'rgba(255,255,255,0.7)' }}>Message d&apos;erreur incomprehensible ?</strong> Demandez aux collegues. Si personne ne sait : photo sur le canal <strong style={{ color: '#fff' }}>#tiers-payant</strong> Slack + <strong style={{ color: '#fff' }}>@NathanVision</strong> → reponse en quelques secondes.
+        <strong style={{ color: 'rgba(255,255,255,0.7)' }}>Message d&apos;erreur incomprehensible ?</strong> Demandez aux collegues. Si personne ne sait : photo sur le canal <strong style={{ color: '#fff' }}>#tiers-payant</strong> Slack.
       </div>
 
       {supremeStep > 0 && (
@@ -953,10 +953,17 @@ function GroupResultsView({ onTerminate }) {
   )
 }
 
-export default function ModuleRemboursementFrance({ pName, onBack }) {
+// partie (22/12, réorganisation de Valentine) : le module est coupé en deux
+// au jour 2. Partie 1 = pages 1 et 2 (conditions), puis parcours remboursés
+// et LPT Santé, partie 2 = pages 3 et 4 (démarche, test Suprême), lancées
+// depuis la tuile « Test journée 2 ». Sans partie : le module habituel, inchangé
+// (avec son quiz de fin). En partie 2, le dernier bouton termine le module.
+export default function ModuleRemboursementFrance({ pName, onBack, partie = null }) {
+  const debut = partie === 2 ? 2 : 0
+  const fin = partie === 1 ? 1 : PAGES.length - 1
   const [started, setStarted] = useState(false)
   const [showGroupResults, setShowGroupResults] = useState(false)
-  const [pageIndex, setPageIndex] = useState(0)
+  const [pageIndex, setPageIndex] = useState(debut)
   const syncedRef = useRef(false)
   const [rembfrRevealed, setRembfrRevealed] = useState([])
   const [quizQ, setQuizQ] = useState(null)
@@ -1005,12 +1012,12 @@ export default function ModuleRemboursementFrance({ pName, onBack }) {
   useEffect(() => {
     if (!started) return
     setSharedState({ rembfr_revealed: [], rembfr_demarche_a: 0, rembfr_demarche_b: 0, rembfr_supreme: 0 })
-    syncAndWrite({ active_module: MODULE_ID, module_page: 0 })
+    syncAndWrite({ active_module: MODULE_ID, module_page: debut })
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [started])
 
   useEffect(() => {
-    if (started && pageIndex > 0) {
+    if (started) { // y compris le retour sur la première page de la partie
       syncAndWrite({ module_page: pageIndex })
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1098,11 +1105,11 @@ export default function ModuleRemboursementFrance({ pName, onBack }) {
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', maxWidth: 500, padding: '0 24px', textAlign: 'center' }}>
           <Image src="/assets/logo-lpt-blanc.png" alt="LPT" width={160} height={60} style={{ objectFit: 'contain', marginBottom: 32 }} />
           <div style={{ background: 'rgba(0,137,186,0.15)', border: '1px solid rgba(0,137,186,0.3)', borderRadius: 20, padding: '4px 16px', fontSize: 11, fontWeight: 700, color: '#00abe9', textTransform: 'uppercase', letterSpacing: 2, marginBottom: 16 }}>
-            Formation · France · Journée 3
+            Formation · France · {partie ? `Test journée 2 · Partie ${partie}` : 'Journée 3'}
           </div>
-          <h1 style={{ fontSize: 28, fontWeight: 800, color: '#fff', marginBottom: 10 }}>Remboursement optique en France</h1>
+          <h1 style={{ fontSize: 28, fontWeight: 800, color: '#fff', marginBottom: 10 }}>Remboursement optique en France{partie ? ` — partie ${partie}` : ''}</h1>
           <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.45)', marginBottom: 36, lineHeight: 1.6 }}>
-            {PAGES.length} page{PAGES.length > 1 ? 's' : ''} · SS · Mutuelle · 100% Santé · Conditions
+            {fin - debut + 1} page{fin > debut ? 's' : ''} · {partie === 1 ? 'Les conditions de remboursement' : partie === 2 ? 'Démarche à suivre · Test Suprême' : 'SS · Mutuelle · 100% Santé · Conditions'}
           </p>
           <div style={{ display: 'flex', gap: 12 }}>
             <button onClick={handleBack} style={{
@@ -1123,8 +1130,8 @@ export default function ModuleRemboursementFrance({ pName, onBack }) {
   }
 
   const page = PAGES[pageIndex]
-  const isLast = pageIndex === PAGES.length - 1
-  const nextPage = PAGES[pageIndex + 1] ?? null
+  const isLast = pageIndex === fin
+  const nextPage = isLast ? null : (PAGES[pageIndex + 1] ?? null)
 
   return (
     <div style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #03112a 0%, #001a3d 100%)', display: 'flex', flexDirection: 'column' }}>
@@ -1249,23 +1256,32 @@ export default function ModuleRemboursementFrance({ pName, onBack }) {
             })()}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <button
-                onClick={() => setPageIndex(i => Math.max(0, i - 1))}
-                disabled={pageIndex === 0}
+                onClick={() => setPageIndex(i => Math.max(debut, i - 1))}
+                disabled={pageIndex === debut}
                 style={{
                   background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.15)',
-                  color: pageIndex === 0 ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.6)',
+                  color: pageIndex === debut ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.6)',
                   padding: '12px 28px', borderRadius: 12, fontSize: 14, fontWeight: 600,
-                  cursor: pageIndex === 0 ? 'default' : 'pointer', fontFamily: 'inherit',
+                  cursor: pageIndex === debut ? 'default' : 'pointer', fontFamily: 'inherit',
                 }}
               >← Précédent</button>
 
               {isLast ? (
-                <button onClick={handleStartQuiz} style={{
-                  background: 'linear-gradient(135deg, #7c3aed, #9f67f5)',
-                  border: 'none', color: '#fff', padding: '12px 32px',
-                  borderRadius: 12, fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
-                  boxShadow: '0 4px 16px rgba(124,58,237,0.4)',
-                }}>▶ Démarrer le quiz</button>
+                partie ? (
+                  <button onClick={handleTerminate} style={{
+                    background: 'linear-gradient(135deg, #16a34a, #22c55e)',
+                    border: 'none', color: '#fff', padding: '12px 32px',
+                    borderRadius: 12, fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
+                    boxShadow: '0 4px 16px rgba(34,197,94,0.35)',
+                  }}>{partie === 1 ? '✓ Terminer la partie 1' : '✓ Terminer le module'}</button>
+                ) : (
+                  <button onClick={handleStartQuiz} style={{
+                    background: 'linear-gradient(135deg, #7c3aed, #9f67f5)',
+                    border: 'none', color: '#fff', padding: '12px 32px',
+                    borderRadius: 12, fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
+                    boxShadow: '0 4px 16px rgba(124,58,237,0.4)',
+                  }}>▶ Démarrer le quiz</button>
+                )
               ) : (
                 <button
                   onClick={ameliproBlocked ? undefined : () => setPageIndex(i => Math.min(PAGES.length - 1, i + 1))}

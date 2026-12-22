@@ -2059,7 +2059,7 @@ export default function Dashboard({ pName, onLaunchModule, onOpenRoom, onOpenTv,
           }}
           onLaunchModule={onLaunchModule}
           onEndRoom={handleEndRoomClick}
-          onLaunchPeerQuiz={() => { setObReturnJournee('journee2'); setObReturnView('onboarding'); setActiveView('peer-quiz') }}
+          onLaunchPeerQuiz={(journee = 'journee2') => { setObReturnJournee(journee); setObReturnView('onboarding'); setActiveView('peer-quiz') }}
           initialStep={(returnJournee || obSkipSelect) ? 'modules' : 'select'}
           initialJournee={returnJournee}
           initialGroup={(trainerMode === 'paris' || trainerMode === 'province' || trainerMode === 'test') ? categorySlugFromZone(trainerMode) : null}
