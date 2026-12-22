@@ -59,6 +59,7 @@ import PeerQuizTrainer from './PeerQuizGame'
 import { readTrainerMode, setTrainerMode, TRAINER_MODE_META } from '@/lib/trainerMode'
 import { categorySlugFromZone } from '@/lib/formationCategories'
 import { peutUtiliserSalleTest } from '@/lib/fauxCandidats'
+import ApplicationsRetail, { NB_APPLICATIONS_RETAIL } from '@/components/ApplicationsRetail'
 
 function TrainerModeToggle({ mode, onChange, avecTest = false }) {
   const [open, setOpen] = useState(false)
@@ -1809,6 +1810,10 @@ export default function Dashboard({ pName, onLaunchModule, onOpenRoom, onOpenTv,
     )
   }
 
+  if (activeView === 'applications-retail') {
+    return <TrainerPage activeView={activeView} {...trainerPageProps}><ApplicationsRetail onBack={() => setActiveView('home')} /></TrainerPage>
+  }
+
   if (activeView === 'idees') {
     return <TrainerPage activeView={activeView} {...trainerPageProps}><IdeesView onBack={() => setActiveView('home')} pName={pName} /></TrainerPage>
   }
@@ -2199,6 +2204,16 @@ export default function Dashboard({ pName, onLaunchModule, onOpenRoom, onOpenTv,
             <div className="dash-tile-count" style={tachesCount > 0 ? { color: '#dc2626' } : undefined}>{tachesCount}</div>
             <div className="dash-tile-label">Tâches</div>
             <div className="dash-tile-sub">{tachesCount > 0 ? `À traiter de ton côté` : 'Rien en attente pour toi'}</div>
+          </div>
+
+          <div className="dash-tile" onClick={() => setActiveView('applications-retail')} style={{ borderColor: 'rgba(10,132,255,0.35)' }}>
+            <div className="dash-tile-top">
+              <div className="dash-tile-icon">🧩</div>
+              <span className="dash-tile-link" style={{ color: '#0a84ff' }}>Ouvrir →</span>
+            </div>
+            <div className="dash-tile-count" style={{ color: '#0a84ff' }}>{NB_APPLICATIONS_RETAIL}</div>
+            <div className="dash-tile-label">Applications retail</div>
+            <div className="dash-tile-sub">SAV · Merch · Ship · Stock · Planning · Granit…</div>
           </div>
 
           {isTeamDashboard && (
