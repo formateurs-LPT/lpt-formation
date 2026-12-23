@@ -6,7 +6,7 @@
 // Partagé entre la France (OnboardingView) et la Belgique (OnboardingViewBelgique).
 import { useEffect, useState } from 'react'
 import Image from 'next/image'
-import { getSharedState, getRoomSharedState, setSharedState, setRoomSharedState } from '@/lib/supabase'
+import { getSharedState, getRoomSharedState, setSharedState, setRoomSharedState, getActiveSessionCode } from '@/lib/supabase'
 import { isDynamicRoomCode } from '@/lib/sessionCode'
 
 const BLEU = '#00abe9', BLEU_F = '#0089ba', TEXTE = '#14161a', DOUX = '#6b7280', BORD = '#e5e7eb', VERT = '#16a34a'
@@ -280,7 +280,9 @@ export function useParcoursSalle({ roomCode, journees, surtitre }) {
   const [pos, setPos] = useState(null)
   const [faits, setFaits] = useState([])
   const [diffusion, setDiffusion] = useState(false)
-  const code = isDynamicRoomCode(roomCode) ? roomCode : null
+  // Salle mémorisée sur ce poste tant que le code n'est pas encore chargé
+  const memo = typeof window !== 'undefined' ? getActiveSessionCode() : ''
+  const code = isDynamicRoomCode(roomCode) ? roomCode : isDynamicRoomCode(memo) ? memo : null
   const salle = code || 'principale'
 
   const ecrire = (patch) => (code ? setRoomSharedState(patch, code) : setSharedState(patch)).catch(e => console.warn('[parcours]', e))
@@ -289,10 +291,14 @@ export function useParcoursSalle({ roomCode, journees, surtitre }) {
     let annule = false
     // Module dont on revient (lancé depuis la frise) : lu et effacé tout de
     // suite, pour ne le compter qu'une fois.
+    // Effacé seulement par la bonne salle : au retour au menu, le code de la
+    // salle arrive un instant après (vide au premier passage) — la validation
+    // était jetée avant que la salle soit connue (23/12, « Terminer le module »
+    // ne cochait rien).
     let attente = null
     try {
       attente = JSON.parse(sessionStorage.getItem(CLE_ATTENTE) || 'null')
-      sessionStorage.removeItem(CLE_ATTENTE)
+      if (attente && attente.salle === salle) sessionStorage.removeItem(CLE_ATTENTE)
     } catch { /* stockage indisponible */ }
     if (attente && (attente.salle !== salle || Date.now() - attente.t < DUREE_MIN_MS)) attente = null
 
@@ -316,8 +322,10 @@ export function useParcoursSalle({ roomCode, journees, surtitre }) {
     // le menu) : coché à sa fermeture, avec la même règle des 30 s
     const ferme = () => {
       let a = null
-      try { a = JSON.parse(sessionStorage.getItem(CLE_ATTENTE) || 'null'); sessionStorage.removeItem(CLE_ATTENTE) } catch { /* stockage indisponible */ }
-      if (!a || a.salle !== salle || Date.now() - a.t < DUREE_MIN_MS) return
+      try { a = JSON.parse(sessionStorage.getItem(CLE_ATTENTE) || 'null') } catch { /* stockage indisponible */ }
+      if (!a || a.salle !== salle) return
+      try { sessionStorage.removeItem(CLE_ATTENTE) } catch { /* stockage indisponible */ }
+      if (Date.now() - a.t < DUREE_MIN_MS) return
       attente = a
       lire(true)
     }
