@@ -88,14 +88,15 @@ export function OngletsMenu({ onglets, actif, onChange }) {
 
 // Avancement du groupe (23/12, choix A de Kevin) :
 // - un module est coché quand le formateur revient de ce module au menu
-//   (« Terminer le module » ou retour), s'il est resté ouvert au moins 30 s ;
+//   (« Terminer le module » ou retour) — sans durée minimale depuis le 23/12
+//   (Kevin : modules validés en salle test en 10-15 s, jamais cochés avec les 30 s) ;
 //   une fois coché, il le reste (revoir un point ne décoche rien) ;
 // - un module jamais ouvert n'est pas coché, même si on est allé plus loin ;
 // - « À suivre » : le dernier module lancé s'il n'est pas fini, sinon le
 //   premier module non coché qui vient après.
 // Gardé dans l'état de la salle : parcours_faits (clés) et parcours_pos.
 export const cleModule = (journeeId, label) => `${journeeId}|${label}`
-const DUREE_MIN_MS = 30 * 1000
+const DUREE_MIN_MS = 0
 const CLE_ATTENTE = 'lpt_parcours_module_ouvert'
 
 // journees : [{ id, modules: [{ cle, soon? }] }] → { [cle]: 'fait' | 'actuel' | 'avenir' }

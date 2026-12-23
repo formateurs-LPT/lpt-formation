@@ -72,7 +72,13 @@ export default function ParcoursTV({ parcours }) {
     return () => window.removeEventListener('resize', maj)
   }, [])
 
-  const journees = parcours?.journees || []
+  // Simulation fin de Jour N « ou le quiz » : une seule étape sur l'écran, le
+  // Quiz Jour N qui suit n'est plus affiché à part (23/12, Kevin) — valider
+  // l'un ou l'autre coche cette étape (etatsParcours).
+  const journees = (parcours?.journees || []).map(j => {
+    const choix = j.modules.filter(m => m.type === 'choix').map(m => /Jour (\d+)/.exec(m.label)?.[1]).filter(Boolean)
+    return choix.length ? { ...j, modules: j.modules.filter(m => !(m.type === 'quiz' && choix.includes(/^Quiz Jour (\d+)/.exec(m.label)?.[1]))) } : j
+  })
   // Anciennes diffusions sans clés : on les recalcule à partir du libellé.
   const avecCles = journees.map(j => ({ ...j, modules: j.modules.map(m => ({ ...m, cle: m.cle || cleModule(j.id, m.label) })) }))
   // Le parcours n'avance qu'avec les modules validés par le formateur (23/12)
@@ -167,7 +173,7 @@ export default function ParcoursTV({ parcours }) {
               </div>
               <div style={{ position: 'absolute', left: p.debutNom, top: p.y, transform: 'translateY(-50%)', width: p.largNom, fontSize: 16, fontWeight: st === 'avenir' ? 500 : 700, lineHeight: 1.2, color: st === 'avenir' ? DOUX : NUIT, overflowWrap: 'break-word' }}>
                 {p.m.label}
-                {p.m.type === 'choix' && <span style={{ display: 'block', fontSize: 11, letterSpacing: 2, textTransform: 'uppercase', color: OR_FONCE, fontWeight: 700, marginTop: 2 }}>ou le quiz</span>}
+                {p.m.type === 'choix' && <span style={{ display: 'block', fontSize: 11, letterSpacing: 2, textTransform: 'uppercase', color: OR_FONCE, fontWeight: 700, marginTop: 2 }}>ou le Quiz {/Jour \d+/.exec(p.m.label)?.[0] || ''}</span>}
               </div>
             </div>
           )
