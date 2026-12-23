@@ -18,8 +18,11 @@ const WEEKLY_STATE_KEYS = new Set(['entrees_data', 'ob_data', 'ob_date', 'ob_day
 /** Filtre PostgREST pour valeurs avec espaces / accents */
 export function pgEq(column, value) {
   // Les guillemets et espaces dans l'URL doivent être encodés pour iOS Safari
-  const v = String(value ?? '').replace(/"/g, '""')
-  return `${column}=eq.${encodeURIComponent('"' + v + '"')}`
+  // Pas de guillemets autour de la valeur (23/12) : avec eq., PostgREST les
+  // prend au pied de la lettre et le filtre ne trouvait aucune ligne — le
+  // signal de présence (last_seen_at), le départ (left_at) et le renommage
+  // n'étaient jamais enregistrés. L'encodage URL suffit pour iOS Safari.
+  return `${column}=eq.${encodeURIComponent(String(value ?? ''))}`
 }
 
 /** Liste de valeurs pour un filtre PostgREST `in.()`, même échappement que pgEq */

@@ -14,9 +14,17 @@ import { getTrainerAvatarKey } from '@/lib/constants'
 const NAVY = '#03112a', DOUX = '#64748b', TRAIT = '#e3e6ee', VERT = '#16a34a'
 
 // Les tuiles d'Apprendre avec Lipto qui jouent ce projet
-export const ciblesEnLigne = projetId => SIMULATIONS_LIPTO.flatMap(s =>
-  Object.entries(s.jouable || {}).filter(([, j]) => j.projet === projetId)
-    .map(([pays]) => ({ id: idEnLigne(s.id, pays), titre: s.titre, pays })))
+// + la Simulation fin de Jour 1 (Journée 1 France et Belgique, 23/12) : une
+// seule version envoyée pour les deux pays (pays « tous »)
+export const SIMULATION_FIN_J1 = { id: 'fin-j1', titre: 'Simulation fin de Jour 1', projet: 'c81s5tqb', enLigne: idEnLigne('fin-j1', 'tous') }
+export const ciblesEnLigne = projetId => [
+  ...SIMULATIONS_LIPTO.flatMap(s =>
+    Object.entries(s.jouable || {}).filter(([, j]) => j.projet === projetId)
+      .map(([pays]) => ({ id: idEnLigne(s.id, pays), titre: s.titre, pays }))),
+  ...(SIMULATION_FIN_J1.projet === projetId ? [{ id: SIMULATION_FIN_J1.enLigne, titre: SIMULATION_FIN_J1.titre, pays: 'tous' }] : []),
+]
+const nomPays = p => PAYS[p]?.nom || 'France et Belgique'
+const formationPays = p => PAYS[p]?.formation || 'Journée 1 France et Belgique'
 
 // Bouton visible pour l'auteur (et Kevin) sur tous les projets : un projet
 // pas encore branché affiche « demande à Kevin »
@@ -57,7 +65,7 @@ function PasBranche({ onFermer }) {
     <Cadre onFermer={onFermer}>
       <div style={{ fontSize: 40 }}>🔌</div>
       <div style={{ fontSize: 19, fontWeight: 800, marginTop: 6 }}>Ce projet n’est pas encore branché</div>
-      <p style={{ color: DOUX, fontSize: 14, lineHeight: 1.5, margin: '8px 0 0' }}>Il n’est relié à aucune simulation d’Apprendre avec Lipto. Demande à Kevin de le brancher&nbsp;: ensuite, tu pourras l’envoyer toi-même.</p>
+      <p style={{ color: DOUX, fontSize: 14, lineHeight: 1.5, margin: '8px 0 0' }}>Il n’est relié à aucune simulation jouée en formation. Demande à Kevin de le brancher&nbsp;: ensuite, tu pourras l’envoyer toi-même.</p>
       <button onClick={onFermer} style={{ ...bouton(true), marginTop: 18 }}>OK</button>
     </Cadre>
   )
@@ -88,7 +96,7 @@ function Fenetre({ projet, moi, onFermer }) {
     setEtape('envoi')
     try { await envoyerEnLigne(cible.id, projet, moi); setEtape('fait') } catch { setEtape('erreur') }
   }
-  const nomCible = `«\u00a0${cible.titre.replace(/ ([?!:;])/g, '\u00a0$1')}\u00a0» · ${PAYS[cible.pays].formation}`
+  const nomCible = `«\u00a0${cible.titre.replace(/ ([?!:;])/g, '\u00a0$1')}\u00a0» · ${formationPays(cible.pays)}`
 
   return (
     <div onClick={() => etape !== 'envoi' && onFermer()} style={{ position: 'fixed', inset: 0, zIndex: 300, background: 'rgba(3,17,42,0.55)', display: 'grid', placeItems: 'center', padding: 16 }}>
@@ -114,7 +122,7 @@ function Fenetre({ projet, moi, onFermer }) {
             {cibles.length > 1 ? (
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
                 {cibles.map(c => (
-                  <button key={c.id} onClick={() => setCible(c)} style={{ ...puce, ...(c.id === cible.id ? { background: NAVY, color: '#fff', borderColor: NAVY } : {}) }}>{c.titre} · {PAYS[c.pays].nom}</button>
+                  <button key={c.id} onClick={() => setCible(c)} style={{ ...puce, ...(c.id === cible.id ? { background: NAVY, color: '#fff', borderColor: NAVY } : {}) }}>{c.titre} · {nomPays(c.pays)}</button>
                 ))}
               </div>
             ) : null}

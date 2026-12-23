@@ -26,6 +26,7 @@ import AtelierSimulation from './atelier/AtelierSimulation'
 import ApprendreAvecLipto, { PAYS as PAYS_LIPTO, MODES as MODES_LIPTO } from './apprendre/ApprendreAvecLipto'
 import AtelierApercu, { demarrerSeance, nouvelleSeanceLipto } from './atelier/AtelierApercu'
 import { chargerProjet, chargerEnLigne } from '@/lib/atelierSimulationApi'
+import { SIMULATION_FIN_J1 } from '@/components/atelier/AtelierEnLigne'
 import { peutUtiliserAtelier } from '@/lib/atelierSimulation'
 import AtelierTunnelSav from './tunnelSav/AtelierTunnelSav'
 import { peutUtiliserTunnelSav } from '@/lib/tunnelSavApi'
@@ -1440,8 +1441,10 @@ export default function Dashboard({ pName, onLaunchModule, onOpenRoom, onOpenTv,
   // Simulation de fin de Jour 1 de Thomas (Atelier Lipto, projet c81s5tqb),
   // en Journée 1 France et Belgique au choix avec le Quiz Jour 1 (22/12) :
   // contenu général (ordonnances, verres, entreprise, montures). Mode score.
+  // Joue la version envoyée depuis l'atelier (« Envoyer en ligne », 23/12) ;
+  // tant que rien n'est envoyé, le projet tel qu'il est dans l'atelier.
   const lancerSimulationJ1 = (pays) => peutUtiliserAtelier(pName)
-    ? lancerSimulationLipto({ id: 'fin-j1', titre: 'Simulation fin de Jour 1', projet: 'c81s5tqb' }, 'score', pays)
+    ? lancerSimulationLipto(SIMULATION_FIN_J1, 'score', pays)
     : onToast('Vous n’avez pas d’accès aux simulations Lipto pour le moment.')
   // Remonte en haut à chaque sous-écran — sur mobile, le conteneur de
   // défilement (coquille d'app, [data-app-scroll] dans page.js) est partagé

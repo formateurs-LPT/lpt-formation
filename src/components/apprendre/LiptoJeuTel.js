@@ -12,7 +12,7 @@ import { useThemeTel } from '@/lib/themeTelephone'
 import Lipto from '@/components/lipto/Lipto'
 import { LIPTO_REACTIONS } from '@/lib/lipto'
 import { reglage, qcmMultiple } from '@/lib/atelierSimulation'
-import { verdict, aRepondu, melange, choixQcm, fr, lireReponse, bonneReponse, titreCase, tempsQuestion, useChrono, formatChrono } from '@/components/atelier/AtelierApercu'
+import { verdict, aRepondu, melange, choixQcm, fr, lireReponse, bonneReponse, titreCase, tempsQuestion, useChrono, formatChrono, totalQuestions } from '@/components/atelier/AtelierApercu'
 
 const LETTRES = 'ABCDEF'
 const COULEURS = ['#ef4444', '#3b82f6', '#f59e0b', '#22c55e', '#a855f7', '#14b8a6']
@@ -112,7 +112,9 @@ function Question({ t, jeu, c, q, fin, correction, pName, moduleId }) {
       ? { ok: false, code: 'salle' }
       : await envoyerReponseJeu({
         session_code: salle, module_id: moduleId, question_idx: q, collaborateur: nom,
-        answer_idx: choixQcm(r)[0] ?? -1, is_correct: v === 'juste', answer: JSON.stringify({ rep: r, verdict: v }),
+        // answer_idx est un nombre en base : « vrai » / « faux » le faisaient
+        // refuser (code 400, 23/12) — vrai = 0, faux = 1
+        answer_idx: Number.isInteger(choixQcm(r)[0]) ? choixQcm(r)[0] : c.mode === 'vraifaux' ? (r?.choix === 'vrai' ? 0 : 1) : -1, is_correct: v === 'juste', answer: JSON.stringify({ rep: r, verdict: v }),
       }).catch(() => ({ ok: false, code: 0 }))
     if (!res.ok) { setErreur(res.code); setEnvoi(false); return }
     setMien({ chargee: true, rep: r, verdict: v, juste: v === 'juste' })
@@ -333,12 +335,16 @@ function Fin({ t, jeu, pName, moduleId }) {
   const [score, setScore] = useState(null)
   useEffect(() => {
     let vivant = true
-    const lire = () => sbSelect('quiz_answers', `session_code=eq.${encodeURIComponent(getParticipantSessionCode())}&module_id=eq.${encodeURIComponent(moduleId)}&question_idx=lt.100&collaborateur=eq.${encodeURIComponent((pName || '').trim())}&select=is_correct,answer`)
-      .then(r => {
-        if (!vivant || !r) return
+    // Noté sur toutes les questions de la partie, comme le classement de la TV
+    const lire = () => sbSelect('quiz_answers', `session_code=eq.${encodeURIComponent(getParticipantSessionCode())}&module_id=eq.${encodeURIComponent(moduleId)}&question_idx=lt.100&select=collaborateur,question_idx,is_correct,answer`)
+      .then(tout => {
+        if (!vivant || !tout) return
+        const moi = (pName || '').trim()
+        const r = tout.filter(x => (x.collaborateur || '').trim() === moi)
+        const total = Math.max(totalQuestions(tout), r.length)
         const aValider = r.filter(x => lireReponse(x).verdict === 'a-valider').length
         const bonnes = r.filter(x => x.is_correct).length
-        setScore({ bonnes, total: r.length, aValider, mauvaises: r.length - bonnes - aValider })
+        setScore({ bonnes, total, aValider, mauvaises: total - bonnes - aValider })
       }).catch(() => {})
     lire()
     const timer = setInterval(lire, 4000)
