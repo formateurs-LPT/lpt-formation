@@ -2,7 +2,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import Image from 'next/image'
-import { sbSelect, sbUpdate, sbDelete, getSharedState, parseSessionHistorySummary, getRuntimeSessionCode, SESSION_CODE, getActiveSessionCode } from '@/lib/supabase'
+import { sbSelect, sbUpdate, sbDelete, getSharedState, getRoomSharedState, parseSessionHistorySummary, getRuntimeSessionCode, SESSION_CODE, getActiveSessionCode } from '@/lib/supabase'
 import StoreFollowupView from './StoreFollowupView'
 import OnboardingView from './OnboardingView'
 import OnboardingViewBelgique from './OnboardingViewBelgique'
@@ -1432,8 +1432,11 @@ export default function Dashboard({ pName, onLaunchModule, onOpenRoom, onOpenTv,
       // un autre scénario de la même tuile n'efface plus les parties déjà
       // jouées, chaque simulation garde ses réponses et sa note par collaborateur.
       const seance = nouvelleSeanceLipto(salle, s.id, mode)
+      // Partie coupée dans cette salle (moins de 12 h, même mode) : proposée en reprise
+      const r = (await getRoomSharedState(salle).catch(() => ({})))?.lipto_reprise?.[s.id]
+      const reprise = r && r.mode === mode && Date.now() - (r.le || 0) < 12 * 3600 * 1000 ? r : null
       await demarrerSeance(seance)
-      setSimulationLipto({ projet, jeu: { mode, seance, etiquette } })
+      setSimulationLipto({ projet, jeu: { mode, seance, etiquette, reprise } })
     } catch {
       onToast('Impossible de charger la simulation. Vérifiez la connexion.')
     }

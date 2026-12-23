@@ -99,11 +99,27 @@ const DUREE_MIN_MS = 30 * 1000
 const CLE_ATTENTE = 'lpt_parcours_module_ouvert'
 
 // journees : [{ id, modules: [{ cle, soon? }] }] → { [cle]: 'fait' | 'actuel' | 'avenir' }
-export function etatsParcours(journees, faits, pos) {
+// selonValidation (diffuseur, 23/12, Kevin) : le parcours n'avance qu'avec
+// les modules validés — « on est ici » = le premier module non validé après
+// le dernier validé, quel que soit le module lancé.
+// Simulation fin de Jour N ou Quiz Jour N : au choix — l'un validé vaut pour les deux.
+const choixDuJour = cle => {
+  const m = /\|(?:Simulation fin de Jour|Quiz Jour) (\d+)/.exec(cle || '')
+  return m ? `${cle.split('|')[0]}#${m[1]}` : null
+}
+export function etatsParcours(journees, faits, pos, { selonValidation = false } = {}) {
   const f = new Set(faits || [])
+  const choixFaits = new Set([...f].map(choixDuJour).filter(Boolean))
   const liste = journees.flatMap(j => j.modules.map((m, i) => ({ j: j.id, i, cle: m.cle, soon: m.soon })))
   const etats = {}
-  liste.forEach(x => { etats[x.cle] = f.has(x.cle) ? 'fait' : 'avenir' })
+  liste.forEach(x => { etats[x.cle] = f.has(x.cle) || choixFaits.has(choixDuJour(x.cle)) ? 'fait' : 'avenir' })
+  if (selonValidation) {
+    let k = 0
+    liste.forEach((x, n) => { if (etats[x.cle] === 'fait') k = n + 1 })
+    while (k < liste.length && (etats[liste[k].cle] === 'fait' || liste[k].soon)) k++
+    if (k < liste.length) etats[liste[k].cle] = 'actuel'
+    return etats
+  }
   if (pos) {
     let k = liste.findIndex(x => (pos.cle ? x.cle === pos.cle : x.j === pos.id && x.i === pos.idx))
     if (k >= 0) {
@@ -295,7 +311,17 @@ export function useParcoursSalle({ roomCode, journees, surtitre }) {
     }
     lire(true)
     const t = setInterval(() => lire(false), 10000)
-    return () => { annule = true; clearInterval(t) }
+    // Module ouvert par-dessus le menu (simulation Lipto, qui ne quitte pas
+    // le menu) : coché à sa fermeture, avec la même règle des 30 s
+    const ferme = () => {
+      let a = null
+      try { a = JSON.parse(sessionStorage.getItem(CLE_ATTENTE) || 'null'); sessionStorage.removeItem(CLE_ATTENTE) } catch { /* stockage indisponible */ }
+      if (!a || a.salle !== salle || Date.now() - a.t < DUREE_MIN_MS) return
+      attente = a
+      lire(true)
+    }
+    window.addEventListener('lpt-module-ferme', ferme)
+    return () => { annule = true; clearInterval(t); window.removeEventListener('lpt-module-ferme', ferme) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [code])
 

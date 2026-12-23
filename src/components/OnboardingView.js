@@ -57,7 +57,6 @@ const JOURNEES = (onLaunchModule, onLaunchPeerQuiz, onLancerSimulationJ1) => [
         label: 'Quiz Jour 1',
         sub: 'Entreprise · Optique · Ordonnances · Montures',
         onClick: () => onLaunchModule('quiz-j1'),
-        large: true,
       },
     ],
   },

@@ -7,7 +7,7 @@
 // formateur saisit la réponse ; en mode score, les bonnes réponses sont
 // comptées et le score s'affiche à la fin.
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
-import { setRoomSharedState, sbSelect, sbUpdate, effacerReponsesPrecedentes, noterDansJournal } from '@/lib/supabase'
+import { setRoomSharedState, sbSelect, sbUpdate, effacerReponsesPrecedentes, noterDansJournal, mutateRoomState } from '@/lib/supabase'
 import Lipto from '@/components/lipto/Lipto'
 import { THEMES_TEL } from '@/lib/themeTelephone'
 import { TYPES_CASE, reglage, nombreFr, qcmMultiple, PD_LIPTO } from '@/lib/atelierSimulation'
@@ -38,6 +38,29 @@ export default function AtelierApercu({ projet, depart, onFermer, onEditer, jeu 
   // « 📱 x / y réponses · ✓ · ✗ » reste visible, et passe en or s'il y a des
   // réponses rédigées à valider.
   const [voirReponses, setVoirReponses] = useState(false)
+  // Partie coupée (23/12, Kevin) : proposée au lancement, elle reprend à
+  // l'étape où elle s'était arrêtée, avec les mêmes réponses (même partie) :
+  // avant et après la coupure se cumulent dans le score, l'XP et le rapport.
+  const [reprise, setReprise] = useState(() => {
+    const r = jeu?.reprise
+    return r && cases[r.etat?.id] ? r : null
+  })
+  const tuile = seance?.tuile || seance?.moduleId?.replace(/^lipto-/, '').split('~')[0]
+  const oublierReprise = () => seance && mutateRoomState(seance.sessionCode, st => {
+    const r = { ...(st?.lipto_reprise || {}) }; delete r[tuile]; return { lipto_reprise: r }
+  }).catch(() => {})
+  const reprendre = async () => {
+    const r = reprise
+    const s2 = { sessionCode: seance.sessionCode, moduleId: r.moduleId, tuile, partie: r.partie, mode: jeu?.mode }
+    await demarrerSeance(s2).catch(() => {})
+    setSeance(s2); setPartie(r.partie)
+    numeroQ.current = r.numeroQ || 0
+    setHistorique(r.historique || [])
+    const ce = cases[r.etat.id]
+    // Question en cours au moment de la coupure : le chrono repart à zéro
+    setEtat(ce?.type === 'question' && r.etat.etape !== 'correction' ? { ...r.etat, fin: Date.now() + tempsQuestion(ce) * 1000 } : r.etat)
+    setReprise(null)
+  }
 
   // replique : la réplique choisie par le formateur, que Lipto dit à l'écran
   const aller = (id, depuis, garder = true, replique = null) => {
@@ -60,7 +83,10 @@ export default function AtelierApercu({ projet, depart, onFermer, onEditer, jeu 
   // Fermer : en séance, le diffuseur et les téléphones reviennent à l'accueil
   // (la salle reste ouverte) ; en mode libre, les réponses sont effacées
   const fermer = async () => {
+    if (seance && !modeScore) await oublierReprise() // mode libre : réponses effacées, rien à reprendre
     if (seance) await quitterSeance(seance, !modeScore)
+    // Lancée depuis la frise d'une journée : la simulation est cochée dans le parcours
+    try { window.dispatchEvent(new Event('lpt-module-ferme')) } catch { /* rien */ }
     onFermer()
   }
 
@@ -84,6 +110,7 @@ export default function AtelierApercu({ projet, depart, onFermer, onEditer, jeu 
       setPartie(suivante.partie)
     }
     numeroQ.current = 0
+    setReprise(null)
     setHistorique([]); setEtat({ id: null, etape: 'scene', manque: null })
     if (departs.length === 1 && !seance) aller(departs[0].id, null, false)
   }
@@ -107,7 +134,17 @@ export default function AtelierApercu({ projet, depart, onFermer, onEditer, jeu 
     vue = { g: 'attente' }
     contenu = <ChoixScenario departs={departs} onChoix={d => aller(d.id, null, false)} />
     actions = null
-    pilote = departs.length === 1 ? {
+    pilote = reprise ? {
+      surtitre: 'Partie interrompue',
+      texte: `La partie s’est arrêtée à l’étape ${reprise.etape}, à ${new Date(reprise.le).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}.`,
+      detail: (
+        <div style={{ fontSize: 15, color: '#6b7280', marginTop: 10, lineHeight: 1.5 }}>
+          Reprends-la là où elle s’est arrêtée : les réponses déjà données sont gardées et s’ajoutent à la suite, dans le score et l’XP.
+          <div style={{ marginTop: 14 }}><BoutonPilote onClick={() => { setReprise(null); oublierReprise() }}>Repartir de zéro (nouvelle partie)</BoutonPilote></div>
+        </div>
+      ),
+      principal: <BoutonPilote plein onClick={reprendre}>▶ Reprendre la partie</BoutonPilote>,
+    } : departs.length === 1 ? {
       surtitre: 'Prêt à commencer',
       texte: 'La TV affiche l’accueil de la simulation.',
       avant: null,
@@ -217,6 +254,17 @@ export default function AtelierApercu({ projet, depart, onFermer, onEditer, jeu 
   useEffect(() => {
     if (!seance) return
     setRoomSharedState({ lipto_jeu: { partie, titre: projet.titre, mode: jeu.mode, cle, vue } }, seance.sessionCode).catch(() => {})
+    // Où en est la partie, gardé dans la salle pour pouvoir la reprendre après
+    // une coupure ; effacé quand elle arrive à la fin
+    if (etat.id && cases[etat.id]) {
+      const fini = cases[etat.id].type === 'fin'
+      const suivi = { moduleId: seance.moduleId, partie, mode: jeu.mode, etat, historique, numeroQ: numeroQ.current, etape: historique.length + 1, le: Date.now() }
+      mutateRoomState(seance.sessionCode, st => {
+        const r = { ...(st?.lipto_reprise || {}) }
+        if (fini) delete r[tuile]; else r[tuile] = suivi
+        return { lipto_reprise: r }
+      }).catch(() => {})
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cle])
 
