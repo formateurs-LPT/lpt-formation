@@ -12,6 +12,7 @@ import Lipto from '@/components/lipto/Lipto'
 import { THEMES_TEL } from '@/lib/themeTelephone'
 import { TYPES_CASE, reglage, nombreFr, qcmMultiple, PD_LIPTO } from '@/lib/atelierSimulation'
 import { BackendMini, FrontoMini } from './DocumentsSav'
+import { useAutoRevealCorrection } from '@/lib/useAutoRevealCorrection'
 
 const NAVY = '#03112a', OR = '#c9a227', VERT = '#4ade80'
 const LETTRES = 'ABCDEF'
@@ -32,8 +33,11 @@ export default function AtelierApercu({ projet, depart, onFermer, onEditer, jeu 
   // Numéro de partie : change à chaque « Recommencer », pour que les
   // téléphones repartent d'une partie vierge
   const [partie, setPartie] = useState(jeu?.seance?.partie || '')
-  // Liste des réponses des téléphones ouverte ou repliée (gardé d'une question à l'autre)
-  const [voirReponses, setVoirReponses] = useState(true)
+  // Liste des réponses des téléphones ouverte ou repliée (gardé d'une question à l'autre).
+  // Repliée au départ (23/12, Kevin : elle cachait la question) ; le résumé
+  // « 📱 x / y réponses · ✓ · ✗ » reste visible, et passe en or s'il y a des
+  // réponses rédigées à valider.
+  const [voirReponses, setVoirReponses] = useState(false)
 
   // replique : la réplique choisie par le formateur, que Lipto dit à l'écran
   const aller = (id, depuis, garder = true, replique = null) => {
@@ -44,9 +48,12 @@ export default function AtelierApercu({ projet, depart, onFermer, onEditer, jeu 
     setEtat({ id, etape: 'scene', manque: null, replique, ...(c.type === 'question' ? { q: numeroQ.current++, fin: Date.now() + tempsQuestion(c) * 1000 } : {}) })
   }
 
+  // En séance (diffusée), on attend « Lancer le jeu » (23/12, Kevin) : le
+  // diffuseur reste sur son accueil « Prenez votre téléphone » et les deux
+  // écrans démarrent ensemble.
   useEffect(() => {
     if (depart) aller(depart, null, false)
-    else if (departs.length === 1) aller(departs[0].id, null, false)
+    else if (departs.length === 1 && !jeu?.seance) aller(departs[0].id, null, false)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -78,12 +85,14 @@ export default function AtelierApercu({ projet, depart, onFermer, onEditer, jeu 
     }
     numeroQ.current = 0
     setHistorique([]); setEtat({ id: null, etape: 'scene', manque: null })
-    if (departs.length === 1) aller(departs[0].id, null, false)
+    if (departs.length === 1 && !seance) aller(departs[0].id, null, false)
   }
 
   // contenu : l'écran (celui du diffuseur) ; vue : sa description, envoyée au
   // diffuseur et aux téléphones en séance (cf. DiffuseurLipto, LiptoJeuTel)
   let contenu, actions, vue
+  // pilote : ce que voit le formateur sur l'écran de pilotage (en séance)
+  let pilote = {}
   // Le formateur a choisi une réplique : Lipto la dit sur le diffuseur. Si la
   // case suivante a déjà sa phrase (ou est une question sans phrase, qui la
   // reprend), rien à ajouter ; sinon une scène « Lipto parle » s'intercale.
@@ -93,23 +102,41 @@ export default function AtelierApercu({ projet, depart, onFermer, onEditer, jeu 
     vue = { g: 'scene', c: { type: 'lipto', bulle: r.texte, pose: 'reflexion', fond: r.fond }, correction: false }
     contenu = <Scene c={vue.c} correction={false} key={'replique' + historique.length} />
     actions = <Bouton plein onClick={() => setEtat({ ...etat, repliqueVue: true })}>Scène suivante →</Bouton>
+    pilote = { surtitre: 'Scène · Lipto parle', texte: fr(`« ${r.texte || '…'} »`), principal: <BoutonPilote plein onClick={() => setEtat({ ...etat, repliqueVue: true })}>Scène suivante →</BoutonPilote> }
   } else if (!c && !etat.manque) {
     vue = { g: 'attente' }
     contenu = <ChoixScenario departs={departs} onChoix={d => aller(d.id, null, false)} />
     actions = null
+    pilote = departs.length === 1 ? {
+      surtitre: 'Prêt à commencer',
+      texte: 'La TV affiche l’accueil de la simulation.',
+      avant: null,
+      detail: <div style={{ fontSize: 15, color: '#6b7280', marginTop: 10, lineHeight: 1.5 }}>Laisse les collaborateurs prendre leur téléphone, puis lance le jeu : la TV et ton écran passent ensemble à la première scène.</div>,
+      principal: <BoutonPilote plein onClick={() => aller(departs[0].id, null, false)}>▶ Lancer le jeu</BoutonPilote>,
+    } : {
+      surtitre: 'Choisir le scénario', texte: 'Par quel scénario commence-t-on ? Le jeu démarre au clic.',
+      detail: <div style={{ display: 'grid', gap: 10, marginTop: 16 }}>{departs.map(d => <button key={d.id} className="ap-choix" onClick={() => aller(d.id, null, false)}>{d.nom || 'Scénario'}</button>)}</div>,
+    }
   } else if (!c) {
     const source = cases[etat.manque]
     vue = { g: 'manque' }
     contenu = <EcranManque detail={jeu ? null : `Ajoute une case après « ${source ? TYPES_CASE[source.type].nom : 'cette case'} » dans l’éditeur.`} />
     actions = <>{source && onEditer && <Bouton plein onClick={() => onEditer(source.id)}>Aller à cette case dans l’éditeur</Bouton>}<Bouton onClick={recommencer}>↺ Recommencer</Bouton></>
+    pilote = { surtitre: 'Fin du scénario', texte: 'La suite n’est pas encore écrite.', principal: <BoutonPilote plein onClick={recommencer}>↺ Recommencer</BoutonPilote> }
   } else if (c.type === 'fin') {
     vue = { g: 'fin', message: c.message || '' }
     contenu = <EcranFin message={c.message} seance={modeScore ? seance : null} bacBlanc={!modeScore ? seance : null} />
     actions = <Bouton plein onClick={recommencer}>↺ Recommencer</Bouton>
+    pilote = {
+      surtitre: 'Fin de la simulation', texte: c.message || '🏁 C’est terminé.',
+      detail: modeScore && seance ? <ClassementPilote seance={seance} /> : null,
+      principal: <BoutonPilote plein onClick={recommencer}>↺ Nouvelle partie</BoutonPilote>,
+    }
   } else if (c.type === 'examen') {
     vue = { g: 'examen', duree: c.duree }
     contenu = <Examen key={etat.id + historique.length} duree={c.duree} />
     actions = <Bouton plein onClick={() => aller(c.suites[0], c.id)}>Lipto revient →</Bouton>
+    pilote = { surtitre: 'Examen de vue', texte: 'Lipto passe l’examen de vue sur la TV.', principal: <BoutonPilote plein onClick={() => aller(c.suites[0], c.id)}>Lipto revient →</BoutonPilote> }
   } else if (c.type === 'choix') {
     const precedente = historique.length ? cases[historique[historique.length - 1].id] : null
     const fondChoix = precedente?.fondCorrection || precedente?.fond || '/assets/magasins/magasin-comptoir.webp'
@@ -132,6 +159,20 @@ export default function AtelierApercu({ projet, depart, onFermer, onEditer, jeu 
       </Ecran>
     )
     actions = <span style={{ color: 'rgba(255,255,255,0.7)', fontSize: 14 }}>Clique sur une réplique : Lipto la dira à la scène suivante.</span>
+    pilote = {
+      surtitre: 'Que répond Lipto ?', texte: 'Choisis la réplique de Lipto',
+      avant: 'La TV montre Lipto qui réfléchit. Lipto dira la réplique choisie à la scène suivante.',
+      detail: (
+        <div style={{ display: 'grid', gap: 10, marginTop: 16 }}>
+          {c.repliques.map((r, i) => (
+            <button key={i} className="ap-choix" onClick={() => aller(c.suites[i], c.id, true, { texte: r.texte, fond: fondChoix })}>
+              <span className="ap-surtitre" style={{ display: 'block', marginBottom: 4 }}>Réplique {i + 1}</span>
+              {fr(`« ${r.texte || '…'} »`)}
+            </button>
+          ))}
+        </div>
+      ),
+    }
   } else {
     const cAffichee = etat.replique && !c.bulle?.trim() ? { ...c, bulle: etat.replique.texte } : c
     vue = { g: 'scene', c: cAffichee, correction, q: etat.q, ...(c.type === 'question' ? { fin: etat.fin } : {}) }
@@ -143,6 +184,18 @@ export default function AtelierApercu({ projet, depart, onFermer, onEditer, jeu 
         : !correction
           ? <><PanneauReponses key={etat.q} seance={seance} q={etat.q} c={c} ouvert={voirReponses} setOuvert={setVoirReponses} /><Bouton plein onClick={() => setEtat({ ...etat, etape: 'correction' })}>Afficher la correction</Bouton></>
           : <><PanneauReponses key={etat.q} seance={seance} q={etat.q} c={c} ouvert={voirReponses} setOuvert={setVoirReponses} />{suivante}</>
+      const suivantePilote = <BoutonPilote plein onClick={() => aller(c.suites[0], c.id)}>Scène suivante →</BoutonPilote>
+      pilote = c.type !== 'question'
+        ? { surtitre: cAffichee.bulle?.trim() ? 'Scène · Lipto parle' : 'Scène', texte: cAffichee.bulle?.trim() ? fr(`« ${cAffichee.bulle} »`) : 'Scène en cours sur la TV', principal: suivantePilote }
+        : {
+          surtitre: correction ? 'Correction affichée sur la TV et les téléphones' : `Question ${etat.q + 1}`,
+          avant: cAffichee.bulle?.trim() ? fr(`Lipto : « ${cAffichee.bulle} »`) : null,
+          texte: fr(c.question),
+          chrono: !correction ? <ChronoPilote c={c} fin={etat.fin} key={etat.q} /> : null,
+          bonne: fr(bonneReponse(c)) || '—',
+          detail: <><PanneauReponses key={'p' + etat.q} seance={seance} q={etat.q} c={c} integre />{!correction && <CorrectionAuto key={'a' + etat.q} seance={seance} q={etat.q} onReveal={() => setEtat(e => (e.q === etat.q && e.etape !== 'correction' ? { ...e, etape: 'correction' } : e))} />}</>,
+          principal: !correction ? <BoutonPilote plein onClick={() => setEtat({ ...etat, etape: 'correction' })}>Afficher la correction</BoutonPilote> : suivantePilote,
+        }
     } else {
       // Test dans l'atelier : on répond soi-même (comme un collaborateur sur son téléphone)
       const reponse = etat.reponse || null
@@ -165,6 +218,51 @@ export default function AtelierApercu({ projet, depart, onFermer, onEditer, jeu 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cle])
 
+  // En séance (diffusée) : écran de pilotage du formateur (23/12, Kevin) ;
+  // le diffuseur garde son affichage, montré ici en miniature.
+  if (seance) {
+    return (
+      <div className="ap-pilote" style={{ position: 'fixed', inset: 0, zIndex: 400, background: '#f5f6f8', color: '#14161a', display: 'flex', flexDirection: 'column' }}>
+        <style>{CSS}</style>
+        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 12, padding: '14px 24px', background: '#fff', borderBottom: '1px solid #e5e7eb' }}>
+          <span className="ap-surtitre" style={{ color: '#0089ba' }}>Écran de pilotage</span>
+          <span style={{ fontSize: 16, fontWeight: 800 }}>{jeu?.etiquette || projet.titre}</span>
+          <span style={{ fontSize: 13, fontWeight: 700, color: '#0089ba', background: 'rgba(0,171,233,0.12)', border: '1px solid rgba(0,171,233,0.3)', borderRadius: 20, padding: '4px 12px' }}>{modeScore ? '🏆 Mode score' : '🎮 Mode libre'} · 📺 diffusé</span>
+          <span style={{ flex: 1 }} />
+          <BoutonPilote onClick={recommencer}>↺ Nouvelle partie</BoutonPilote>
+          <BoutonPilote onClick={fermer}>Fermer ✕</BoutonPilote>
+        </div>
+        <div className="ap-grille">
+          <div style={{ minWidth: 0 }}>
+            <div className="ap-surtitre" style={{ marginBottom: 8 }}>📺 Sur la TV</div>
+            <Apercu jeu={{ partie, titre: projet.titre, mode: jeu?.mode, cle, vue }} seance={seance} />
+            <div style={{ fontSize: 13, color: '#6b7280', marginTop: 8 }}>Les collaborateurs voient cet écran sur le diffuseur, et répondent sur leur téléphone.</div>
+          </div>
+          <div style={{ minWidth: 0, minHeight: 0, background: '#fff', border: '1px solid #e5e7eb', borderRadius: 18, display: 'flex', flexDirection: 'column', boxShadow: '0 1px 2px rgba(16,24,40,0.03)' }}>
+            <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '22px 26px' }}>
+              {pilote.surtitre && <div className="ap-surtitre">{pilote.surtitre}</div>}
+              {pilote.avant && <div style={{ fontSize: 15, color: '#6b7280', marginTop: 10, lineHeight: 1.45 }}>{pilote.avant}</div>}
+              {pilote.texte && <div style={{ fontSize: 24, fontWeight: 800, lineHeight: 1.3, marginTop: 8 }}>{pilote.texte}</div>}
+              {pilote.chrono}
+              {pilote.bonne && (
+                <div className="aa-bonne" style={{ marginTop: 16 }}>
+                  <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: 2, textTransform: 'uppercase', color: '#15803d' }}>Bonne réponse · visible par toi seulement</div>
+                  <div style={{ fontSize: 15, fontWeight: 700, marginTop: 4, whiteSpace: 'pre-line', lineHeight: 1.45 }}>{pilote.bonne}</div>
+                </div>
+              )}
+              {pilote.detail}
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '14px 20px', borderTop: '1px solid #e5e7eb' }}>
+              <BoutonPilote onClick={retour} desactive={!historique.length}>← Retour</BoutonPilote>
+              <span style={{ flex: 1 }} />
+              {pilote.principal}
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: jeu ? 400 : 60, background: 'rgba(3,17,42,0.94)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, padding: 20 }}>
       <style>{CSS}</style>
@@ -184,6 +282,96 @@ export default function AtelierApercu({ projet, depart, onFermer, onEditer, jeu 
         {actions}
       </div>
     </div>
+  )
+}
+
+// ── Écran de pilotage (23/12) ──
+// Miniature du diffuseur : le cadre est rendu à 1180 px de large (comme sur
+// l'écran formateur d'avant), puis réduit à la largeur disponible.
+function Apercu({ jeu, seance }) {
+  const ref = useRef(null)
+  const [w, setW] = useState(0)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const ro = new ResizeObserver(() => setW(el.clientWidth))
+    ro.observe(el); setW(el.clientWidth)
+    return () => ro.disconnect()
+  }, [])
+  const k = w / 1180
+  return (
+    <div ref={ref} style={{ width: '100%', height: w * 9 / 16, borderRadius: 14, overflow: 'hidden', background: NAVY, boxShadow: '0 10px 30px rgba(16,24,40,0.18)', position: 'relative' }}>
+      {w > 0 && (
+        <LargeurCadre.Provider value="apercu">
+          <div className="aa-cadre" style={{ width: 1180, borderRadius: 0, boxShadow: 'none', transform: `scale(${k})`, transformOrigin: 'top left', position: 'absolute', left: 0, top: 0, pointerEvents: 'none', color: '#fff' }}>
+            {contenuDiffuseur(jeu, seance)}
+          </div>
+        </LargeurCadre.Provider>
+      )}
+    </div>
+  )
+}
+// Comme dans les quiz : la correction s'affiche toute seule dès que tous les
+// collaborateurs connectés ont répondu (le bouton reste là, en secours).
+function CorrectionAuto({ seance, q, onReveal }) {
+  const [lignes] = useReponses(seance, q)
+  useAutoRevealCorrection({ answeredNames: lignes.map(l => l.collaborateur), resetKey: q, sessionCode: seance.sessionCode, onReveal })
+  return null
+}
+function ChronoPilote({ c, fin }) {
+  const temps = tempsQuestion(c)
+  const restant = useChrono(fin, temps)
+  const alerte = restant <= 30
+  const couleur = restant === 0 ? '#b91c1c' : alerte ? '#dc2626' : '#0089ba'
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 14 }}>
+      <span style={{ fontSize: 18, fontWeight: 800, fontVariantNumeric: 'tabular-nums', color: couleur, minWidth: 64 }}>⏱ {formatChrono(restant)}</span>
+      <div style={{ flex: 1, height: 6, borderRadius: 99, background: '#eef0f3', overflow: 'hidden' }}>
+        <div style={{ height: '100%', width: `${(restant / temps) * 100}%`, background: couleur, transition: 'width .25s linear' }} />
+      </div>
+      {restant === 0 && <span style={{ fontSize: 13, fontWeight: 700, color: couleur }}>Temps écoulé</span>}
+    </div>
+  )
+}
+function ClassementPilote({ seance }) {
+  const [lignes, setLignes] = useState([])
+  useEffect(() => {
+    let vivant = true
+    const lire = () => sbSelect('quiz_answers', `session_code=eq.${encodeURIComponent(seance.sessionCode)}&module_id=eq.${encodeURIComponent(seance.moduleId)}&question_idx=lt.100&select=collaborateur,is_correct`)
+      .then(r => { if (vivant) setLignes(r || []) }).catch(() => {})
+    lire()
+    const t = setInterval(lire, 4000)
+    return () => { vivant = false; clearInterval(t) }
+  }, [seance.sessionCode, seance.moduleId])
+  const parNom = {}
+  for (const l of lignes) {
+    const x = parNom[l.collaborateur] || (parNom[l.collaborateur] = { nom: l.collaborateur, bonnes: 0, total: 0 })
+    x.total += 1; if (l.is_correct) x.bonnes += 1
+  }
+  const liste = Object.values(parNom).sort((a, b) => b.bonnes - a.bonnes || a.nom.localeCompare(b.nom))
+  if (!liste.length) return <div style={{ color: '#6b7280', marginTop: 14 }}>Aucune réponse enregistrée.</div>
+  return (
+    <div className="ap-liste" style={{ marginTop: 16 }}>
+      <div className="ap-surtitre" style={{ padding: '4px 8px 8px' }}>🏆 Classement</div>
+      {liste.map((x, i) => (
+        <div key={x.nom} className="aa-valider-ligne" style={{ fontSize: 15 }}>
+          <span style={{ width: 28, textAlign: 'center' }}>{['🥇', '🥈', '🥉'][i] || i + 1}</span>
+          <b style={{ flex: 1 }}>{x.nom}</b>
+          <span style={{ fontWeight: 800, color: '#0089ba' }}>{x.bonnes} / {x.total}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
+function BoutonPilote({ plein, desactive, onClick, children }) {
+  return (
+    <button disabled={desactive} onClick={onClick} style={{
+      border: plein ? 'none' : '1px solid #e5e7eb', borderRadius: 12, padding: plein ? '12px 22px' : '10px 16px',
+      fontSize: plein ? 15 : 14, fontWeight: 700, fontFamily: 'inherit', whiteSpace: 'nowrap',
+      background: plein ? '#0089ba' : '#fff', color: plein ? '#fff' : '#14161a',
+      boxShadow: plein ? '0 4px 14px rgba(0,137,186,0.3)' : 'none',
+      opacity: desactive ? 0.4 : 1, cursor: desactive ? 'default' : 'pointer',
+    }}>{children}</button>
   )
 }
 
@@ -241,7 +429,7 @@ function useConnectes(seance) {
 // et son verdict (juste, faux, à valider). Il valide ou refuse les réponses
 // rédigées et peut corriger un verdict posé par l'app ; le téléphone du
 // collaborateur l'affiche à la correction. Pas encore répondu : ⏳.
-function PanneauReponses({ seance, q, c, ouvert, setOuvert }) {
+function PanneauReponses({ seance, q, c, ouvert, setOuvert, integre = false }) {
   const [lignes, setLignes] = useReponses(seance, q)
   const connectes = useConnectes(seance)
   const ont = new Set(lignes.map(l => (l.collaborateur || '').trim()))
@@ -258,17 +446,24 @@ function PanneauReponses({ seance, q, c, ouvert, setOuvert }) {
   }
   return (
     <div style={{ position: 'relative' }}>
-      <button onClick={() => setOuvert(!ouvert)} className={'aa-resume' + (nb['a-valider'] ? ' aa-resume-or' : '')}>
+      {integre && (
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, margin: '18px 0 8px' }}>
+          <span className="ap-surtitre">Réponses des téléphones</span>
+          <span style={{ fontSize: 13, fontWeight: 700, color: '#14161a' }}>📱 {lignes.length}{total ? ` / ${total}` : ''}</span>
+          {lignes.length > 0 && <span style={{ fontSize: 13, color: '#6b7280' }}>✓ {nb.juste} · ✗ {nb.faux}{nb['a-valider'] ? ` · ✍️ ${nb['a-valider']} à valider` : ''}</span>}
+        </div>
+      )}
+      {!integre && <button onClick={() => setOuvert(!ouvert)} className={'aa-resume' + (nb['a-valider'] ? ' aa-resume-or' : '')}>
         <b>📱 {lignes.length}{total ? ` / ${total}` : ''} réponse{lignes.length > 1 ? 's' : ''}</b>
         {lignes.length > 0 && <span>✓ {nb.juste} · ✗ {nb.faux}{nb['a-valider'] ? ` · ✍️ ${nb['a-valider']} à valider` : ''}</span>}
         <span style={{ opacity: 0.7 }}>{ouvert ? '▾' : '▴'}</span>
-      </button>
-      {ouvert && (
-        <div className="aa-valider-liste">
-          <div className="aa-bonne">
+      </button>}
+      {(ouvert || integre) && (
+        <div className={integre ? 'ap-liste' : 'aa-valider-liste'}>
+          {!integre && <div className="aa-bonne">
             <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: 2, textTransform: 'uppercase', color: '#15803d' }}>Bonne réponse · écran formateur</div>
             <div style={{ fontSize: 14, fontWeight: 700, marginTop: 3, whiteSpace: 'pre-line', lineHeight: 1.4 }}>{fr(bonneReponse(c)) || '—'}</div>
-          </div>
+          </div>}
           {!lignes.length && !attente.length && <div className="aa-valider-ligne" style={{ color: '#8a93a6' }}>Aucune réponse pour l’instant</div>}
           {triees.map(l => {
             const e = etatReponse(l), a = lireReponse(l)
@@ -281,8 +476,13 @@ function PanneauReponses({ seance, q, c, ouvert, setOuvert }) {
                   </div>
                   <div style={{ whiteSpace: 'pre-line', marginTop: 3, color: '#3b4558' }}>{resumeReponse(c, a.rep)}</div>
                 </div>
-                <button onClick={() => trancher(l, false)} title="Refuser : réponse fausse" className={'aa-mini aa-non' + (e === 'faux' ? ' on' : '')}>✗</button>
-                <button onClick={() => trancher(l, true)} title="Valider : bonne réponse" className={'aa-mini aa-oui' + (e === 'juste' ? ' on' : '')}>✓</button>
+                {/* QCM, vrai/faux, ordre, nombre : corrigés tout seuls par l'app
+                    (23/12, Kevin) ; ✗ / ✓ seulement pour les réponses rédigées
+                    à valider (ou déjà tranchées par le formateur) */}
+                {(e === 'a-valider' || a.formateur) && <>
+                  <button onClick={() => trancher(l, false)} title="Refuser : réponse fausse" className={'aa-mini aa-non' + (e === 'faux' ? ' on' : '')}>✗</button>
+                  <button onClick={() => trancher(l, true)} title="Valider : bonne réponse" className={'aa-mini aa-oui' + (e === 'juste' ? ' on' : '')}>✓</button>
+                </>}
               </div>
             )
           })}
@@ -415,6 +615,17 @@ function EcranManque({ detail }) {
 
 // ── Le diffuseur (télé) : même écran que celui du formateur, en plein écran ──
 export function DiffuseurLipto({ jeu, seance }) {
+  return (
+    <LargeurCadre.Provider value="ecran">
+      <div style={{ position: 'fixed', inset: 0, background: NAVY, display: 'grid', placeItems: 'center', color: '#fff' }}>
+        <style>{CSS}</style>
+        <div className="aa-cadre aa-cadre-tv">{contenuDiffuseur(jeu, seance)}</div>
+      </div>
+    </LargeurCadre.Provider>
+  )
+}
+// Ce que montre le diffuseur (aussi en miniature sur l'écran de pilotage)
+function contenuDiffuseur(jeu, seance) {
   const v = jeu?.vue || { g: 'attente' }
   let contenu
   if (v.g === 'scene') contenu = <Scene c={v.c} correction={v.correction} diffuseur fin={v.fin} key={jeu.cle} />
@@ -436,14 +647,7 @@ export function DiffuseurLipto({ jeu, seance }) {
       </Centre>
     </Ecran>
   )
-  return (
-    <LargeurCadre.Provider value="ecran">
-      <div style={{ position: 'fixed', inset: 0, background: NAVY, display: 'grid', placeItems: 'center', color: '#fff' }}>
-        <style>{CSS}</style>
-        <div className="aa-cadre aa-cadre-tv">{contenu}</div>
-      </div>
-    </LargeurCadre.Provider>
-  )
+  return contenu
 }
 // Sur le diffuseur, le cadre occupe tout l'écran (Lipto suit cette largeur)
 const LargeurCadre = createContext(null)
@@ -777,14 +981,15 @@ function ReponsesOrdre({ c, reponse, onReponse, correction, diffuseur = false })
 function LiptoTaille({ pose, correction, petit, mini }) {
   const [taille, setTaille] = useState(300)
   const ecran = useContext(LargeurCadre) === 'ecran'
+  const apercu = useContext(LargeurCadre) === 'apercu'
   useEffect(() => {
     const maj = () => {
-      const w = ecran ? Math.min(window.innerWidth, window.innerHeight * 16 / 9) : Math.min(1180, window.innerWidth * 0.94, (window.innerHeight - 150) * 16 / 9)
+      const w = apercu ? 1180 : ecran ? Math.min(window.innerWidth, window.innerHeight * 16 / 9) : Math.min(1180, window.innerWidth * 0.94, (window.innerHeight - 150) * 16 / 9)
       setTaille(Math.round(w * (mini ? 0.14 : petit ? 0.2 : 0.29)))
     }
     maj(); window.addEventListener('resize', maj)
     return () => window.removeEventListener('resize', maj)
-  }, [petit, mini, ecran])
+  }, [petit, mini, ecran, apercu])
   return <Lipto key={pose + correction} pose={pose} anim={correction ? 'rebond' : 'reflexion'} taille={taille} t={THEMES_TEL.clair} />
 }
 
@@ -894,6 +1099,13 @@ function Bouton({ plein, desactive, onClick, children }) {
 }
 
 const CSS = `
+.ap-grille { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 24px; padding: 24px; align-items: start; }
+.ap-grille > div:last-child { max-height: 100%; }
+@media (max-width: 900px) { .ap-grille { grid-template-columns: 1fr; overflow-y: auto; } }
+.ap-surtitre { font-size: 11px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: #6b7280; }
+.ap-liste { border: 1px solid #eef0f6; border-radius: 12px; padding: 4px; }
+.ap-choix { text-align: left; padding: 14px 16px; border-radius: 12px; border: 1px solid #e5e7eb; background: #fff; color: #14161a; font-family: inherit; font-size: 16px; font-weight: 700; line-height: 1.4; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.ap-choix:hover { border-color: #00abe9; box-shadow: 0 4px 14px rgba(0,171,233,0.15); }
 .aa-cadre { position: relative; width: min(1180px, 94vw, calc((100vh - 150px) * 16 / 9)); aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: ${NAVY}; box-shadow: 0 30px 80px rgba(0,0,0,0.5); container-type: inline-size; }
 .aa-cadre-tv { width: min(100vw, 100vh * 16 / 9); border-radius: 0; box-shadow: none; }
 .aa-valider { position: relative; }

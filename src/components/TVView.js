@@ -1,4 +1,5 @@
 'use client'
+import ParcoursTV from '@/components/ParcoursTV'
 import { useState, useEffect, useRef } from 'react'
 import { ModuleApresFormationTV } from '@/components/modules/ModuleApresFormationSession'
 import TrameCompleteSlides from '@/components/modules/TrameCompleteSlides'
@@ -10006,7 +10007,9 @@ export default function TVView() {
             ? <TVFAQView journeeId={faqJournee} questions={faqQuestions} />
             : tvScreen === 'planning'
               ? <TVPlanningScreen planningDay={planningDay} />
-              : <WelcomeScreen />
+              : tvScreen === 'parcours' && sharedState?.parcours
+                ? <ParcoursTV parcours={sharedState.parcours} />
+                : <WelcomeScreen />
           }
         </div>
         {sharedState?.tv_qr_overlay && <TVQrOverlay roomCode={sessionCode} />}

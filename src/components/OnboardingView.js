@@ -1,4 +1,5 @@
 'use client'
+import { PanneauMenu, BarreSalle, EnteteMenu, OngletsMenu, FriseJournees, CartesModules, LigneActivites, BoutonDiffuserParcours, useParcoursSalle, useJourneeDuJour } from '@/components/MenuFormation'
 import { useState, useEffect } from 'react'
 import Image from 'next/image'
 import { getSharedState, setSharedState, setRoomSharedState, sbSelect, getActiveSessionCode } from '@/lib/supabase'
@@ -566,201 +567,73 @@ function SessionModules({ pName, onBack, onLaunchModule, onEndRoom, onLaunchPeer
     }
   }
 
-  const openJournee = (journeeId) => {
-    setSelectedJournee(journeeId)
-    showQrOnTv()
+  const [journeeDuJour, marquerJourneeDuJour] = useJourneeDuJour()
+  const [complementairesOuverts, setComplementairesOuverts] = useState(false)
+  const avecComplementaires = COMPLEMENTAIRES_LOGINS.includes(trainerLoginFromDisplayName(pName))
+  const surtitre = 'Formation · Lunettes Pour Tous'
+  const { pos, diffusion, etatDe, lancer, basculerDiffusion } = useParcoursSalle({ roomCode, journees, surtitre })
+  // Journée affichée : celle d'où l'on revient, sinon la dernière choisie
+  // aujourd'hui, sinon celle où en est le groupe, sinon la journée 1.
+  const idActif = selectedJournee || journeeDuJour || pos?.id || journees[0].id
+  const journee = journees.find(j => j.id === idActif) || journees[0]
+  const choisirJournee = (id) => { marquerJourneeDuJour(id); setSelectedJournee(id) }
+
+  if (complementairesOuverts) {
+    return <ModulesComplementaires onBack={() => setComplementairesOuverts(false)} onLaunchModule={onLaunchModule} />
   }
 
-  if (selectedJournee) {
-    const journee = journees.find(j => j.id === selectedJournee)
-    return (
-      <JourneeModules
-        journee={journee} onBack={() => setSelectedJournee(null)} onLaunchModule={onLaunchModule}
-        avecComplementaires={COMPLEMENTAIRES_LOGINS.includes(trainerLoginFromDisplayName(pName))}
-      />
-    )
-  }
+  const sessionCodeActif = (isDynamicRoomCode(roomCode) ? roomCode : null) || getActiveSessionCode()
 
   return (
     <div className="dash-wrap">
       <button className="detail-back" onClick={onBack}>← Retour à la liste</button>
-      <div className="dash-hero" style={{ marginBottom: 24 }}>
-        <div style={{ position: 'relative', zIndex: 1, flex: 1 }}>
-          <div className="dash-hero-label">Formation · Lunettes Pour Tous</div>
-          <h2 className="dash-hero-title">Modules de formation</h2>
-          <p className="dash-hero-date">{cap(dateStr)}</p>
+      <PanneauMenu>
+        <EnteteMenu surtitre={surtitre} date={cap(dateStr)} droite={<BoutonDiffuserParcours actif={diffusion} onClick={basculerDiffusion} />}>
           {isRoomSession && (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 14, alignItems: 'center' }}>
-              <span style={{
-                fontSize: 13, fontWeight: 700, color: '#00abe9',
-                background: 'rgba(0,171,233,0.12)', border: '1px solid rgba(0,171,233,0.3)',
-                borderRadius: 20, padding: '6px 14px', letterSpacing: 2, fontFamily: 'monospace',
-              }}>
-                Salle {roomCode}
-              </span>
-              <button
-                type="button"
-                onClick={showQrOnTv}
-                style={{
-                  fontSize: 12, fontWeight: 700, color: '#fff',
-                  background: '#0089ba', border: 'none', borderRadius: 20,
-                  padding: '8px 16px', cursor: 'pointer', fontFamily: 'inherit',
-                }}
-              >
-                Réafficher le QR sur TV
-              </button>
-              {onEndRoom && isRoomSession && (
-                <button
-                  type="button"
-                  onClick={() => setEndConfirmOpen(true)}
-                  style={{
-                    fontSize: 12, fontWeight: 700, color: '#00abe9',
-                    background: 'rgba(0,171,233,0.12)', border: '1px solid rgba(0,171,233,0.3)',
-                    borderRadius: 20, padding: '8px 16px', cursor: 'pointer', fontFamily: 'inherit',
-                  }}
-                >
-                  Terminer la salle
-                </button>
-              )}
-            </div>
+            <BarreSalle roomCode={roomCode} onQr={showQrOnTv} onTerminer={onEndRoom ? () => setEndConfirmOpen(true) : null} />
           )}
-        </div>
-        <div style={{ width: 56, height: 56, background: 'rgba(255,255,255,.08)', borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28, flexShrink: 0, position: 'relative', zIndex: 1 }}>🎓</div>
-      </div>
+        </EnteteMenu>
+        <OngletsMenu
+          onglets={[{ id: 'modules', label: '📚 Modules' }, { id: 'classement', label: '📊 Classement' }]}
+          actif={activeTab} onChange={setActiveTab}
+        />
 
-      {/* Onglets Modules / Classement */}
-      <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
-        {[
-          { id: 'modules', label: '📚 Modules' },
-          { id: 'classement', label: '📊 Classement' },
-        ].map(tab => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setActiveTab(tab.id)}
-            style={{
-              padding: '8px 20px', borderRadius: 99, border: 'none', cursor: 'pointer',
-              fontSize: 13, fontWeight: activeTab === tab.id ? 700 : 500,
-              background: activeTab === tab.id ? '#00abe9' : 'rgba(255,255,255,0.06)',
-              color: activeTab === tab.id ? '#fff' : 'rgba(255,255,255,0.5)',
-              transition: 'all .15s',
-              boxShadow: activeTab === tab.id ? '0 2px 8px rgba(0,171,233,0.35)' : 'none',
-            }}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
-      {activeTab === 'classement' && (
-        <div style={{ marginBottom: 24 }}>
-          <SessionRanking sessionCode={(isDynamicRoomCode(roomCode) ? roomCode : null) || getActiveSessionCode()} />
-        </div>
-      )}
-
-      {activeTab === 'modules' && <div className="dash-tiles" style={{ gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
-        {journees.map((j) => (
-          <div key={j.id} className="dash-tile" onClick={() => openJournee(j.id)} style={{ cursor: 'pointer' }}>
-            <div className="dash-tile-top">
-              <div style={{
-                width: 38, height: 38, borderRadius: 10, flexShrink: 0,
-                background: 'rgba(0,171,233,0.15)', border: '1px solid rgba(0,171,233,0.25)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontSize: 18, fontWeight: 800, color: '#00abe9',
-              }}>{j.numero}</div>
-              <span style={{ fontSize: 11, color: 'rgba(255,255,255,.35)', fontWeight: 500 }}>
-                {j.modules.length} module{j.modules.length > 1 ? 's' : ''}
-              </span>
-            </div>
-            <div className="dash-tile-label" style={{ marginTop: 12 }}>{j.titre}</div>
-            <div className="dash-tile-sub">{j.sub}</div>
-            <div style={{ fontSize: 11, color: '#00abe9', marginTop: 8, fontWeight: 600 }}>Voir les modules →</div>
-          </div>
-        ))}
-
-        {/* Tuile Mini Jeux */}
-        <div className="dash-tile" onClick={() => { setSharedState({ tv_screen: null }).catch(() => {}); onLaunchModule('mini-jeux') }} style={{ cursor: 'pointer', borderColor: 'rgba(139,92,246,0.25)' }}>
-          <div className="dash-tile-top">
-            <div style={{
-              width: 38, height: 38, borderRadius: 10, flexShrink: 0,
-              background: 'rgba(139,92,246,0.15)', border: '1px solid rgba(139,92,246,0.3)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20,
-            }}>🎮</div>
-            <span style={{ fontSize: 10, fontWeight: 700, color: '#8b5cf6', background: 'rgba(139,92,246,0.12)', border: '1px solid rgba(139,92,246,0.3)', borderRadius: 20, padding: '2px 8px', letterSpacing: 0.5 }}>
-              Nouveau
-            </span>
-          </div>
-          <div className="dash-tile-label" style={{ marginTop: 12 }}>Mini Jeux</div>
-          <div className="dash-tile-sub">Accueil moi si tu peux</div>
-          <div style={{ fontSize: 11, color: '#8b5cf6', marginTop: 8, fontWeight: 600 }}>Lancer le jeu →</div>
-        </div>
-
-        {/* Quiz Final remis le 27/11 : il reste à côté de la Simulation finale
-            tant que celle-ci n'est pas prête (Kevin dira quand le retirer) */}
-        <div className="dash-tile" onClick={() => onLaunchModule('quiz-final')} style={{ cursor: 'pointer', borderColor: 'rgba(201,162,39,0.35)' }}>
-          <div className="dash-tile-top">
-            <div style={{
-              width: 38, height: 38, borderRadius: 10, flexShrink: 0,
-              background: 'rgba(201,162,39,0.15)', border: '1px solid rgba(201,162,39,0.3)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20,
-            }}>🏆</div>
-            <span style={{ fontSize: 10, fontWeight: 700, color: '#c9a227', background: 'rgba(201,162,39,0.12)', border: '1px solid rgba(201,162,39,0.3)', borderRadius: 20, padding: '2px 8px', letterSpacing: 0.5 }}>
-              30 questions
-            </span>
-          </div>
-          <div className="dash-tile-label" style={{ marginTop: 12 }}>Quiz Final</div>
-          <div className="dash-tile-sub">Toute la formation en un quiz</div>
-          <div style={{ fontSize: 11, color: '#c9a227', marginTop: 8, fontWeight: 600 }}>Lancer le quiz →</div>
-        </div>
-
-        {/* Simulation finale (19/11) */}
-        <div className="dash-tile" onClick={() => (peutLancerSimulationFinale(pName) ? onLaunchModule('simulation-accueil') : setSimulationRefusee(true))} style={{ cursor: 'pointer', borderColor: 'rgba(201,162,39,0.35)' }}>
-          <div className="dash-tile-top">
-            <div style={{
-              width: 38, height: 38, borderRadius: 10, flexShrink: 0,
-              background: 'rgba(201,162,39,0.15)', border: '1px solid rgba(201,162,39,0.3)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20,
-            }}>🎬</div>
-            <span style={{ fontSize: 10, fontWeight: 700, color: '#c9a227', background: 'rgba(201,162,39,0.12)', border: '1px solid rgba(201,162,39,0.3)', borderRadius: 20, padding: '2px 8px', letterSpacing: 0.5 }}>
-              Avec Lipto
-            </span>
-          </div>
-          <div className="dash-tile-label" style={{ marginTop: 12 }}>Simulation finale</div>
-          <div className="dash-tile-sub">Lipto entre en magasin — vos collaborateurs l’accueillent</div>
-          <div style={{ fontSize: 11, color: '#c9a227', marginTop: 8, fontWeight: 600 }}>Lancer la simulation →</div>
-        </div>
-        {simulationRefusee && (
-          <div onClick={() => setSimulationRefusee(false)} style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(3,17,42,0.55)', display: 'grid', placeItems: 'center', padding: 16 }}>
-            <div onClick={e => e.stopPropagation()} style={{ background: '#fff', color: '#03112a', borderRadius: 16, padding: '30px 28px', maxWidth: 380, textAlign: 'center' }}>
-              <div style={{ fontSize: 36 }}>🔒</div>
-              <div style={{ fontSize: 17, fontWeight: 800, marginTop: 8 }}>Simulation finale</div>
-              <p style={{ color: '#4a5568', marginTop: 8, fontSize: 14 }}>Vous n’avez pas d’accès à ce module pour le moment.</p>
-              <button onClick={() => setSimulationRefusee(false)} style={{ marginTop: 16, border: 'none', background: '#03112a', color: '#fff', borderRadius: 10, padding: '10px 22px', fontWeight: 700, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' }}>OK</button>
-            </div>
+        {activeTab === 'classement' && (
+          <div style={{ marginTop: 24 }}>
+            <SessionRanking sessionCode={sessionCodeActif} />
           </div>
         )}
 
-        {/* ── Nouveau module — Atelier prise en charge (test) ── */}
-        <div
-          className="dash-tile"
-          onClick={() => { setSharedState({ tv_screen: null }).catch(() => {}); onLaunchModule('atelier-pec') }}
-          style={{ cursor: 'pointer', borderColor: 'rgba(249,115,22,0.35)', gridColumn: '1 / -1' }}
-        >
-          <div className="dash-tile-top">
-            <div style={{
-              width: 38, height: 38, borderRadius: 10, flexShrink: 0,
-              background: 'rgba(249,115,22,0.15)', border: '1px solid rgba(249,115,22,0.3)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20,
-            }}>📋</div>
-            <span style={{ fontSize: 10, fontWeight: 700, color: '#f97316', background: 'rgba(249,115,22,0.12)', border: '1px solid rgba(249,115,22,0.3)', borderRadius: 20, padding: '2px 8px', letterSpacing: 0.5 }}>
-              Nouveau · Test
-            </span>
+        {activeTab === 'modules' && (
+          <>
+            <FriseJournees journees={journees} actif={journee.id} onChoisir={choisirJournee} />
+            <CartesModules journee={journee} etatDe={i => etatDe(journee, i)} onLancer={(m, i) => lancer(journee, m, i)} />
+            <LigneActivites items={[
+              ...journees.filter(j => typeof j.numero !== 'number').map(j => ({ icone: j.numero, label: j.titre, actif: journee.id === j.id, onClick: () => choisirJournee(j.id) })),
+              avecComplementaires && journee.complementaires ? { icone: '📱', label: 'Modules complémentaires', onClick: () => setComplementairesOuverts(true) } : null,
+              { icone: '🎮', label: 'Mini Jeux', onClick: () => { setSharedState({ tv_screen: null }).catch(() => {}); onLaunchModule('mini-jeux') } },
+              // Quiz Final remis le 27/11 : il reste à côté de la Simulation finale
+              // tant que celle-ci n'est pas prête (Kevin dira quand le retirer)
+              { icone: '🏆', label: 'Quiz Final', onClick: () => onLaunchModule('quiz-final') },
+              // Simulation finale (19/11)
+              { icone: '🎬', label: 'Simulation finale', onClick: () => (peutLancerSimulationFinale(pName) ? onLaunchModule('simulation-accueil') : setSimulationRefusee(true)) },
+              // Nouveau module — Atelier prise en charge (test)
+              { icone: '📋', label: 'LPTSale (test)', onClick: () => { setSharedState({ tv_screen: null }).catch(() => {}); onLaunchModule('atelier-pec') } },
+            ]} />
+          </>
+        )}
+      </PanneauMenu>
+
+      {simulationRefusee && (
+        <div onClick={() => setSimulationRefusee(false)} style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(3,17,42,0.55)', display: 'grid', placeItems: 'center', padding: 16 }}>
+          <div onClick={e => e.stopPropagation()} style={{ background: '#fff', color: '#03112a', borderRadius: 16, padding: '30px 28px', maxWidth: 380, textAlign: 'center' }}>
+            <div style={{ fontSize: 36 }}>🔒</div>
+            <div style={{ fontSize: 17, fontWeight: 800, marginTop: 8 }}>Simulation finale</div>
+            <p style={{ color: '#4a5568', marginTop: 8, fontSize: 14 }}>Vous n’avez pas d’accès à ce module pour le moment.</p>
+            <button onClick={() => setSimulationRefusee(false)} style={{ marginTop: 16, border: 'none', background: '#03112a', color: '#fff', borderRadius: 10, padding: '10px 22px', fontWeight: 700, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' }}>OK</button>
           </div>
-          <div className="dash-tile-label" style={{ marginTop: 12 }}>L&#39;app de vente LPTSale</div>
-          <div className="dash-tile-sub">Simulation de l&#39;application magasin sur mobile</div>
-          <div style={{ fontSize: 11, color: '#f97316', marginTop: 8, fontWeight: 600 }}>Tester le module →</div>
         </div>
-      </div>}
+      )}
 
       {endConfirmOpen && (
         <ConfirmModal

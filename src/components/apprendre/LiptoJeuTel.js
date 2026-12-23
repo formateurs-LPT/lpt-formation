@@ -9,6 +9,8 @@ import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { sbSelect, getParticipantSessionCode, envoyerReponseJeu } from '@/lib/supabase'
 import { useThemeTel } from '@/lib/themeTelephone'
+import Lipto from '@/components/lipto/Lipto'
+import { LIPTO_REACTIONS } from '@/lib/lipto'
 import { reglage, qcmMultiple } from '@/lib/atelierSimulation'
 import { verdict, aRepondu, melange, choixQcm, fr, lireReponse, bonneReponse, titreCase, tempsQuestion, useChrono, formatChrono } from '@/components/atelier/AtelierApercu'
 
@@ -57,6 +59,10 @@ function Regarde({ t, jeu, v }) {
           : jeu?.titre || 'La simulation va commencer'
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', textAlign: 'center' }}>
+      {/* Lipto s'anime comme dans les quiz (23/12, Kevin) */}
+      <div style={{ marginBottom: 16 }}>
+        <Lipto key={jeu?.cle} pose={v.g === 'choix' ? 'reflexion' : 'bienvenue'} anim={v.g === 'choix' ? 'reflexion' : 'apparition'} taille={120} t={t} />
+      </div>
       <Surtitre t={t}>{v.g === 'scene' ? 'Lipto · le client' : 'Apprendre avec Lipto'}</Surtitre>
       <div style={{ fontSize: 24, fontWeight: 800, lineHeight: 1.3, marginTop: 12, maxWidth: 340 }}>{texte}</div>
       <p style={{ fontSize: 15, color: t.doux, marginTop: 12 }}>Regardez l’écran de diffusion</p>
@@ -116,7 +122,10 @@ function Question({ t, jeu, c, q, fin, correction, pName, moduleId }) {
   const entete = (
     <>
       {c.bulle && <div style={{ fontSize: 14, color: t.doux, lineHeight: 1.45, marginBottom: 10 }}>Lipto : {fr(`« ${c.bulle} »`)}</div>}
-      <div style={{ fontSize: 21, fontWeight: 800, lineHeight: 1.3 }}>{fr(c.question)}</div>
+      <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+        <div style={{ flex: 1, minWidth: 0, fontSize: 21, fontWeight: 800, lineHeight: 1.3 }}>{fr(c.question)}</div>
+        {!correction && <Lipto key={q} {...LIPTO_REACTIONS.question} taille={72} t={t} />}
+      </div>
     </>
   )
 
@@ -132,8 +141,8 @@ function Question({ t, jeu, c, q, fin, correction, pName, moduleId }) {
   if (!mien.verdict && ecoule && !envoi && !aDebute(rep)) {
     return (
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', textAlign: 'center' }}>
-        <div style={{ fontSize: 44 }}>⏱</div>
-        <div style={{ fontSize: 22, fontWeight: 800, marginTop: 10 }}>Temps écoulé</div>
+        <Lipto {...LIPTO_REACTIONS.faux} message="Le temps file vite ! Regarde la correction à l’écran." taille={130} t={t} />
+        <div style={{ fontSize: 22, fontWeight: 800, marginTop: 10 }}>⏱ Temps écoulé</div>
         <p style={{ fontSize: 15, color: t.doux, marginTop: 8 }}>Pas de réponse pour cette question.</p>
         <Attente t={t}>Regardez l’écran, la correction arrive</Attente>
       </div>
@@ -142,8 +151,8 @@ function Question({ t, jeu, c, q, fin, correction, pName, moduleId }) {
   if (mien.verdict) {
     return (
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', textAlign: 'center' }}>
-        <div style={{ fontSize: 44 }}>📨</div>
-        <div style={{ fontSize: 22, fontWeight: 800, marginTop: 10 }}>Réponse envoyée</div>
+        <Lipto {...LIPTO_REACTIONS.attente} taille={110} t={t} />
+        <div style={{ fontSize: 22, fontWeight: 800, marginTop: 10 }}>✍️ Réponse envoyée</div>
         <p style={{ fontSize: 15, color: t.doux, marginTop: 8 }}>Regardez l’écran : la correction arrive.</p>
         <Attente t={t}>En attente du formateur</Attente>
       </div>
@@ -293,6 +302,15 @@ function Correction({ t, c, mien, entete }) {
           : { icone: '✗', texte: mien.formateur ? 'Le formateur n’a pas retenu ta réponse' : 'Ce n’est pas la bonne réponse', couleur: t.rouge }
   return (
     <>
+      {mien.chargee && (
+        <div style={{ alignSelf: 'center', marginBottom: 14 }}>
+          {v === 'juste'
+            ? <Lipto {...LIPTO_REACTIONS.juste} message={null} taille={130} t={t} />
+            : v === 'a-valider'
+              ? <Lipto {...LIPTO_REACTIONS.finEnAttente} message={null} taille={110} t={t} />
+              : <Lipto {...LIPTO_REACTIONS.faux} message={null} taille={130} t={t} />}
+        </div>
+      )}
       {bandeau && (
         <div style={{ border: `2px solid ${bandeau.couleur}`, color: bandeau.couleur, borderRadius: 14, padding: '14px 16px', fontSize: 19, fontWeight: 800, textAlign: 'center' }}>
           {bandeau.icone} {bandeau.texte}
@@ -328,8 +346,8 @@ function Fin({ t, jeu, pName, moduleId }) {
   }, [jeu.mode, pName, moduleId])
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', textAlign: 'center' }}>
-      <div style={{ fontSize: 48 }}>🏁</div>
-      <div style={{ fontSize: 24, fontWeight: 800, marginTop: 8 }}>Fin de la simulation</div>
+      <Lipto pose="bravo" anim="celebration" confettis taille={140} t={t} />
+      <div style={{ fontSize: 24, fontWeight: 800, marginTop: 8 }}>🏁 Fin de la simulation</div>
       {jeu.mode === 'score' && score && (
         <div style={{ marginTop: 18, border: `2px solid ${t.accent}`, borderRadius: 16, padding: '16px 28px' }}>
           <Surtitre t={t}>🏆 Mon score</Surtitre>

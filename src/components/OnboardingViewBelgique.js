@@ -1,4 +1,5 @@
 'use client'
+import { PanneauMenu, BarreSalle, EnteteMenu, FriseJournees, CartesModules, LigneActivites, BoutonDiffuserParcours, useParcoursSalle, useJourneeDuJour } from '@/components/MenuFormation'
 import { useState, useEffect } from 'react'
 import Image from 'next/image'
 import { getSharedState, setSharedState, setRoomSharedState, getActiveSessionCode } from '@/lib/supabase'
@@ -312,130 +313,43 @@ function SessionModulesBelgique({ pName, onBack, onLaunchModule, onEndRoom, onLa
     }
   }
 
-  const openJournee = (journeeId) => {
-    setSelectedJournee(journeeId)
-    showQrOnTv()
-  }
-
-  if (selectedJournee) {
-    const journee = journees.find(j => j.id === selectedJournee) || journees[0]
-    return (
-      <>
-        <JourneeModulesBelgique journee={journee} onBack={() => setSelectedJournee(null)} onLaunchModule={onLaunchModule} />
-        {simulationRefusee && (
-          <div onClick={() => setSimulationRefusee(false)} style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(3,17,42,0.55)', display: 'grid', placeItems: 'center', padding: 16 }}>
-            <div onClick={e => e.stopPropagation()} style={{ background: '#fff', color: '#03112a', borderRadius: 16, padding: '30px 28px', maxWidth: 380, textAlign: 'center' }}>
-              <div style={{ fontSize: 36 }}>🔒</div>
-              <div style={{ fontSize: 17, fontWeight: 800, marginTop: 8 }}>Simulation finale</div>
-              <p style={{ color: '#4a5568', marginTop: 8, fontSize: 14 }}>Vous n’avez pas d’accès à ce module pour le moment.</p>
-              <button onClick={() => setSimulationRefusee(false)} style={{ marginTop: 16, border: 'none', background: '#03112a', color: '#fff', borderRadius: 10, padding: '10px 22px', fontWeight: 700, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' }}>OK</button>
-            </div>
-          </div>
-        )}
-      </>
-    )
-  }
+  const [journeeDuJour, marquerJourneeDuJour] = useJourneeDuJour()
+  const surtitre = 'Formation · Lunettes Pour Tous Belgique'
+  const { pos, diffusion, etatDe, lancer, basculerDiffusion } = useParcoursSalle({ roomCode, journees, surtitre })
+  // Journée affichée : celle d'où l'on revient, sinon la dernière choisie
+  // aujourd'hui, sinon celle où en est le groupe, sinon la journée 1.
+  const idActif = selectedJournee || journeeDuJour || pos?.id || journees[0].id
+  const journee = journees.find(j => j.id === idActif) || journees[0]
+  const choisirJournee = (id) => { marquerJourneeDuJour(id); setSelectedJournee(id) }
 
   return (
     <div className="dash-wrap">
       <button className="detail-back" onClick={onBack}>← Retour à la liste</button>
-      <div className="dash-hero" style={{ marginBottom: 24 }}>
-        <div style={{ position: 'relative', zIndex: 1, flex: 1 }}>
-          <div className="dash-hero-label">Formation · Lunettes Pour Tous Belgique</div>
-          <h2 className="dash-hero-title">Modules de formation</h2>
-          <p className="dash-hero-date">{cap(dateStr)}</p>
+      <PanneauMenu>
+        <EnteteMenu surtitre={surtitre} date={cap(dateStr)} droite={<BoutonDiffuserParcours actif={diffusion} onClick={basculerDiffusion} />}>
           {isRoomSession && (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 14, alignItems: 'center' }}>
-              <span style={{
-                fontSize: 13, fontWeight: 700, color: '#00abe9',
-                background: 'rgba(0,171,233,0.12)', border: '1px solid rgba(0,171,233,0.3)',
-                borderRadius: 20, padding: '6px 14px', letterSpacing: 2, fontFamily: 'monospace',
-              }}>
-                Salle {roomCode}
-              </span>
-              <button
-                type="button"
-                onClick={showQrOnTv}
-                style={{
-                  fontSize: 12, fontWeight: 700, color: '#fff',
-                  background: '#0089ba', border: 'none', borderRadius: 20,
-                  padding: '8px 16px', cursor: 'pointer', fontFamily: 'inherit',
-                }}
-              >
-                Réafficher le QR sur TV
-              </button>
-              {onEndRoom && isRoomSession && (
-                <button
-                  type="button"
-                  onClick={() => setEndConfirmOpen(true)}
-                  style={{
-                    fontSize: 12, fontWeight: 700, color: '#00abe9',
-                    background: 'rgba(0,171,233,0.12)', border: '1px solid rgba(0,171,233,0.3)',
-                    borderRadius: 20, padding: '8px 16px', cursor: 'pointer', fontFamily: 'inherit',
-                  }}
-                >
-                  Terminer la salle
-                </button>
-              )}
-            </div>
+            <BarreSalle roomCode={roomCode} onQr={showQrOnTv} onTerminer={onEndRoom ? () => setEndConfirmOpen(true) : null} />
           )}
-        </div>
-        <div style={{ width: 56, height: 56, background: 'rgba(255,255,255,.08)', borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28, flexShrink: 0, position: 'relative', zIndex: 1 }}>🎓</div>
-      </div>
+        </EnteteMenu>
+        <FriseJournees journees={journees} actif={journee.id} onChoisir={choisirJournee} />
+        <CartesModules journee={journee} etatDe={i => etatDe(journee, i)} onLancer={(m, i) => lancer(journee, m, i)} />
+        <LigneActivites items={[
+          ...journees.filter(j => typeof j.numero !== 'number').map(j => ({ icone: j.numero, label: j.titre, actif: journee.id === j.id, onClick: () => choisirJournee(j.id) })),
+          { icone: '🎮', label: 'Mini Jeux', onClick: () => { setSharedState({ tv_screen: null }).catch(() => {}); onLaunchModule('mini-jeux') } },
+          { icone: '🏆', label: 'Quiz Final', onClick: () => onLaunchModule('quiz-final-belgique') },
+        ]} />
+      </PanneauMenu>
 
-      <div className="dash-tiles" style={{ gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
-        {journees.map((j) => (
-          <div key={j.id} className="dash-tile" onClick={() => openJournee(j.id)} style={{ cursor: 'pointer' }}>
-            <div className="dash-tile-top">
-              <div style={{
-                width: 38, height: 38, borderRadius: 10, flexShrink: 0,
-                background: 'rgba(0,171,233,0.15)', border: '1px solid rgba(0,171,233,0.25)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontSize: 18, fontWeight: 800, color: '#00abe9',
-              }}>{j.numero}</div>
-              <span style={{ fontSize: 11, color: 'rgba(255,255,255,.35)', fontWeight: 500 }}>
-                {j.modules.length} module{j.modules.length > 1 ? 's' : ''}
-              </span>
-            </div>
-            <div className="dash-tile-label" style={{ marginTop: 12 }}>{j.titre}</div>
-            <div className="dash-tile-sub">{j.sub}</div>
-            <div style={{ fontSize: 11, color: '#00abe9', marginTop: 8, fontWeight: 600 }}>Voir les modules →</div>
+      {simulationRefusee && (
+        <div onClick={() => setSimulationRefusee(false)} style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(3,17,42,0.55)', display: 'grid', placeItems: 'center', padding: 16 }}>
+          <div onClick={e => e.stopPropagation()} style={{ background: '#fff', color: '#03112a', borderRadius: 16, padding: '30px 28px', maxWidth: 380, textAlign: 'center' }}>
+            <div style={{ fontSize: 36 }}>🔒</div>
+            <div style={{ fontSize: 17, fontWeight: 800, marginTop: 8 }}>Simulation finale</div>
+            <p style={{ color: '#4a5568', marginTop: 8, fontSize: 14 }}>Vous n’avez pas d’accès à ce module pour le moment.</p>
+            <button onClick={() => setSimulationRefusee(false)} style={{ marginTop: 16, border: 'none', background: '#03112a', color: '#fff', borderRadius: 10, padding: '10px 22px', fontWeight: 700, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' }}>OK</button>
           </div>
-        ))}
-
-        {/* Tuile Mini Jeux */}
-        <div className="dash-tile" onClick={() => { setSharedState({ tv_screen: null }).catch(() => {}); onLaunchModule('mini-jeux') }} style={{ cursor: 'pointer', borderColor: 'rgba(139,92,246,0.25)' }}>
-          <div className="dash-tile-top">
-            <div style={{
-              width: 38, height: 38, borderRadius: 10, flexShrink: 0,
-              background: 'rgba(139,92,246,0.15)', border: '1px solid rgba(139,92,246,0.3)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20,
-            }}>🎮</div>
-            <span style={{ fontSize: 10, fontWeight: 700, color: '#8b5cf6', background: 'rgba(139,92,246,0.12)', border: '1px solid rgba(139,92,246,0.3)', borderRadius: 20, padding: '2px 8px', letterSpacing: 0.5 }}>
-              Nouveau
-            </span>
-          </div>
-          <div className="dash-tile-label" style={{ marginTop: 12 }}>Mini Jeux</div>
-          <div className="dash-tile-sub">Accueil moi si tu peux</div>
-          <div style={{ fontSize: 11, color: '#8b5cf6', marginTop: 8, fontWeight: 600 }}>Lancer le jeu →</div>
         </div>
-
-        <div className="dash-tile" onClick={() => onLaunchModule('quiz-final-belgique')} style={{ cursor: 'pointer', borderColor: 'rgba(201,162,39,0.35)' }}>
-          <div className="dash-tile-top">
-            <div style={{
-              width: 38, height: 38, borderRadius: 10, flexShrink: 0,
-              background: 'rgba(201,162,39,0.15)', border: '1px solid rgba(201,162,39,0.3)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20,
-            }}>🏆</div>
-            <span style={{ fontSize: 10, fontWeight: 700, color: '#c9a227', background: 'rgba(201,162,39,0.12)', border: '1px solid rgba(201,162,39,0.3)', borderRadius: 20, padding: '2px 8px', letterSpacing: 0.5 }}>
-              30 questions
-            </span>
-          </div>
-          <div className="dash-tile-label" style={{ marginTop: 12 }}>Quiz Final</div>
-          <div className="dash-tile-sub">Toute la formation en un quiz</div>
-          <div style={{ fontSize: 11, color: '#c9a227', marginTop: 8, fontWeight: 600 }}>Lancer le quiz →</div>
-        </div>
-      </div>
+      )}
 
       {endConfirmOpen && (
         <ConfirmModal

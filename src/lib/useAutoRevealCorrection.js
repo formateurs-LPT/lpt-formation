@@ -20,7 +20,9 @@ import { normalizeNameKey } from '@/lib/participantNames'
  * si le décompte de connectés est erroné (collaborateur "connecté" qui ne
  * répondra jamais) — le formateur n'est jamais bloqué.
  */
-export function useAutoRevealCorrection({ answeredNames, resetKey, enabled = true, onReveal }) {
+// sessionCode : la salle à surveiller (par défaut, la salle active du
+// formateur) — utilisé par les simulations Lipto diffusées (23/12).
+export function useAutoRevealCorrection({ answeredNames, resetKey, enabled = true, onReveal, sessionCode = null }) {
   const [onlineNames, setOnlineNames] = useState([])
   const [onlineCharge, setOnlineCharge] = useState(false)
   const revealedRef = useRef(false)
@@ -30,7 +32,7 @@ export function useAutoRevealCorrection({ answeredNames, resetKey, enabled = tru
   }, [resetKey])
 
   useEffect(() => {
-    const code = getActiveSessionCode()
+    const code = sessionCode || getActiveSessionCode()
     const poll = async () => {
       const list = await fetchOnlineParticipantsList(code)
       setOnlineNames((list || []).map(p => p.name).filter(Boolean))
@@ -39,7 +41,7 @@ export function useAutoRevealCorrection({ answeredNames, resetKey, enabled = tru
     poll()
     const t = setInterval(poll, 5000)
     return () => clearInterval(t)
-  }, [])
+  }, [sessionCode])
 
   const answeredKeys = new Set((answeredNames || []).map(normalizeNameKey))
   const notAnswered = onlineNames.filter(n => !answeredKeys.has(normalizeNameKey(n)))
