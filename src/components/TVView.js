@@ -7509,7 +7509,7 @@ export function TVTypesVerresProgressif({ pageIndex, total, zone }) {
           <div style={{ width: 1, height: 22, background: 'rgba(255,255,255,0.15)' }} />
           <div style={{ opacity: entered ? 1 : 0, transform: entered ? 'translateY(0)' : 'translateY(-6px)', transition: 'all .5s ease' }}>
             <PulsarNextWordmark size={22} />
-            <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.35)', marginTop: 1, letterSpacing: 0.3 }}>Rodenstock · Allemagne</div>
+            <div style={{ fontSize: 17, fontWeight: 700, color: 'rgba(255,255,255,0.8)', marginTop: 3, letterSpacing: 0.3 }}>Rodenstock · Allemagne</div>
           </div>
         </div>
         <div style={{ display: 'flex', gap: 5 }}>
@@ -7618,11 +7618,11 @@ export function TVTypesVerresProgressif({ pageIndex, total, zone }) {
         <div style={{ display: 'flex', gap: 16 }}>
           <div style={{ flex: 1, background: 'rgba(34,197,94,0.08)', border: '1px solid rgba(34,197,94,0.25)', borderRadius: 14, padding: '10px 20px' }}>
             <div style={{ fontSize: 20, fontWeight: 900, color: '#4ade80', marginBottom: 2 }}>24 / 48h</div>
-            <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)', lineHeight: 1.35 }}>Verres origine France — Fabriqués à Paris</div>
+            <div style={{ fontSize: 17, fontWeight: 600, color: 'rgba(255,255,255,0.8)', lineHeight: 1.35 }}>Verres origine France — Fabriqués à Paris</div>
           </div>
           <div style={{ flex: 1, background: 'rgba(47,227,180,0.08)', border: '1px solid rgba(47,227,180,0.25)', borderRadius: 14, padding: '10px 20px' }}>
             <div style={{ fontSize: 20, fontWeight: 900, color: PULSAR_NEXT_MINT, marginBottom: 2 }}>9 jours</div>
-            <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)', lineHeight: 1.35 }}>Verres Rodenstock — Fabriqués en Allemagne</div>
+            <div style={{ fontSize: 17, fontWeight: 600, color: 'rgba(255,255,255,0.8)', lineHeight: 1.35 }}>Verres Rodenstock — Fabriqués en Allemagne</div>
           </div>
         </div>
       </div>

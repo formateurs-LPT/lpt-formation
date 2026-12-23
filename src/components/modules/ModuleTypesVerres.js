@@ -236,11 +236,11 @@ function ContentPageProgressif({ page, pName, onPrev, onNext, onBack, isFirst, i
             <div style={{ display: 'flex', gap: 8 }}>
               <div style={{ flex: 1, background: 'rgba(34,197,94,0.08)', border: '1px solid rgba(34,197,94,0.25)', borderRadius: 10, padding: '10px 14px' }}>
                 <div style={{ fontSize: 15, fontWeight: 800, color: '#4ade80', marginBottom: 3 }}>24 / 48h</div>
-                <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', lineHeight: 1.4 }}>Verres origine France<br />Fabriqués à Paris</div>
+                <div style={{ fontSize: 13, fontWeight: 600, color: 'rgba(255,255,255,0.8)', lineHeight: 1.4 }}>Verres origine France<br />Fabriqués à Paris</div>
               </div>
               <div style={{ flex: 1, background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.25)', borderRadius: 10, padding: '10px 14px' }}>
                 <div style={{ fontSize: 15, fontWeight: 800, color: '#fbbf24', marginBottom: 3 }}>9 jours</div>
-                <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', lineHeight: 1.4 }}>Verres Rodenstock<br />Fabriqués en Allemagne</div>
+                <div style={{ fontSize: 13, fontWeight: 600, color: 'rgba(255,255,255,0.8)', lineHeight: 1.4 }}>Verres Rodenstock<br />Fabriqués en Allemagne</div>
               </div>
             </div>
           </div>

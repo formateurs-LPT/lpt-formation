@@ -972,6 +972,13 @@ function ResultatsTestsView({ onBack, pName }) {
   )
 }
 
+const IDEE_VISIBLE_APRES_TRAITEMENT_MS = 24 * 3600 * 1000
+const IDEE_COULEURS = {
+  pending:   { libelle: '⏳ Pas encore traitée', fond: 'rgba(245,158,11,0.07)', bord: 'rgba(245,158,11,0.35)', trait: '#f59e0b', badge: 'rgba(245,158,11,0.14)', texte: '#b45309' },
+  validated: { libelle: '🔧 Prise en compte · en cours', fond: 'rgba(59,130,246,0.06)', bord: 'rgba(59,130,246,0.32)', trait: '#3b82f6', badge: 'rgba(59,130,246,0.12)', texte: '#1d4ed8' },
+  done:      { libelle: '✅ Pris en compte et modifié', fond: 'rgba(34,197,94,0.10)', bord: 'rgba(34,197,94,0.45)', trait: '#22c55e', badge: 'rgba(34,197,94,0.16)', texte: '#15803d' },
+}
+
 function IdeesView({ onBack, pName }) {
   const [idees, setIdees] = useState([])
   const [loading, setLoading] = useState(true)
@@ -994,11 +1001,22 @@ function IdeesView({ onBack, pName }) {
   const handleVote = async (id, vote) => { await voteIdee(id, pName || 'Formateur', vote); refresh() }
   const handleValidate = async (id) => { await updateIdee(id, { status: 'validated' }); refresh() }
   const handleReject = async (id) => { await deleteIdee(id); refresh() }
-  const handleDone = async (id) => { await updateIdee(id, { status: 'done', doneAt: new Date().toISOString() }); refresh() }
+  const handleDone = async (id) => {
+    const reponse = window.prompt('Qu’est-ce qui a été modifié ? (facultatif, affiché sur la tuile)') ?? null
+    if (reponse === null) return
+    await updateIdee(id, { status: 'done', doneAt: new Date().toISOString(), ...(reponse.trim() ? { reponse: reponse.trim() } : {}) })
+    refresh()
+  }
 
+  // Couleurs (23/12, demande de Kevin) : orange = pas encore traitée, bleu =
+  // prise en compte (en cours), vert = traitée. Une idée traitée reste en vert
+  // dans l'onglet principal pendant 24 h puis en disparaît (elle reste dans
+  // « Idées faites »).
+  const now = Date.now()
   const pending = idees.filter(i => !i.status || i.status === 'pending')
   const validated = idees.filter(i => i.status === 'validated')
   const done = idees.filter(i => i.status === 'done')
+  const doneRecent = done.filter(i => i.doneAt && now - new Date(i.doneAt).getTime() < IDEE_VISIBLE_APRES_TRAITEMENT_MS)
 
   const formatDate = (ts) => {
     try {
@@ -1024,7 +1042,7 @@ function IdeesView({ onBack, pName }) {
   const sortEntriesByMostRecent = (entries, idsOf) =>
     [...entries].sort(([, a], [, b]) => mostRecentTs(idsOf(b)) - mostRecentTs(idsOf(a)))
 
-  const pendingGrouped = groupByModule(pending)
+  const pendingGrouped = groupByModule([...pending, ...doneRecent])
   const validatedGrouped = groupByModule(validated)
   const doneGrouped = groupByModule(done)
 
@@ -1058,16 +1076,21 @@ function IdeesView({ onBack, pName }) {
     )
   }
 
-  const IdeeCard = ({ idee, status }) => (
+  const IdeeCard = ({ idee }) => {
+    const status = idee.status === 'done' ? 'done' : idee.status === 'validated' ? 'validated' : 'pending'
+    const c = IDEE_COULEURS[status]
+    const resteMs = idee.doneAt ? IDEE_VISIBLE_APRES_TRAITEMENT_MS - (now - new Date(idee.doneAt).getTime()) : 0
+    const resteH = Math.max(1, Math.ceil(resteMs / 3600000))
+    return (
     <div style={{
-      background: 'var(--bg)', borderRadius: 12,
-      border: `1px solid ${status === 'done' ? 'rgba(0,171,233,0.2)' : status === 'validated' ? 'rgba(74,222,128,0.2)' : 'var(--border)'}`,
-      borderLeft: `3px solid ${status === 'done' ? '#00abe9' : status === 'validated' ? '#4ade80' : 'rgba(245,158,11,0.5)'}`,
+      background: c.fond, borderRadius: 12,
+      border: `1px solid ${c.bord}`,
+      borderLeft: `4px solid ${c.trait}`,
       padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 10,
     }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 14, color: status === 'done' ? 'var(--text-s)' : 'var(--text)', lineHeight: 1.6, marginBottom: 6, textDecoration: status === 'done' ? 'line-through' : 'none' }}>
+          <div style={{ fontSize: 14, color: 'var(--text)', lineHeight: 1.6, marginBottom: 6 }}>
             {idee.text}
           </div>
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -1076,11 +1099,20 @@ function IdeesView({ onBack, pName }) {
             )}
             <span style={{ fontSize: 11, color: 'var(--text-s)' }}>🕐 {formatDate(idee.timestamp)}</span>
             {status === 'done' && idee.doneAt && (
-              <span style={{ fontSize: 11, color: '#00abe9', fontWeight: 600 }}>✓ Fait le {formatDate(idee.doneAt)}</span>
+              <span style={{ fontSize: 11, color: c.texte, fontWeight: 600 }}>✓ Fait le {formatDate(idee.doneAt)}</span>
             )}
           </div>
         </div>
+        <span style={{ flexShrink: 0, fontSize: 11, fontWeight: 800, borderRadius: 20, padding: '4px 11px', background: c.badge, border: `1px solid ${c.bord}`, color: c.texte, whiteSpace: 'nowrap' }}>
+          {c.libelle}
+        </span>
       </div>
+
+      {status === 'done' && idee.reponse && (
+        <div style={{ fontSize: 13, color: 'var(--text)', lineHeight: 1.5, background: 'var(--card)', border: `1px solid ${c.bord}`, borderRadius: 8, padding: '8px 12px' }}>
+          <strong style={{ color: c.texte }}>Ce qui a été modifié : </strong>{idee.reponse}
+        </div>
+      )}
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         {status === 'pending' && (
@@ -1088,29 +1120,29 @@ function IdeesView({ onBack, pName }) {
             <VoteBtn idee={idee} side="ok" />
             <VoteBtn idee={idee} side="pas_ok" />
             <div style={{ flex: 1 }} />
-            <button onClick={() => handleValidate(idee.id)} style={{ padding: '5px 14px', borderRadius: 20, fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', background: 'rgba(74,222,128,0.12)', border: '1px solid rgba(74,222,128,0.35)', color: '#4ade80' }}>✅ On le fait</button>
+            <button onClick={() => handleValidate(idee.id)} style={{ padding: '5px 14px', borderRadius: 20, fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', background: 'rgba(74,222,128,0.12)', border: '1px solid rgba(74,222,128,0.35)', color: '#16a34a' }}>✅ On le fait</button>
             <button onClick={() => handleReject(idee.id)} style={{ padding: '5px 14px', borderRadius: 20, fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.28)', color: '#f87171' }}>❌ On fait pas</button>
           </>
         )}
         {status === 'validated' && (
           <>
-            <span style={{ fontSize: 11, color: '#4ade80', fontWeight: 600 }}>✓ Validée</span>
             <div style={{ flex: 1 }} />
-            <button onClick={() => handleDone(idee.id)} style={{ padding: '5px 16px', borderRadius: 20, fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', background: 'rgba(0,137,186,0.14)', border: '1px solid rgba(0,137,186,0.4)', color: '#00abe9' }}>✓ C'est fait !</button>
+            <button onClick={() => handleDone(idee.id)} style={{ padding: '5px 16px', borderRadius: 20, fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', background: 'rgba(34,197,94,0.12)', border: '1px solid rgba(34,197,94,0.4)', color: '#16a34a' }}>✓ C'est fait !</button>
           </>
         )}
-        {status === 'done' && (
-          <span style={{ fontSize: 11, color: '#00abe9', fontWeight: 600 }}>✅ Réalisée</span>
+        {status === 'done' && resteMs > 0 && subTab === 'pending' && (
+          <span style={{ fontSize: 11, color: 'var(--text-s)' }}>Disparaît de cette liste dans {resteH} h</span>
         )}
       </div>
     </div>
-  )
+    )
+  }
 
   const renderGrouped = (grouped, status) => {
     const COLORS = {
       pending:   { bg: 'rgba(245,158,11,0.06)',  border: 'rgba(245,158,11,0.15)',  badge: 'rgba(245,158,11,0.12)',  badgeBorder: 'rgba(245,158,11,0.25)',  badgeColor: '#d97706', empty: '💡' },
-      validated: { bg: 'rgba(74,222,128,0.04)',  border: 'rgba(74,222,128,0.12)',  badge: 'rgba(74,222,128,0.1)',   badgeBorder: 'rgba(74,222,128,0.25)',   badgeColor: '#4ade80', empty: '🎯' },
-      done:      { bg: 'rgba(0,171,233,0.04)',   border: 'rgba(0,171,233,0.12)',   badge: 'rgba(0,171,233,0.1)',    badgeBorder: 'rgba(0,171,233,0.25)',    badgeColor: '#00abe9', empty: '✅' },
+      validated: { bg: 'rgba(59,130,246,0.05)',  border: 'rgba(59,130,246,0.14)',  badge: 'rgba(59,130,246,0.1)',   badgeBorder: 'rgba(59,130,246,0.25)',   badgeColor: '#2563eb', empty: '🎯' },
+      done:      { bg: 'rgba(34,197,94,0.05)',   border: 'rgba(34,197,94,0.14)',   badge: 'rgba(34,197,94,0.1)',    badgeBorder: 'rgba(34,197,94,0.25)',    badgeColor: '#16a34a', empty: '✅' },
     }
     const c = COLORS[status] || COLORS.pending
     const emptyMessages = {
@@ -1146,7 +1178,7 @@ function IdeesView({ onBack, pName }) {
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                     {[...pageIdees].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)).map(idee => (
-                      <IdeeCard key={idee.id} idee={idee} status={status} />
+                      <IdeeCard key={idee.id} idee={idee} />
                     ))}
                   </div>
                 </div>
@@ -1203,8 +1235,8 @@ function IdeesView({ onBack, pName }) {
       <div style={{ display: 'flex', gap: 4, marginBottom: 24, background: 'var(--card)', borderRadius: 12, padding: 4, width: 'fit-content', border: '1px solid var(--border)' }}>
         {[
           { key: 'pending',   label: '💡 En attente de vote',  count: pending.length,   activeColor: 'rgba(245,158,11,0.15)', activeBorder: 'rgba(245,158,11,0.35)', activeText: '#f59e0b', badgeBg: 'rgba(245,158,11,0.2)' },
-          { key: 'validated', label: '🎯 Validées à réaliser', count: validated.length, activeColor: 'rgba(74,222,128,0.15)', activeBorder: 'rgba(74,222,128,0.35)', activeText: '#4ade80', badgeBg: 'rgba(74,222,128,0.2)' },
-          { key: 'done',      label: '✅ Idées faites',         count: done.length,      activeColor: 'rgba(0,171,233,0.15)', activeBorder: 'rgba(0,171,233,0.35)', activeText: '#00abe9', badgeBg: 'rgba(0,171,233,0.2)' },
+          { key: 'validated', label: '🎯 Validées à réaliser', count: validated.length, activeColor: 'rgba(59,130,246,0.12)', activeBorder: 'rgba(59,130,246,0.35)', activeText: '#2563eb', badgeBg: 'rgba(59,130,246,0.18)' },
+          { key: 'done',      label: '✅ Idées faites',         count: done.length,      activeColor: 'rgba(34,197,94,0.12)', activeBorder: 'rgba(34,197,94,0.35)', activeText: '#16a34a', badgeBg: 'rgba(34,197,94,0.18)' },
         ].map(tab => (
           <button
             key={tab.key}
@@ -1415,6 +1447,12 @@ export default function Dashboard({ pName, onLaunchModule, onOpenRoom, onOpenTv,
       onToast('Impossible de charger la simulation. Vérifiez la connexion.')
     }
   }
+  // Simulation de fin de Jour 1 de Thomas (Atelier Lipto, projet c81s5tqb),
+  // en Journée 1 France et Belgique au choix avec le Quiz Jour 1 (22/12) :
+  // contenu général (ordonnances, verres, entreprise, montures). Mode score.
+  const lancerSimulationJ1 = (pays) => peutUtiliserAtelier(pName)
+    ? lancerSimulationLipto({ id: 'fin-j1', titre: 'Simulation fin de Jour 1', projet: 'c81s5tqb' }, 'score', pays)
+    : onToast('Vous n’avez pas d’accès aux simulations Lipto pour le moment.')
   // Remonte en haut à chaque sous-écran — sur mobile, le conteneur de
   // défilement (coquille d'app, [data-app-scroll] dans page.js) est partagé
   // entre toutes les vues du Dashboard, donc sans ça la position de scroll
@@ -1484,7 +1522,7 @@ export default function Dashboard({ pName, onLaunchModule, onOpenRoom, onOpenTv,
   // Sondage toutes les 30s (même pattern que tâches/notes/futurs entrées) —
   // sinon le compteur ne se met à jour qu'au rechargement de la page.
   useEffect(() => {
-    const refresh = () => loadIdeesFromSupabase().then(list => setIdeeCount(list.length)).catch(() => {})
+    const refresh = () => loadIdeesFromSupabase().then(list => setIdeeCount(list.filter(i => i.status !== 'done').length)).catch(() => {})
     refresh()
     const t = setInterval(refresh, 30000)
     return () => clearInterval(t)
@@ -2065,10 +2103,14 @@ export default function Dashboard({ pName, onLaunchModule, onOpenRoom, onOpenTv,
           onLaunchModule={onLaunchModule}
           onEndRoom={handleEndRoomClick}
           onLaunchPeerQuiz={(journee = 'journee2') => { setObReturnJournee(journee); setObReturnView('onboarding'); setActiveView('peer-quiz') }}
+          onLancerSimulationJ1={() => lancerSimulationJ1('fr')}
           initialStep={(returnJournee || obSkipSelect) ? 'modules' : 'select'}
           initialJournee={returnJournee}
           initialGroup={(trainerMode === 'paris' || trainerMode === 'province' || trainerMode === 'test') ? categorySlugFromZone(trainerMode) : null}
         />
+        {simulationLipto && (
+          <AtelierApercu projet={simulationLipto.projet} jeu={simulationLipto.jeu} onFermer={() => setSimulationLipto(null)} />
+        )}
       </TrainerPage>
     )
   }
@@ -2087,8 +2129,12 @@ export default function Dashboard({ pName, onLaunchModule, onOpenRoom, onOpenTv,
           onEndRoom={handleEndRoomClick}
           onLaunchPeerQuiz={() => { setObReturnJournee('journee2'); setObReturnView('onboarding-belgique'); setActiveView('peer-quiz') }}
           onOpenApprendreLipto={(numero = 4) => peutUtiliserAtelier(pName) ? setLiptoJournee(numero) : onToast('Vous n’avez pas d’accès à Apprendre avec Lipto pour le moment.')}
+          onLancerSimulationJ1={() => lancerSimulationJ1('be')}
           initialJournee={returnJourneeBelgique}
         />
+        {simulationLipto && !liptoJournee && (
+          <AtelierApercu projet={simulationLipto.projet} jeu={simulationLipto.jeu} onFermer={() => setSimulationLipto(null)} />
+        )}
         {liptoJournee && (
           <div style={{ position: 'fixed', inset: 0, zIndex: 300, background: '#f5f6fa', overflowY: 'auto' }}>
             <div style={{ position: 'sticky', top: 0, zIndex: 2, display: 'flex', justifyContent: 'flex-end', padding: '14px 20px 0' }}>

@@ -13,6 +13,8 @@ export const QUIZ_J2_BASE = [
   {
     type: 'text-open',
     question: "Remplissez le texte manquant pour compléter la trame d'accueil.",
+    // 3 minutes (23/12, idée de Valentine) : 2 minutes trop court pour écrire la phrase
+    timeLimitSec: 180,
     hint: "Ici, c'est simple : nous travaillons avec ou sans ordonnance, vous pouvez avoir vos lunettes de vue en 10 minutes. Nous pouvons vous accompagner et vous proposer un examen de vue gratuit, sans rendez-vous, puis une télé-expertise si vos droits sont ouverts.",
     tramePoints: [
       { num: 1, text: 'Bonjour et bienvenue !', color: '#00abe9', emoji: '👋' },

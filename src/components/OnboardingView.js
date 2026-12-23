@@ -14,7 +14,7 @@ import { peutLancerSimulationFinale } from '@/lib/atelierSimulation'
 import { MODULE_GROUPES, PREFIXE_SESSION } from '@/lib/modulesApresFormation'
 import { calculerSeries } from '@/lib/quizClassement'
 
-const JOURNEES = (onLaunchModule, onLaunchPeerQuiz) => [
+const JOURNEES = (onLaunchModule, onLaunchPeerQuiz, onLancerSimulationJ1) => [
   {
     id: 'journee1',
     numero: 1,
@@ -44,6 +44,12 @@ const JOURNEES = (onLaunchModule, onLaunchPeerQuiz) => [
         label: 'Connaissances Montures',
         sub: 'Acétate · Métal · Injecté — fin de journée',
         onClick: () => onLaunchModule('montures'),
+      },
+      {
+        visual: 'emoji', icon: '🚀',
+        label: 'Simulation fin de Jour 1 (Lipto)',
+        sub: 'La simulation de Thomas · au choix avec le Quiz Jour 1',
+        onClick: () => onLancerSimulationJ1?.(),
       },
       {
         visual: 'emoji', icon: '🧠',
@@ -491,10 +497,10 @@ function SessionRanking({ sessionCode }) {
 }
 
 // ── Step 3 : Sélection de la journée ─────────────────────────────
-function SessionModules({ pName, onBack, onLaunchModule, onEndRoom, onLaunchPeerQuiz, initialJournee = null }) {
+function SessionModules({ pName, onBack, onLaunchModule, onEndRoom, onLaunchPeerQuiz, onLancerSimulationJ1, initialJournee = null }) {
   const [selectedJournee, setSelectedJournee] = useState(initialJournee)
   const [activeTab, setActiveTab] = useState('modules')
-  const journees = JOURNEES(onLaunchModule, onLaunchPeerQuiz)
+  const journees = JOURNEES(onLaunchModule, onLaunchPeerQuiz, onLancerSimulationJ1)
   const dateStr = new Date().toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
   const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : ''
   const [roomCode, setRoomCode] = useState('')
@@ -772,7 +778,7 @@ function SessionModules({ pName, onBack, onLaunchModule, onEndRoom, onLaunchPeer
 }
 
 // ── Composant principal ───────────────────────────────────────────
-export default function OnboardingView({ pName, onBack, onLaunchModule, onEndRoom, onLaunchPeerQuiz, initialStep = 'select', initialJournee = null, initialGroup = null }) {
+export default function OnboardingView({ pName, onBack, onLaunchModule, onEndRoom, onLaunchPeerQuiz, onLancerSimulationJ1, initialStep = 'select', initialJournee = null, initialGroup = null }) {
   const [step, setStep] = useState(initialStep === 'select' && initialGroup ? 'modules' : initialStep) // select | modules
 
   if (step === 'select') return <GroupSelect onSelect={() => setStep('modules')} onBack={onBack} />
@@ -783,6 +789,7 @@ export default function OnboardingView({ pName, onBack, onLaunchModule, onEndRoo
         onBack={() => (initialGroup ? onBack() : setStep('select'))}
         onLaunchModule={onLaunchModule}
         onEndRoom={onEndRoom}
+        onLancerSimulationJ1={onLancerSimulationJ1}
         onLaunchPeerQuiz={onLaunchPeerQuiz}
         initialJournee={initialJournee}
       />

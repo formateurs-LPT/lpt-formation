@@ -500,12 +500,14 @@ export const PACK_2_PAIRES_CARACTERISTIQUES = [
 ]
 
 // Indices de verre : correction couverte et gain d'épaisseur (page Aminci).
+// Fourchettes corrigées le 23/12 (idée de Thomas) : sans chevauchement, et la
+// limite haute suit la fabrication en magasin (-8.00 / +7.25).
 // epaisseurBord : épaisseur au bord d'un verre de myope, 1.50 = 100.
 export const INDICES_VERRES = [
   { indice: '1.50', correction: "jusqu'à ±2.00", gain: 'référence', epaisseurBord: 100 },
-  { indice: '1.60', correction: '±2.00 à ±4.00', gain: '~20–25 %', epaisseurBord: 78 },
-  { indice: '1.67', correction: '±4.00 à ±8.00', gain: '~30–35 %', epaisseurBord: 67 },
-  { indice: '1.74', correction: 'au-delà de ±8.00', gain: '~40 %', epaisseurBord: 60, externe: true },
+  { indice: '1.60', correction: '±2.25 à ±4.00', gain: '~20–25 %', epaisseurBord: 78 },
+  { indice: '1.67', correction: '±4.25 à -8.00 / +7.25', gain: '~30–35 %', epaisseurBord: 67 },
+  { indice: '1.74', correction: 'au-delà de -8.00 / +7.25', gain: '~40 %', epaisseurBord: 60, externe: true },
 ]
 
 // Prix par indice, dans l'ordre de INDICES_VERRES.

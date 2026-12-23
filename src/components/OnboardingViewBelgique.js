@@ -12,7 +12,7 @@ import { peutLancerSimulationFinale } from '@/lib/atelierSimulation'
 
 // 5 journées (demandes de Thomas, 01/12 puis 11/12) : J3 et J4 Lipto,
 // J4 simulation finale ; J5 montage, outlet et SAV. Modules inchangés.
-const JOURNEES_BELGIQUE = ({ onLaunchModule, onLaunchPeerQuiz, onOpenApprendreLipto, onLaunchSimulationFinale }) => [
+const JOURNEES_BELGIQUE = ({ onLaunchModule, onLaunchPeerQuiz, onOpenApprendreLipto, onLaunchSimulationFinale, onLancerSimulationJ1 }) => [
   {
     id: 'journee1',
     numero: 1,
@@ -44,10 +44,10 @@ const JOURNEES_BELGIQUE = ({ onLaunchModule, onLaunchPeerQuiz, onOpenApprendreLi
         onClick: () => onLaunchModule('montures', 'journee1'),
       },
       {
-        visual: 'emoji', icon: '🔍',
-        label: 'Découverte des montures',
-        sub: 'Activité terrain — ~17h00',
-        soon: true,
+        visual: 'emoji', icon: '🚀',
+        label: 'Simulation fin de Jour 1 (Lipto)',
+        sub: 'La simulation de Thomas · au choix avec le Quiz Jour 1',
+        onClick: () => onLancerSimulationJ1?.(),
       },
       {
         visual: 'emoji', icon: '🧠',
@@ -244,12 +244,12 @@ function JourneeModulesBelgique({ journee, onBack, onLaunchModule }) {
 }
 
 // ── Step 3 : Sélection de la journée ─────────────────────────────
-function SessionModulesBelgique({ pName, onBack, onLaunchModule, onEndRoom, onLaunchPeerQuiz, onOpenApprendreLipto, initialJournee = null }) {
+function SessionModulesBelgique({ pName, onBack, onLaunchModule, onEndRoom, onLaunchPeerQuiz, onOpenApprendreLipto, onLancerSimulationJ1, initialJournee = null }) {
   const [selectedJournee, setSelectedJournee] = useState(initialJournee)
   // Simulation finale : même accès que côté France (atelierSimulation.js).
   const [simulationRefusee, setSimulationRefusee] = useState(false)
   const onLaunchSimulationFinale = () => (peutLancerSimulationFinale(pName) ? onLaunchModule('simulation-accueil', 'journee4') : setSimulationRefusee(true))
-  const journees = JOURNEES_BELGIQUE({ onLaunchModule, onLaunchPeerQuiz, onOpenApprendreLipto, onLaunchSimulationFinale })
+  const journees = JOURNEES_BELGIQUE({ onLaunchModule, onLaunchPeerQuiz, onOpenApprendreLipto, onLaunchSimulationFinale, onLancerSimulationJ1 })
   const dateStr = new Date().toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
   const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : ''
   const [roomCode, setRoomCode] = useState('')
@@ -453,7 +453,7 @@ function SessionModulesBelgique({ pName, onBack, onLaunchModule, onEndRoom, onLa
 }
 
 // ── Composant principal ───────────────────────────────────────────
-export default function OnboardingViewBelgique({ pName, onBack, onLaunchModule, onEndRoom, onLaunchPeerQuiz, onOpenApprendreLipto, initialJournee = null }) {
+export default function OnboardingViewBelgique({ pName, onBack, onLaunchModule, onEndRoom, onLaunchPeerQuiz, onOpenApprendreLipto, onLancerSimulationJ1, initialJournee = null }) {
   return (
     <SessionModulesBelgique
       pName={pName}
@@ -462,6 +462,7 @@ export default function OnboardingViewBelgique({ pName, onBack, onLaunchModule, 
       onEndRoom={onEndRoom}
       onLaunchPeerQuiz={onLaunchPeerQuiz}
       onOpenApprendreLipto={onOpenApprendreLipto}
+      onLancerSimulationJ1={onLancerSimulationJ1}
       initialJournee={initialJournee}
     />
   )
