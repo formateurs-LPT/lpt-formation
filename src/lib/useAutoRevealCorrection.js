@@ -22,7 +22,7 @@ import { normalizeNameKey } from '@/lib/participantNames'
  */
 // sessionCode : la salle à surveiller (par défaut, la salle active du
 // formateur) — utilisé par les simulations Lipto diffusées (23/12).
-export function useAutoRevealCorrection({ answeredNames, resetKey, enabled = true, onReveal, sessionCode = null }) {
+export function useAutoRevealCorrection({ answeredNames, resetKey, enabled = true, onReveal, sessionCode = null, avecComptesTest = false }) {
   const [onlineNames, setOnlineNames] = useState([])
   const [onlineCharge, setOnlineCharge] = useState(false)
   const revealedRef = useRef(false)
@@ -34,7 +34,7 @@ export function useAutoRevealCorrection({ answeredNames, resetKey, enabled = tru
   useEffect(() => {
     const code = sessionCode || getActiveSessionCode()
     const poll = async () => {
-      const list = await fetchOnlineParticipantsList(code)
+      const list = await fetchOnlineParticipantsList(code, { avecComptesTest })
       setOnlineNames((list || []).map(p => p.name).filter(Boolean))
       setOnlineCharge(true)
     }

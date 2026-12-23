@@ -3,6 +3,7 @@ import {
   loadEntreesList,
 } from './participantNames'
 import { pgEq, sbSelect, sbUpdate, sbUpsert, mutateRoomState } from './supabase'
+import { isTrainerAccount } from './trainerAccounts'
 
 /** Intervalle heartbeat navigateur */
 export const PRESENCE_HEARTBEAT_MS = 45_000
@@ -128,7 +129,10 @@ export async function fetchOnlineParticipantCount(sessionCode) {
   return filterOnlineParticipants(rows || [], entrees).length
 }
 
-export async function fetchOnlineParticipantsList(sessionCode) {
+// avecComptesTest : compte aussi les comptes de test des formateurs (Thomas,
+// Valentine…) qui jouent comme des formés — sinon, en test, la correction
+// automatique partait dès la première réponse (23/12, simulations Lipto).
+export async function fetchOnlineParticipantsList(sessionCode, { avecComptesTest = false } = {}) {
   const code = (sessionCode || '').trim()
   if (!code) return []
 
@@ -136,7 +140,10 @@ export async function fetchOnlineParticipantsList(sessionCode) {
     sbSelect('participants', `session_code=eq.${encodeURIComponent(code)}`),
     loadEntreesList(),
   ])
-  return filterOnlineParticipants(rows || [], entrees)
+  const enLigne = filterOnlineParticipants(rows || [], entrees)
+  if (!avecComptesTest) return enLigne
+  const deja = new Set(enLigne)
+  return [...enLigne, ...(rows || []).filter(r => !deja.has(r) && isTrainerAccount(r.name) && isParticipantRowOnline(r))]
 }
 
 /**

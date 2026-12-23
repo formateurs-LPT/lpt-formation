@@ -102,18 +102,20 @@ export default function AtelierApercu({ projet, depart, onFermer, onEditer, jeu 
     vue = { g: 'scene', c: { type: 'lipto', bulle: r.texte, pose: 'reflexion', fond: r.fond }, correction: false }
     contenu = <Scene c={vue.c} correction={false} key={'replique' + historique.length} />
     actions = <Bouton plein onClick={() => setEtat({ ...etat, repliqueVue: true })}>Scène suivante →</Bouton>
-    pilote = { surtitre: 'Scène · Lipto parle', texte: fr(`« ${r.texte || '…'} »`), principal: <BoutonPilote plein onClick={() => setEtat({ ...etat, repliqueVue: true })}>Scène suivante →</BoutonPilote> }
+    pilote = { prompteur: [`Étape ${historique.length + 1}`, `Lipto dit sa réplique : « ${court(r.texte)} »`, 'Ensuite : « Scène suivante »'], surtitre: 'Scène · Lipto parle', texte: fr(`« ${r.texte || '…'} »`), principal: <BoutonPilote plein onClick={() => setEtat({ ...etat, repliqueVue: true })}>Scène suivante →</BoutonPilote> }
   } else if (!c && !etat.manque) {
     vue = { g: 'attente' }
     contenu = <ChoixScenario departs={departs} onChoix={d => aller(d.id, null, false)} />
     actions = null
     pilote = departs.length === 1 ? {
+      prompteur: ['Prêt à commencer', 'La TV affiche l’accueil de la simulation', 'Clique sur « Lancer le jeu » quand tout le monde a son téléphone'],
       surtitre: 'Prêt à commencer',
       texte: 'La TV affiche l’accueil de la simulation.',
       avant: null,
       detail: <div style={{ fontSize: 15, color: '#6b7280', marginTop: 10, lineHeight: 1.5 }}>Laisse les collaborateurs prendre leur téléphone, puis lance le jeu : la TV et ton écran passent ensemble à la première scène.</div>,
       principal: <BoutonPilote plein onClick={() => aller(departs[0].id, null, false)}>▶ Lancer le jeu</BoutonPilote>,
     } : {
+      prompteur: ['Prêt à commencer', 'Choisis le scénario : le jeu démarre au clic'],
       surtitre: 'Choisir le scénario', texte: 'Par quel scénario commence-t-on ? Le jeu démarre au clic.',
       detail: <div style={{ display: 'grid', gap: 10, marginTop: 16 }}>{departs.map(d => <button key={d.id} className="ap-choix" onClick={() => aller(d.id, null, false)}>{d.nom || 'Scénario'}</button>)}</div>,
     }
@@ -122,12 +124,13 @@ export default function AtelierApercu({ projet, depart, onFermer, onEditer, jeu 
     vue = { g: 'manque' }
     contenu = <EcranManque detail={jeu ? null : `Ajoute une case après « ${source ? TYPES_CASE[source.type].nom : 'cette case'} » dans l’éditeur.`} />
     actions = <>{source && onEditer && <Bouton plein onClick={() => onEditer(source.id)}>Aller à cette case dans l’éditeur</Bouton>}<Bouton onClick={recommencer}>↺ Recommencer</Bouton></>
-    pilote = { surtitre: 'Fin du scénario', texte: 'La suite n’est pas encore écrite.', principal: <BoutonPilote plein onClick={recommencer}>↺ Recommencer</BoutonPilote> }
+    pilote = { prompteur: ['Fin du scénario', 'La suite n’est pas encore écrite'], surtitre: 'Fin du scénario', texte: 'La suite n’est pas encore écrite.', principal: <BoutonPilote plein onClick={recommencer}>↺ Recommencer</BoutonPilote> }
   } else if (c.type === 'fin') {
     vue = { g: 'fin', message: c.message || '' }
     contenu = <EcranFin message={c.message} seance={modeScore ? seance : null} bacBlanc={!modeScore ? seance : null} />
     actions = <Bouton plein onClick={recommencer}>↺ Recommencer</Bouton>
     pilote = {
+      prompteur: ['🏁 Fin de la simulation', modeScore ? 'Le classement est affiché sur la TV' : 'Chacun voit son résultat sur son téléphone', '« Nouvelle partie » pour rejouer, « Fermer » pour revenir à la journée'],
       surtitre: 'Fin de la simulation', texte: c.message || '🏁 C’est terminé.',
       detail: modeScore && seance ? <ClassementPilote seance={seance} /> : null,
       principal: <BoutonPilote plein onClick={recommencer}>↺ Nouvelle partie</BoutonPilote>,
@@ -136,7 +139,7 @@ export default function AtelierApercu({ projet, depart, onFermer, onEditer, jeu 
     vue = { g: 'examen', duree: c.duree }
     contenu = <Examen key={etat.id + historique.length} duree={c.duree} />
     actions = <Bouton plein onClick={() => aller(c.suites[0], c.id)}>Lipto revient →</Bouton>
-    pilote = { surtitre: 'Examen de vue', texte: 'Lipto passe l’examen de vue sur la TV.', principal: <BoutonPilote plein onClick={() => aller(c.suites[0], c.id)}>Lipto revient →</BoutonPilote> }
+    pilote = { prompteur: [`Étape ${historique.length + 1}`, 'Lipto passe l’examen de vue sur la TV', 'Ensuite : « Lipto revient »'], surtitre: 'Examen de vue', texte: 'Lipto passe l’examen de vue sur la TV.', principal: <BoutonPilote plein onClick={() => aller(c.suites[0], c.id)}>Lipto revient →</BoutonPilote> }
   } else if (c.type === 'choix') {
     const precedente = historique.length ? cases[historique[historique.length - 1].id] : null
     const fondChoix = precedente?.fondCorrection || precedente?.fond || '/assets/magasins/magasin-comptoir.webp'
@@ -160,6 +163,7 @@ export default function AtelierApercu({ projet, depart, onFermer, onEditer, jeu 
     )
     actions = <span style={{ color: 'rgba(255,255,255,0.7)', fontSize: 14 }}>Clique sur une réplique : Lipto la dira à la scène suivante.</span>
     pilote = {
+      prompteur: [`Étape ${historique.length + 1}`, 'Lipto réfléchit sur la TV', 'Choisis sa réplique : il la dira à la scène suivante'],
       surtitre: 'Que répond Lipto ?', texte: 'Choisis la réplique de Lipto',
       avant: 'La TV montre Lipto qui réfléchit. Lipto dira la réplique choisie à la scène suivante.',
       detail: (
@@ -186,8 +190,11 @@ export default function AtelierApercu({ projet, depart, onFermer, onEditer, jeu 
           : <><PanneauReponses key={etat.q} seance={seance} q={etat.q} c={c} ouvert={voirReponses} setOuvert={setVoirReponses} />{suivante}</>
       const suivantePilote = <BoutonPilote plein onClick={() => aller(c.suites[0], c.id)}>Scène suivante →</BoutonPilote>
       pilote = c.type !== 'question'
-        ? { surtitre: cAffichee.bulle?.trim() ? 'Scène · Lipto parle' : 'Scène', texte: cAffichee.bulle?.trim() ? fr(`« ${cAffichee.bulle} »`) : 'Scène en cours sur la TV', principal: suivantePilote }
+        ? { prompteur: [`Étape ${historique.length + 1}`, cAffichee.bulle?.trim() ? `Lipto parle : « ${court(cAffichee.bulle)} »` : 'Scène en cours sur la TV', 'Ensuite : « Scène suivante »'], surtitre: cAffichee.bulle?.trim() ? 'Scène · Lipto parle' : 'Scène', texte: cAffichee.bulle?.trim() ? fr(`« ${cAffichee.bulle} »`) : 'Scène en cours sur la TV', principal: suivantePilote }
         : {
+          prompteur: correction
+            ? [`Étape ${historique.length + 1} · Question ${etat.q + 1}`, 'Correction affichée sur la TV et les téléphones', 'Ensuite : « Scène suivante »']
+            : [`Étape ${historique.length + 1} · Question ${etat.q + 1}`, 'Les collaborateurs répondent sur leur téléphone', { reponses: true }, 'La correction s’affiche toute seule quand tout le monde a répondu'],
           surtitre: correction ? 'Correction affichée sur la TV et les téléphones' : `Question ${etat.q + 1}`,
           avant: cAffichee.bulle?.trim() ? fr(`Lipto : « ${cAffichee.bulle} »`) : null,
           texte: fr(c.question),
@@ -259,6 +266,7 @@ export default function AtelierApercu({ projet, depart, onFermer, onEditer, jeu 
             </div>
           </div>
         </div>
+        {pilote.prompteur && <Prompteur key={cle} lignes={pilote.prompteur} seance={seance} q={c?.type === 'question' && !correction ? etat.q : null} />}
       </div>
     )
   }
@@ -311,11 +319,37 @@ function Apercu({ jeu, seance }) {
     </div>
   )
 }
+const court = (t, n = 70) => { const x = (t || '').trim(); return x.length > n ? x.slice(0, n - 1).trimEnd() + '…' : x }
+// Prompteur (23/12, Kevin) : une ligne qui défile en bas de l'écran de
+// pilotage — où on en est, et ce qui vient ensuite. { reponses: true } :
+// le compte des réponses en direct (et qui n'a pas encore répondu).
+function Prompteur({ lignes, seance, q }) {
+  const [rep] = useReponses(seance, q, q != null)
+  const connectes = useConnectes(seance)
+  const ont = new Set(rep.map(l => (l.collaborateur || '').trim()))
+  const attente = connectes.filter(n => !ont.has(n))
+  const total = new Set([...connectes, ...ont]).size
+  const textes = lignes.map(l => typeof l === 'string' ? l
+    : `📱 ${rep.length} / ${total || '?'} réponse${rep.length > 1 ? 's' : ''}${attente.length ? ` · en attente : ${attente.join(', ')}` : ''}`)
+  const texte = textes.join('   •   ')
+  const duree = Math.max(18, Math.round(texte.length / 6))
+  return (
+    <div className="ap-prompteur" title={texte}>
+      <span className="ap-prompteur-direct">● En direct</span>
+      <div className="ap-prompteur-fenetre">
+        <div className="ap-prompteur-texte" style={{ animationDuration: `${duree}s` }}>
+          <span>{texte}</span><span aria-hidden="true">{texte}</span>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 // Comme dans les quiz : la correction s'affiche toute seule dès que tous les
 // collaborateurs connectés ont répondu (le bouton reste là, en secours).
 function CorrectionAuto({ seance, q, onReveal }) {
   const [lignes] = useReponses(seance, q)
-  useAutoRevealCorrection({ answeredNames: lignes.map(l => l.collaborateur), resetKey: q, sessionCode: seance.sessionCode, onReveal })
+  useAutoRevealCorrection({ answeredNames: lignes.map(l => l.collaborateur), resetKey: q, sessionCode: seance.sessionCode, onReveal, avecComptesTest: true })
   return null
 }
 function ChronoPilote({ c, fin }) {
@@ -1102,6 +1136,14 @@ const CSS = `
 .ap-grille { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 24px; padding: 24px; align-items: start; }
 .ap-grille > div:last-child { max-height: 100%; }
 @media (max-width: 900px) { .ap-grille { grid-template-columns: 1fr; overflow-y: auto; } }
+.ap-prompteur { flex-shrink: 0; display: flex; align-items: center; gap: 14px; height: 46px; padding: 0 20px; background: ${NAVY}; color: #fff; font-size: 15px; font-weight: 600; }
+.ap-prompteur-direct { flex-shrink: 0; font-size: 11px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: ${OR}; }
+.ap-prompteur-fenetre { flex: 1; min-width: 0; overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); }
+.ap-prompteur-texte { display: inline-flex; white-space: nowrap; animation: apDefile linear infinite; }
+.ap-prompteur-texte span { padding-right: 90px; }
+.ap-prompteur:hover .ap-prompteur-texte { animation-play-state: paused; }
+@keyframes apDefile { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .ap-prompteur-texte { animation: none; } }
 .ap-surtitre { font-size: 11px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: #6b7280; }
 .ap-liste { border: 1px solid #eef0f6; border-radius: 12px; padding: 4px; }
 .ap-choix { text-align: left; padding: 14px 16px; border-radius: 12px; border: 1px solid #e5e7eb; background: #fff; color: #14161a; font-family: inherit; font-size: 16px; font-weight: 700; line-height: 1.4; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
