@@ -1431,7 +1431,7 @@ export default function Dashboard({ pName, onLaunchModule, onOpenRoom, onOpenTv,
       // Chaque partie a ses propres réponses (retour de Thomas, 18/12) : lancer
       // un autre scénario de la même tuile n'efface plus les parties déjà
       // jouées, chaque simulation garde ses réponses et sa note par collaborateur.
-      const seance = nouvelleSeanceLipto(salle, s.id)
+      const seance = nouvelleSeanceLipto(salle, s.id, mode)
       await demarrerSeance(seance)
       setSimulationLipto({ projet, jeu: { mode, seance, etiquette } })
     } catch {

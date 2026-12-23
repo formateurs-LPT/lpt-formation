@@ -26,3 +26,6 @@ npm-debug.log*
 # cache local du CLI Supabase (supabase functions deploy)
 supabase/.temp/
 PRODUCT.md
+
+# numéro de version écrit à chaque construction (next.config.js)
+/public/version.json

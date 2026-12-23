@@ -1,4 +1,5 @@
 import { sbSelect } from './supabase'
+import { estPartieLipto, estPartieLibre } from './liptoRapport'
 import { MODULE_DATA } from './modulesData'
 import { calculerSeries } from './quizClassement'
 import { longueurQuizAuMoment } from './quizThemeMap'
@@ -48,6 +49,7 @@ export function buildParticipantRanking({ quizAnswers = [], openAnswers = [], mo
   const quizPremiereReponse = {} // quiz Jour 3 passé avant le retrait (04/12) : 32 questions
   for (const r of quizAnswers) {
     if (!r?.collaborateur || !r?.module_id) continue
+    if (estPartieLibre(r.module_id)) continue // simulation Lipto en mode libre : ne compte pas
     const qi = r.question_idx ?? 0
     const key = `${r.collaborateur}|${r.module_id}|${qi}`
     if (seenQuiz.has(key)) continue
@@ -66,7 +68,10 @@ export function buildParticipantRanking({ quizAnswers = [], openAnswers = [], mo
     const sep = key.lastIndexOf('|')
     const name = key.slice(0, sep)
     const moduleId = key.slice(sep + 1)
-    const quizLen = longueurQuizAuMoment(moduleId, MODULE_DATA[moduleId]?.quiz?.length, [{ module_id: moduleId, question_idx: 0, created_at: quizPremiereReponse[key] }])
+    // Simulation Lipto en mode score (23/12) : pas de longueur fixe, comptée
+    // sur les questions répondues — 10 XP par bonne réponse comme un quiz
+    const quizLen = estPartieLipto(moduleId) ? (quizAnsweredByNameModule[key] || 0)
+      : longueurQuizAuMoment(moduleId, MODULE_DATA[moduleId]?.quiz?.length, [{ module_id: moduleId, question_idx: 0, created_at: quizPremiereReponse[key] }])
     if (!quizLen) continue // module/quiz inconnu — on ignore plutôt que de fausser le taux
     if (!statsByName[name]) statsByName[name] = { correct: 0, total: 0 }
     statsByName[name].correct += correctCount
@@ -189,7 +194,7 @@ export async function fetchWeeklyGlobalRanking(limit = 10) {
   const statsByName = {}
   for (const r of rows || []) {
     const name = (r.collaborateur || '').trim()
-    if (!name || !r.module_id) continue
+    if (!name || !r.module_id || estPartieLibre(r.module_id)) continue
     const key = `${name}|${r.module_id}|${r.question_idx}`
     if (seen.has(key)) continue
     seen.add(key)

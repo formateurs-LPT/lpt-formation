@@ -5,6 +5,7 @@ import Topbar from '@/components/Topbar'
 import Toast, { useToast } from '@/components/Toast'
 import Dashboard from '@/components/Dashboard'
 import ParticipantView from '@/components/ParticipantView'
+import MiseAJourAuto from '@/components/MiseAJourAuto'
 import { AccueilKevin, AppsKevin, estKevin } from '@/components/kevin/EspaceKevin'
 import AuditRetrait from '@/components/kevin/AuditRetrait'
 import { sbUpsert, sbUpdate, SESSION_CODE, getTrainerFromDB, ensureSession, getRuntimeSessionCode, getActiveSessionCode, setRoomSharedState, setSharedState, noterDansJournal } from '@/lib/supabase'
@@ -449,9 +450,9 @@ export default function Page() {
     return <div style={{ minHeight: '100vh', background: '#03112a' }} aria-busy="true" />
   }
 
-  if (mode === 'tv') return <TVView onExit={handleExitTv} />
+  if (mode === 'tv') return <><MiseAJourAuto /><TVView onExit={handleExitTv} /></>
   if (mode === 'participant') {
-    return <ParticipantModuleView pName={pName || undefined} onDisconnect={handleParticipantDisconnect} />
+    return <><MiseAJourAuto /><ParticipantModuleView pName={pName || undefined} onDisconnect={handleParticipantDisconnect} /></>
   }
 
   if (view === 'landing') {
@@ -494,6 +495,7 @@ export default function Page() {
           dashboardResume={dashboardResume}
         />
       )}
+      {view === 'participant' && <MiseAJourAuto />}
       {view === 'participant' && (
         <ParticipantView
           pName={pName}

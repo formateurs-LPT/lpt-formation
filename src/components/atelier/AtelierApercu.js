@@ -78,7 +78,7 @@ export default function AtelierApercu({ projet, depart, onFermer, onEditer, jeu 
       // Nouvelle partie (18/12) : ses propres réponses ; la partie terminée garde
       // les siennes et sa note (mode score). En mode libre, rien n'est gardé.
       if (!modeScore) await effacerReponsesPrecedentes(seance.sessionCode, seance.moduleId).catch(() => {})
-      const suivante = nouvelleSeanceLipto(seance.sessionCode, seance.tuile || seance.moduleId.replace(/^lipto-/, '').split('~')[0])
+      const suivante = nouvelleSeanceLipto(seance.sessionCode, seance.tuile || seance.moduleId.replace(/^lipto-/, '').split('~')[0], modeScore ? 'score' : 'libre')
       await demarrerSeance(suivante).catch(() => {})
       setSeance(suivante)
       setPartie(suivante.partie)
@@ -184,7 +184,9 @@ export default function AtelierApercu({ projet, depart, onFermer, onEditer, jeu 
         : !correction
           ? <><PanneauReponses key={etat.q} seance={seance} q={etat.q} c={c} ouvert={voirReponses} setOuvert={setVoirReponses} /><Bouton plein onClick={() => setEtat({ ...etat, etape: 'correction' })}>Afficher la correction</Bouton></>
           : <><PanneauReponses key={etat.q} seance={seance} q={etat.q} c={c} ouvert={voirReponses} setOuvert={setVoirReponses} />{suivante}</>
-      const suivantePilote = <BoutonPilote plein onClick={() => aller(c.suites[0], c.id)}>Scène suivante →</BoutonPilote>
+      const suivantePilote = c.type === 'question' && correction && seance
+        ? <SuivanteVerifiee seance={seance} q={etat.q} onSuivre={() => aller(c.suites[0], c.id)} />
+        : <BoutonPilote plein onClick={() => aller(c.suites[0], c.id)}>Scène suivante →</BoutonPilote>
       pilote = c.type !== 'question'
         ? { surtitre: cAffichee.bulle?.trim() ? 'Scène · Lipto parle' : 'Scène', texte: cAffichee.bulle?.trim() ? fr(`« ${cAffichee.bulle} »`) : 'Scène en cours sur la TV', principal: suivantePilote }
         : {
@@ -337,6 +339,13 @@ function Deroule({ cases, historique, c, departs, correction, replique, seance, 
     actuelle ? { x: actuelle, etat: 'actuel' } : passees.length ? { x: { type: 'fin', message: 'Fin du scénario' }, etat: 'actuel' } : { x: { type: 'depart' }, etat: 'actuel', depart: true },
     ...suivantes.map(x => ({ x, etat: 'avenir' })),
   ]
+  // Scènes restantes jusqu'à la fin du scénario (Kevin, 23/12) ; après un
+  // choix de réplique, la suite dépend du choix : « entre x et y »
+  // (la scène en cours n'est pas comptée ; la réplique choisie est une scène
+  // à part, avant la case c)
+  const depuis = scenesRestantes(cases, c ? c.id : departs.length === 1 ? departs[0].id : null)
+  const enCours = c && !replique && c.type !== 'fin' ? 1 : 0
+  const restantes = { min: Math.max(0, depuis.min - enCours), max: Math.max(0, depuis.max - enCours) }
   const iActuel = passees.length
   const L = 236, G = 14
   // La carte en cours reste en 2e position : les faites glissent vers la gauche
@@ -345,7 +354,7 @@ function Deroule({ cases, historique, c, departs, correction, replique, seance, 
     <div style={{ padding: '0 24px 24px' }}>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 10 }}>
         <span className="ap-surtitre">Déroulé de la simulation</span>
-        <span style={{ fontSize: 13, color: '#6b7280' }}>Étape {passees.length + 1}{suivantes.length ? ` · ${suivantes.length}${suivantes[suivantes.length - 1]?.type === 'choix' ? ' avant le prochain choix' : ' à venir'}` : ''}</span>
+        <span style={{ fontSize: 13, color: '#6b7280' }}>Étape {passees.length + 1}{texteRestantes(restantes)}</span>
       </div>
       <div style={{ overflow: 'hidden', maskImage: 'linear-gradient(90deg, #000 85%, transparent)' }}>
         <div style={{ display: 'flex', gap: G, transform: `translateX(-${decalage}px)`, transition: 'transform .6s cubic-bezier(.22,.8,.3,1)' }}>
@@ -357,6 +366,25 @@ function Deroule({ cases, historique, c, departs, correction, replique, seance, 
     </div>
   )
 }
+// { min, max } scènes de id jusqu'à la fin (écran de fin non compté)
+function scenesRestantes(cases, id) {
+  const memo = {}
+  const compter = (x, vus) => {
+    const k = cases[x]
+    if (!k || vus.has(x)) return { min: 0, max: 0 }
+    if (memo[x]) return memo[x]
+    const v = new Set(vus); v.add(x)
+    const moi = k.type === 'depart' || k.type === 'fin' ? 0 : 1
+    if (k.type === 'fin') return (memo[x] = { min: 0, max: 0 })
+    const suites = k.type === 'choix' ? (k.suites || []).filter(Boolean) : [k.suites?.[0]].filter(Boolean)
+    const r = suites.length ? suites.map(sx => compter(sx, v)) : [{ min: 0, max: 0 }]
+    return (memo[x] = { min: moi + Math.min(...r.map(y => y.min)), max: moi + Math.max(...r.map(y => y.max)) })
+  }
+  return compter(id, new Set())
+}
+const texteRestantes = ({ min, max }) => !max ? ' · dernière scène'
+  : min === max ? ` · ${max} scène${max > 1 ? 's' : ''} restante${max > 1 ? 's' : ''}`
+    : ` · entre ${min} et ${max} scènes restantes (selon la réplique choisie)`
 function CarteDeroule({ k, largeur, correction, seance, q }) {
   const { x, etat } = k
   const actuel = etat === 'actuel'
@@ -463,6 +491,41 @@ function ClassementPilote({ seance }) {
     </div>
   )
 }
+// « Scène suivante » après une correction (Kevin, 23/12) : s'il reste des
+// réponses rédigées pas encore validées (✗ / ✓), une fenêtre le rappelle
+// avant de passer — sinon elles comptent fausses et faussent les scores.
+function SuivanteVerifiee({ seance, q, onSuivre }) {
+  const [attente, setAttente] = useState(null) // null : pas de fenêtre ; sinon les noms
+  const [lecture, setLecture] = useState(false)
+  const verifier = async () => {
+    setLecture(true)
+    const lignes = await sbSelect('quiz_answers', `session_code=eq.${encodeURIComponent(seance.sessionCode)}&module_id=eq.${encodeURIComponent(seance.moduleId)}&question_idx=eq.${q}&select=collaborateur,is_correct,answer`).catch(() => null)
+    setLecture(false)
+    const noms = (lignes || []).filter(l => etatReponse(l) === 'a-valider').map(l => l.collaborateur)
+    if (noms.length) setAttente(noms)
+    else onSuivre()
+  }
+  return (
+    <>
+      <BoutonPilote plein desactive={lecture} onClick={verifier}>Scène suivante →</BoutonPilote>
+      {attente && (
+        <div onClick={() => setAttente(null)} style={{ position: 'fixed', inset: 0, zIndex: 500, background: 'rgba(3,17,42,0.5)', display: 'grid', placeItems: 'center', padding: 16 }}>
+          <div onClick={e => e.stopPropagation()} style={{ background: '#fff', color: '#14161a', borderRadius: 18, padding: '26px 26px 22px', width: 'min(460px, 100%)', boxShadow: '0 24px 60px rgba(3,17,42,0.3)', textAlign: 'center' }}>
+            <div style={{ fontSize: 38 }}>✍️</div>
+            <div style={{ fontSize: 19, fontWeight: 800, marginTop: 6 }}>{attente.length > 1 ? `${attente.length} réponses à valider` : 'Une réponse à valider'}</div>
+            <p style={{ color: '#6b7280', fontSize: 14, lineHeight: 1.5, margin: '8px 0 0' }}>
+              {attente.join(', ')} {attente.length > 1 ? 'attendent' : 'attend'} ta validation (✗ ou ✓). Sans validation, {attente.length > 1 ? 'ces réponses comptent' : 'cette réponse compte'} comme fausse{attente.length > 1 ? 's' : ''} dans le score.
+            </p>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 18 }}>
+              <BoutonPilote onClick={() => { setAttente(null); onSuivre() }}>Passer quand même</BoutonPilote>
+              <BoutonPilote plein onClick={() => setAttente(null)}>Valider maintenant</BoutonPilote>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  )
+}
 function BoutonPilote({ plein, desactive, onClick, children }) {
   return (
     <button disabled={desactive} onClick={onClick} style={{
@@ -479,9 +542,11 @@ function BoutonPilote({ plein, desactive, onClick, children }) {
 // Démarrage : le module de la salle devient « lipto-<simulation> » ; le
 // diffuseur et les téléphones affichent alors lipto_jeu (état partagé).
 // Une partie = un module_id à elle : « lipto-<tuile>~<partie> » (18/12)
-export function nouvelleSeanceLipto(salle, tuile) {
+// mode libre : « ~libre » à la fin de l'identifiant, pour que la partie ne
+// compte jamais dans l'XP, le classement ni les rapports (liptoRapport.js)
+export function nouvelleSeanceLipto(salle, tuile, mode = 'score') {
   const partie = Date.now().toString(36)
-  return { sessionCode: salle, moduleId: `lipto-${tuile}~${partie}`, tuile, partie }
+  return { sessionCode: salle, moduleId: `lipto-${tuile}~${partie}${mode === 'libre' ? '~libre' : ''}`, tuile, partie, mode }
 }
 export async function demarrerSeance(seance) {
   await noterDansJournal(seance.sessionCode, seance.moduleId, { tv_screen: null, quiz_show_correction: false, lipto_jeu: null }).catch(() => {})
@@ -537,8 +602,9 @@ function PanneauReponses({ seance, q, c, ouvert, setOuvert, integre = false }) {
   const total = new Set([...connectes, ...ont]).size
   const nb = { juste: 0, faux: 0, 'a-valider': 0 }
   for (const l of lignes) nb[etatReponse(l)] += 1
-  const ordreEtat = { 'a-valider': 0, faux: 1, juste: 2 }
-  const triees = [...lignes].sort((a, b) => ordreEtat[etatReponse(a)] - ordreEtat[etatReponse(b)] || (a.collaborateur || '').localeCompare(b.collaborateur || ''))
+  // Ordre fixe, par ordre d'arrivée des réponses (Kevin, 23/12) : valider
+  // une réponse (✗ / ✓) ne déplace plus le formé dans la liste
+  const triees = [...lignes].sort((a, b) => (a.id ?? 0) - (b.id ?? 0) || (a.collaborateur || '').localeCompare(b.collaborateur || ''))
   const trancher = async (l, juste) => {
     const answer = JSON.stringify({ ...lireReponse(l), verdict: juste ? 'juste' : 'faux', formateur: true })
     setLignes(ls => ls.map(x => x.id === l.id ? { ...x, is_correct: juste, answer } : x))

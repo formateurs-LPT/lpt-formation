@@ -10,6 +10,7 @@ import { getManagers, canonicalMagasinLabel } from '@/lib/managersData'
 import { DIRECTEURS } from '@/lib/directeursData'
 import { PUBLIC_ORIGIN } from '@/lib/sessionCode'
 import { themeForAnswer, DIRECT_THEME_MODULES, TRANSVERSAL_MODULE_IDS, longueurQuizAuMoment } from '@/lib/quizThemeMap'
+import { LIPTO_J1, LIBELLE_LIPTO_J1, liptoEnQuizJ1, longueursPartiesJ1 } from '@/lib/liptoRapport'
 import { extractPrenom } from '@/lib/participantNames'
 import { calculerSeries } from '@/lib/quizClassement'
 import { readTrainerMode } from '@/lib/trainerMode'
@@ -221,9 +222,12 @@ export async function fetchModuleAndQuizRows(name, archiveIndexPromise) {
     archiveIndexPromise,
   ])
 
+  // Simulation Lipto de fin de Jour 1 à la place du Quiz Jour 1 quand c'est elle qui a été jouée (23/12)
+  const toutes = [...(answerRows || []), ...(archiveIndex?.answerByName?.[name] || [])]
+  const longueurs = await longueursPartiesJ1(toutes).catch(() => ({}))
   return {
     moduleRows: [...(moduleRows || []), ...(archiveIndex?.moduleByName?.[name] || [])],
-    answerRows: [...(answerRows || []), ...(archiveIndex?.answerByName?.[name] || [])],
+    answerRows: liptoEnQuizJ1(toutes, longueurs),
   }
 }
 
@@ -407,7 +411,8 @@ function libelleModule(moduleId, label) {
 }
 
 // Quiz du parcours (J1, J2, J3) : base du « XP / max » vu par le formateur et le manager
-const quizDuParcours = (cat) => ['quiz-j1', 'quiz-j2', cat === 'belgique' ? 'quiz-final-belgique' : 'quiz-final']
+// J1 : le Quiz Jour 1, ou la Simulation Lipto de fin de Jour 1 jouée à sa place (23/12)
+const quizDuParcours = (cat) => ['quiz-j1', LIPTO_J1, 'quiz-j2', cat === 'belgique' ? 'quiz-final-belgique' : 'quiz-final']
 
 // XP gagnés sur les 3 quiz du parcours et maximum possible : 10 XP par bonne
 // réponse + bonus de série (5 XP aux 3e et 4e d'affilée, 10 XP à partir de la
@@ -419,7 +424,9 @@ function xpDuParcours(answerRows, categoryKey) {
   for (const r of lignes) parQuestion[`${r.module_id}:${r.question_idx}`] = r
   const bonnes = Object.values(parQuestion).filter(r => r.is_correct).length
   const bonus = Object.values(calculerSeries(lignes)).reduce((t, x) => t + x.bonus, 0)
+  const avecLipto = lignes.some(r => r.module_id === LIPTO_J1)
   const max = ids.reduce((t, mid) => {
+    if (mid === 'quiz-j1' && avecLipto) return t // la simulation Lipto remplace le Quiz Jour 1
     const prevues = longueurQuizAuMoment(mid, moduleDataPour(mid, categoryKey === 'belgique')?.quiz?.length || 0, lignes)
     const repondues = Object.keys(parQuestion).filter(k => k.startsWith(`${mid}:`)).length // ancien J3 à 32 questions
     const n = Math.max(prevues, repondues)
@@ -441,7 +448,7 @@ async function chiffresDepuisArchives(name, weekDate, categoryKey) {
   })
   const parId = new Map()
   for (const s of salles) for (const a of (s.answers || [])) parId.set(a.id ?? `${a.session_code}:${a.collaborateur}:${a.module_id}:${a.question_idx}`, a)
-  const lignes = [...parId.values()].filter(a => a.collaborateur && (a.question_idx ?? 0) < 100)
+  const lignes = liptoEnQuizJ1([...parId.values()].filter(a => a.collaborateur && (a.question_idx ?? 0) < 100))
   const parFormé = {}
   for (const a of lignes) (parFormé[a.collaborateur] ||= []).push(a)
   const mesLignes = parFormé[name]
@@ -773,7 +780,7 @@ function FicheCollab({ entree, categoryKey, trainerName, weekDate, rank, rankOf,
         if (!mid) continue
         const sc = r.score ?? 0
         const tot = r.score_total ?? r.total ?? 0
-        if (!byModule[mid] || sc > byModule[mid].score) byModule[mid] = { moduleId: mid, label: MODULE_DATA[mid]?.label || mid, score: sc, total: tot }
+        if (!byModule[mid] || sc > byModule[mid].score) byModule[mid] = { moduleId: mid, label: MODULE_DATA[mid]?.label || (mid === LIPTO_J1 ? LIBELLE_LIPTO_J1 : mid), score: sc, total: tot }
       }
       // Vrai quiz (question_idx < 100 — le "jeu des questions"/entraînement oral
       // réutilise le même module_id mais avec question_idx >= 100, traité séparément
@@ -792,7 +799,7 @@ function FicheCollab({ entree, categoryKey, trainerName, weekDate, rank, rankOf,
         const correct = Object.values(qMap).filter(Boolean).length
         const total = Math.max(longueurQuizAuMoment(mid, MODULE_DATA[mid]?.quiz?.length || 0, answerRows), Object.keys(qMap).length) // quiz Jour 3 passé à 32 questions : total 32
         if (total > 0 && (!byModule[mid] || total >= byModule[mid].total)) {
-          byModule[mid] = { moduleId: mid, label: MODULE_DATA[mid]?.label || mid, score: correct, total }
+          byModule[mid] = { moduleId: mid, label: MODULE_DATA[mid]?.label || (mid === LIPTO_J1 ? LIBELLE_LIPTO_J1 : mid), score: correct, total }
         }
       }
       // Jeu des questions / entraînement oral (question_idx >= 100) : toujours
@@ -810,7 +817,7 @@ function FicheCollab({ entree, categoryKey, trainerName, weekDate, rank, rankOf,
         if (correct === 0) continue
         byModule[`${mid}__jeu`] = {
           moduleId: `${mid}__jeu`,
-          label: `${MODULE_DATA[mid]?.label || mid} — Jeu des questions`,
+          label: `${MODULE_DATA[mid]?.label || (mid === LIPTO_J1 ? LIBELLE_LIPTO_J1 : mid)} — Jeu des questions`,
           score: correct,
           total: Object.keys(qMap).length,
         }
@@ -1432,7 +1439,7 @@ function FicheCollab({ entree, categoryKey, trainerName, weekDate, rank, rankOf,
         const parId = Object.fromEntries(quizData.map(q => [q.moduleId, q]))
         const idJ3 = parId['quiz-final-belgique'] ? 'quiz-final-belgique' : 'quiz-final'
         const cartes = [
-          ['quiz-j1', 'J1'],
+          parId[LIPTO_J1] && !parId['quiz-j1'] ? [LIPTO_J1, 'J1 · Lipto'] : ['quiz-j1', 'J1'],
           ['quiz-j2', 'J2'],
           [idJ3, 'J3'],
           ...(parId['simulation-accueil'] ? [['simulation-accueil', 'Simulation']] : []),
@@ -2236,7 +2243,7 @@ function CollabListView({ entrees, categoryKey, trainerName, onBack }) {
                 <span className="ini" style={{ background: COULEURS_FORMES[i % COULEURS_FORMES.length] }}>{initiales(nm)}</span>
                 <span className="txt">
                   <span className="n">{nm}</span>
-                  <span className="s">{[r['quiz-j1'], r['quiz-j2'], j3].map(v => v == null ? '—' : `${v} %`).join(' · ')}</span>
+                  <span className="s">{[r['quiz-j1'] ?? r[LIPTO_J1], r['quiz-j2'], j3].map(v => v == null ? '—' : `${v} %`).join(' · ')}</span>
                 </span>
                 <span className={`etat ${etat.cle}`}>{etat.label}</span>
               </button>

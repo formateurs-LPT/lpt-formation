@@ -132,7 +132,8 @@ export default function CompteRenduManager({ data }) {
   // Quiz du parcours : J1, J2 et J3 — la simulation finale prend la place du J3 quand elle a été faite
   const idJ3 = categoryKey === 'belgique' ? 'quiz-final-belgique' : 'quiz-final'
   const cartesQuiz = [
-    ['quiz-j1', 'Quiz Jour 1'],
+    // Simulation Lipto de fin de Jour 1 jouée à la place du Quiz Jour 1 (23/12)
+    rd?.quiz?.['lipto-fin-j1'] && !rd?.quiz?.['quiz-j1'] ? ['lipto-fin-j1', 'Simulation fin de Jour 1'] : ['quiz-j1', 'Quiz Jour 1'],
     ['quiz-j2', 'Quiz Jour 2'],
     rd?.quiz?.['simulation-accueil'] ? ['simulation-accueil', 'Simulation finale'] : [idJ3, 'Quiz Jour 3'],
   ]

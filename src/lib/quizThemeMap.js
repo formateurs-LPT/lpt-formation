@@ -192,6 +192,8 @@ export const QUIZ_FINAL_RETRAIT_DEPUIS = '2026-12-04T00:00:00'
 // avant le 16/11 comptait 18 questions, 36 jusqu'au 18/11 ; un Jour 2 passé
 // avant le 18/11 en comptait 19 — sinon 16 bonnes réponses sur 18 s'affichaient « 16 / 30 ».
 export function longueurQuizAuMoment(moduleId, longueurActuelle, rows) {
+  // Simulation Lipto de fin de Jour 1 (cf. liptoRapport.js) : nombre de questions de la partie
+  if (moduleId === 'lipto-fin-j1') return Math.max(0, ...(rows || []).filter(r => r.module_id === moduleId).map(r => r._n || 0))
   if (moduleId === 'quiz-j1' || moduleId === 'quiz-j2') {
     const dates = (rows || []).filter(r => r.module_id === moduleId && (r.question_idx ?? 0) < 100 && r.created_at).map(r => new Date(r.created_at).getTime())
     if (!dates.length) return longueurActuelle

@@ -106,6 +106,7 @@ export function calculerSeries(rows) {
   for (const r of rows || []) {
     const qi = r.question_idx ?? 0
     if (!r.collaborateur || !r.module_id || qi >= 100) continue
+    if (/^lipto-.*~libre$/.test(r.module_id)) continue // simulation Lipto en mode libre : pas de bonus
     const cle = `${r.collaborateur}|${r.module_id}`
     const lignes = parCle[cle] || (parCle[cle] = {})
     if (!lignes[qi] || (r.id ?? 0) > (lignes[qi].id ?? 0)) lignes[qi] = r
